@@ -30,11 +30,10 @@ function face(i, extra = "") {
   return `<span aria-hidden=true class="av face" style="--x:${((i % 4) * 100) / 3}%;--y:${(Math.floor(i / 4) * 100) / 3}%;${extra}"></span>`;
 }
 function people(e) {
-  let ids = members(e)
-    .filter((g) => !stat(g, e))
-    .slice(0, 4);
+  const pendingGuests = members(e).filter(g => !stat(g, e));
+  const ids = pendingGuests.slice(0, 4);
   return ids.length
-    ? `<button class=faces data-event="${e.id}" onclick="go('guests',${e.id})" aria-label="${t("Pending guests", "الضيوف المتبقون")}">${ids.map(av).join("")}${count(e)[0] > 4 ? '<span class="av more">+' + (count(e)[0] - 4) + "</span>" : ""}</button>`
+    ? `<button class=faces data-event="${e.id}" onclick="go('guests',${e.id})" aria-label="${t("Pending guests", "الضيوف المتبقون")}">${ids.map(av).join("")}${pendingGuests.length > 4 ? '<span class="av more">+' + (pendingGuests.length - 4) + "</span>" : ""}</button>`
     : "";
 }
 function orbit() {
@@ -205,6 +204,7 @@ function receive(action, payload) {
       remember();
       save();
       if (page === "guests" && el("list") && tab === 0 && !q && group === "") {
+        ev().anchor = listPosition();
         ev().scroll = el("list").scrollTop;
         save();
       }
@@ -278,8 +278,11 @@ const eventBy = (id) => state.events.find((e) => e.id === id),
   guest = (id) => state.guests.find((g) => g.id === id),
   name = (g) => (ar && g.arab ? g.arab : g.en || g.name),
   stat = (g, e = ev()) => e?.status[g.id]?.s || 0,
-  count = (e = ev()) =>
-    [0, 1, 2].map((s) => members(e).filter((g) => stat(g, e) === s).length),
+  count = (e = ev()) => {
+    const totals = [0, 0, 0];
+    for (const g of members(e)) totals[stat(g, e)]++;
+    return totals;
+  },
   date = (d) =>
     d
       ? new Date(d + "T12:00:00").toLocaleDateString(ar ? "ar-AE" : "en-GB", {
@@ -293,10 +296,10 @@ const eventBy = (id) => state.events.find((e) => e.id === id),
     g.avatar != null
       ? face(g.avatar)
       : `<span class="av a${g.id % 5}">${esc(
-          name(g)
+          String(name(g) || g.phone || "")
             .split(" ")
             .slice(0, 2)
-            .map((n) => n[0])
+            .map((n) => Array.from(n)[0])
             .join(""),
         )}</span>`;
 const showText = (text) =>
@@ -323,6 +326,7 @@ function closeSheet() {
   el("app").inert = false;
   if (!blocked && trigger?.isConnected) trigger.focus({ preventScroll: true });
   trigger = null;
+  selection = null;
   if (!blocked) importPlan = null;
 }
 function sheet(title, body) {
@@ -355,7 +359,10 @@ function go(p, id) {
     group === "" &&
     tab === 0
   )
+  {
     ev().scroll = el("list").scrollTop;
+    ev().anchor = listPosition();
+  }
   closeSheet();
   clearToast();
   if (id != null) eid = id;
@@ -375,7 +382,7 @@ function go(p, id) {
   page = p;
   render();
   if (p === "guests" && !tab && !q && group === "")
-    el("list").scrollTop = ev().scroll || 0;
+    restorePosition(ev().anchor, ev().scroll);
 }
 function toggleLang() {
   setLang(!ar);
@@ -492,6 +499,8 @@ function duplicate(id) {
   state.events.unshift({
     ...JSON.parse(JSON.stringify(e)),
     session: null,
+    anchor: null,
+    milestones: [],
     stale: {},
     numbers: {},
     id: Date.now(),
@@ -568,16 +577,20 @@ async function pickPhoto(input) {
 }
 function storeTemplate() {
   let text = el("text").value.trim();
-  if (text && !state.templates.includes(text)) {
-    state.templates.push(text);
-    save();
-    el("temp").add(new Option(text, state.templates.length + 1));
-  }
+  if (!text) return issue(t("Write a message first.", "اكتب رسالة أولًا."), "text");
+  if (state.templates.includes(text))
+    return toast(t("Template already saved", "القالب محفوظ بالفعل"));
+  state.templates.push(text);
+  save();
+  el("temp").add(new Option(text, state.templates.length + 1));
   toast(t("Template saved", "تم حفظ القالب"));
 }
 function list() {
   let contacts = page === "contacts",
-    e = ev();
+    e = ev(),
+    totals = contacts ? null : count(e);
+  if (contacts && !state.guests.length)
+    return primaryHeader() + `<main><h1>${t("Contacts", "الأسماء")}</h1>${empty()}</main>` + nav();
   return (
     (contacts
       ? primaryHeader()
@@ -588,16 +601,16 @@ function list() {
         )) +
     `<div class=sticky>${
       contacts
-        ? `<div class=between><h1>${t("Contacts", "الأسماء")}</h1>${circle("UserPlus", "contactForm()", t("Add contact", "إضافة اسم"))}</div><div class=between><small>${state.guests.length} ${t("local contacts", "جهة اتصال محلية")}</small>${btn(t("Select", "تحديد"), "chooseAudience(null,false,true)", "plain")}${btn(I("RefreshCw") + t("Sync", "مزامنة"), "syncInfo()", "plain")}</div>${lastSync()}`
+        ? `<div class=between><h1>${t("Contacts", "الأسماء")}</h1>${circle("UserPlus", "contactForm()", t("Add contact", "إضافة اسم"))}</div><div class=between><small>${state.guests.length} ${t("local contacts", "جهة اتصال محلية")}</small>${btn(t("Select", "تحديد"), "chooseAudience(null,false,true,q)", "plain")}${btn(I("RefreshCw") + t("Sync", "مزامنة"), "syncInfo()", "plain")}</div>${lastSync()}`
         : reviewed(e, true) +
           tabs(
-            statuses().map((s, i) => s + " " + count(e)[i]),
+            statuses().map((s, i) => s + " " + totals[i]),
             tab,
             "changeTab",
           )
     }
 <div class=row><div class="find row">${I("Search")}<input id=search type=search placeholder="${t("Name or number", "الاسم أو الرقم")}" value="${esc(q)}" aria-label="${t("Name or number", "الاسم أو الرقم")}" oninput="q=this.value;paintList()"></div>${circle("SlidersHorizontal", "filterMenu()", t("Filter", "تصفية"))}</div>
-${!contacts && tab === 1 ? `<small>${t("Marked on return · delivery unknown", "تُعلّم عند العودة · التسليم غير مؤكد")}</small>` : ""}${group !== "" ? btn(esc(groupNames()[group]) + " ×", "group='';render()", "pill") : ""}</div><main id=list></main>${contacts ? nav() : `<div class=foot>${btn(I("Zap") + t("Quick Send", "الإرسال السريع"), "startQueue()", "cta")}</div>`}`
+${!contacts && tab === 1 ? `<small>${t("Marked on return · delivery unknown", "تُعلّم عند العودة · التسليم غير مؤكد")}</small>` : ""}${group !== "" ? btn(esc(groupNames()[group]) + " ×", "group='';render()", "pill") : ""}</div><div class=listViewport><main id=list></main></div>${contacts ? nav() : !totals[0] ? "" : `<div class=foot>${btn(I("Zap") + t("Quick Send", "الإرسال السريع"), "startQueue()", "cta")}</div>`}`
   );
 }
 function changeTab(n) {
@@ -611,59 +624,127 @@ function changeTab(n) {
   render();
   motion.tabSlide(left);
 }
+function initial(g) {
+  const code = String(name(g) || g.phone || "").trim().codePointAt(0);
+  return code ? String.fromCodePoint(code).toUpperCase() : "#";
+}
+
+// Keep only the visible block and its neighbors populated. Preserve measured
+// heights so scrolling back through wrapped names doesn't move the viewport.
+function renderBlocks(list, items, row, estimate) {
+  const size = 24;
+  list.onscroll = null;
+  list.scrollTop = 0;
+  if (items.length <= size * 3) {
+    list.innerHTML = items.map(row).join("");
+    return;
+  }
+  const blocks = [];
+  const live = new Set();
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < items.length; i += size) {
+    const node = document.createElement("div");
+    node.style.display = "flow-root";
+    node.style.height = Math.min(size, items.length - i) * estimate + "px";
+    blocks.push(node);
+    fragment.append(node);
+  }
+  list.replaceChildren(fragment);
+  function show(index) {
+    for (const n of live) {
+      if (Math.abs(n - index) <= 1) continue;
+      const node = blocks[n];
+      node.style.height = node.getBoundingClientRect().height + "px";
+      node.replaceChildren();
+      live.delete(n);
+    }
+    for (let n = Math.max(0, index - 1); n <= index + 1 && n < blocks.length; n++) {
+      if (live.has(n)) continue;
+      const start = n * size;
+      const node = blocks[n];
+      node.innerHTML = items.slice(start, start + size)
+        .map((item, i) => row(item, start + i)).join("");
+      node.style.height = "";
+      live.add(n);
+    }
+  }
+  function update() {
+    if (!list.isConnected) return;
+    // A jump to the end must stay there when estimates become measured heights.
+    if (list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1) {
+      show(blocks.length - 1);
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+    const top = list.getBoundingClientRect().top;
+    let lo = 0, hi = blocks.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (blocks[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+      else hi = mid;
+    }
+    show(lo);
+  }
+  list.onscroll = update;
+  update();
+  return (index) => show(Math.floor(index / size));
+}
+
 function paintList() {
-  let arr = listData(),
-    first = "",
-    contacts = page === "contacts";
-  el("list").innerHTML =
-    arr
-      .map((g) => {
-        let l = Array.from(name(g))[0].toUpperCase(),
-          title =
-            l === first || (!contacts && tab)
-              ? ""
-              : `<div id="letter${g.id}" class=label style="margin:11px 0 0">${esc(l)}</div>`;
-        first = l;
-        let time = ev()?.status[g.id]?.at;
-        return (
-          title +
-          `<div class=item data-guest="${g.id}">${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b dir=auto>${esc(name(g))}</b><small><bdi dir=ltr>${esc(g.phone.slice(0, -4))}<strong>${esc(g.phone.slice(-4))}</strong></bdi></small>${contacts ? "" : `<small>${esc(groupNames()[g.group])}</small>`}${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
-          (contacts
-            ? btn(esc(groupNames()[g.group]), `contactForm(${g.id})`, "pill")
-            : tab === 0
-              ? btn(
-                  t("Skip", "تخطّي"),
-                  `mark(${g.id},2)`,
-                  "plain",
-                  t("Skip ", "تخطّي ") + name(g),
-                ) +
-                btn(
-                  t("Send", "إرسال") + I("Send"),
-                  `handoff(${g.id})`,
-                  "cta sm",
-                  t("Send to ", "إرسال إلى ") + name(g),
-                )
-              : btn(
-                  t("Restore", "استرجاع"),
-                  `mark(${g.id},0)`,
-                  "plain",
-                  t("Restore ", "استرجاع ") + name(g),
-                ) +
-                btn(
-                  tab === 1 ? t("Resend", "إعادة") : I("Send"),
-                  `handoff(${g.id})`,
-                  "pill",
-                  (tab === 1
-                    ? t("Resend", "إعادة الإرسال")
-                    : t("Send", "إرسال")) +
-                    " " +
-                    name(g),
-                )) +
-          "</div>"
-        );
-      })
-      .join("") || empty();
-  alphabet(arr);
+  const arr = listData(), contacts = page === "contacts",
+    groups = groupNames(), event = contacts ? null : ev();
+  const ensure = renderBlocks(el("list"), arr, (g, index) => {
+    const l = initial(g),
+      title = (!contacts && tab) || (index && initial(arr[index - 1]) === l)
+        ? ""
+        : `<div id="letter${g.id}" class=label style="margin:11px 0 0">${esc(l)}</div>`;
+    const time = event?.status?.[g.id]?.at;
+    return (
+      title +
+      `<div class=item data-guest="${g.id}">${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b dir=auto>${esc(name(g))}</b><small><bdi dir=ltr>${esc(g.phone.slice(0, -4))}<strong>${esc(g.phone.slice(-4))}</strong></bdi></small>${contacts ? "" : `<small>${esc(groups[g.group])}</small>`}${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
+      (contacts
+        ? btn(esc(groups[g.group]), `contactForm(${g.id})`, "pill")
+        : tab === 0
+          ? btn(
+              t("Skip", "تخطّي"),
+              `mark(${g.id},2)`,
+              "plain",
+              t("Skip ", "تخطّي ") + name(g),
+            ) +
+            btn(
+              t("Send", "إرسال") + I("Send"),
+              `handoff(${g.id})`,
+              "cta sm",
+              t("Send to ", "إرسال إلى ") + name(g),
+            )
+          : btn(
+              t("Restore", "استرجاع"),
+              `mark(${g.id},0)`,
+              "plain",
+              t("Restore ", "استرجاع ") + name(g),
+            ) +
+            btn(
+              tab === 1 ? t("Resend", "إعادة") : I("Send"),
+              `handoff(${g.id})`,
+              "pill",
+              (tab === 1
+                ? t("Resend", "إعادة الإرسال")
+                : t("Send", "إرسال")) +
+                " " +
+                name(g),
+            )) +
+      "</div>"
+    );
+  }, 76);
+  const list = el("list");
+  list.reveal = id => {
+    const index = arr.findIndex(g => g.id === id);
+    if (index < 0) return false;
+    ensure?.(index);
+    return true;
+  };
+  if (!arr.length) list.innerHTML = empty();
+  alphabet(arr, ensure);
 }
 function empty() {
   if (page !== "contacts" && state.guests.length) {
@@ -673,6 +754,17 @@ function empty() {
         "chooseAudience(eid)",
         "cta",
       );
+    if (page === "guests" && q) {
+      const match = guestMatcher(q);
+      const other = [0, 1, 2].filter(i => i !== tab && members().some(g =>
+        stat(g) === i && (group === "" || g.group == group) && match(g)));
+      const ids = new Set(ev().ids);
+      const outside = state.guests.some(g => !ids.has(g.id) && match(g));
+      return `<div class="stack emptySearch"><h3>${t("No matches in ", "لا توجد نتائج في ")}${statuses()[tab]}</h3>
+        ${other.map(i => btn(t("Show in ", "عرض في ") + statuses()[i], `tab=${i};render()`, "outline")).join("")}
+        ${outside ? btn(t("Find in contacts", "البحث في الأسماء"), "chooseAudience(eid,false,false,q)", "outline") : ""}
+        ${btn(t("Clear search", "مسح البحث"), "q='';render()", "plain")}</div>`;
+    }
     if (!tab) return doneView();
   }
   if (!state.guests.length)
@@ -753,7 +845,7 @@ function saveContact(x, id) {
     state.guests.some(
       (g) =>
         g.id !== id &&
-        [g.phone, g.alt].some((v) => v && [phone, alt].includes(norm(v))),
+        [g.phone, g.alt].some((v) => v && [phone, alt].includes(v)),
     )
   )
     return issue(
@@ -781,12 +873,19 @@ function saveContact(x, id) {
     edited: true,
     group: +el("cg").value,
   };
+  const anchor = listPosition();
   if (id == null) {
     state.guests.push(o);
-    if (page === "guests" || page === "quick") ev().ids.push(o.id);
+    if (page === "guests" || page === "quick") {
+      ev().ids.push(o.id);
+      tab = 0;
+      q = group = "";
+    }
   } else Object.assign(guest(id), o);
   closeSheet();
   render();
+  restorePosition(id == null ? { id: o.id, offset: 12 } : anchor);
+  toast(t("Contact saved", "تم حفظ الاسم"));
 }
 function guestMenu(id) {
   let g = guest(id);
@@ -843,14 +942,27 @@ function mark(id, s, returned = false, day = localDay()) {
     g = guest(id),
     old = e.status[id],
     scroll = el("list")?.scrollTop || 0;
-  historyList.push({ id, eid, old, scroll, ticket: returned ? countReturn(day) : null });
+  const anchor = listPosition();
+  let nextAnchor = anchor;
+  if (anchor?.id === id) {
+    const visible = [...el("list").querySelectorAll("[data-guest]")];
+    const following = visible[visible.findIndex(node => +node.dataset.guest === id) + 1];
+    if (following) nextAnchor = { id: +following.dataset.guest, offset: anchor.offset };
+  }
+  historyList.push({ id, eid, old, scroll, anchor, ticket: returned ? countReturn(day) : null });
   if (historyList.length > 100) historyList.shift();
   e.status[id] = { s, at: Date.now() };
   resumeId = null;
   remember();
-  if (!q && group === "" && tab === 0 && page === "guests") e.scroll = scroll;
+  if (page === "guests") {
+    e.session.anchor = nextAnchor;
+    if (!q && group === "" && tab === 0) {
+      e.scroll = scroll;
+      e.anchor = nextAnchor;
+    }
+  }
   render();
-  if (el("list")) el("list").scrollTop = scroll;
+  restorePosition(nextAnchor, scroll);
   animate(s);
   const milestone = interactions.progress(e, before, guestBefore, s, false);
   toast(
@@ -875,9 +987,10 @@ function undo() {
   ev().status[a.id] = a.old;
   if (page === "quick") resumeId = a.id;
   remember();
+  if (page === "guests") Object.assign(ev().session, { anchor: a.anchor, scroll: a.scroll });
   clearToast();
   render();
-  if (el("list")) el("list").scrollTop = a.scroll;
+  restorePosition(a.anchor, a.scroll);
   animate(0, true);
   interactions.progress(ev(), before, guestBefore, 0, true);
 }
@@ -894,7 +1007,7 @@ function finishHandoff(opened) {
   }
   if (!guest(a.id) || !eventBy(a.eid)) return;
   if (eid !== a.eid || !["quick", "guests"].includes(page)) go("guests", a.eid);
-  if (el("list")) el("list").scrollTop = a.scroll;
+  restorePosition(a.anchor, a.scroll);
   mark(a.id, 1, true, a.day);
 }
 function quickFilters() {
@@ -1042,6 +1155,7 @@ function setLang(n) {
 }
 function render() {
   const previous = el("app").dataset.p;
+  el("phone").classList.remove("searching");
   el("phone").dir = ar ? "rtl" : "ltr";
   document.documentElement.lang = ar ? "ar" : "en";
   if (blocked) {

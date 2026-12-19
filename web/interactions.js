@@ -139,7 +139,9 @@ const interactions = (() => {
     const btn = el("pickCount");
     const before = btn.querySelector(".pickedTotal");
     const from = before ? Number(before.dataset.value) : n;
-    btn.innerHTML = `${t("Apply", "تطبيق")} · <span class=pickedTotal data-value="${n}">${n}</span>`;
+    const label = selection.initial ? t("Add guests", "إضافة ضيوف") :
+      selection.batch ? t("Apply", "تطبيق") : t("Save guest list", "حفظ القائمة");
+    btn.innerHTML = `${label} · <span class=pickedTotal data-value="${n}">${n}</span>`;
     if (before && from !== n) {
       motion.tap();
       roll(btn.querySelector(".pickedTotal"), from, n);

@@ -1220,6 +1220,7 @@ nav svg {
 
 body {
   margin: 0;
+  align-items: flex-start;
   overflow: hidden;
   background: #fffaf9;
 }
@@ -1378,10 +1379,7 @@ select {
   outline: 3px solid #df345b;
   outline-offset: 1px;
 }
-#list .item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 76px;
-}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

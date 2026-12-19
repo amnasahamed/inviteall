@@ -21,6 +21,15 @@ function values(g, e, lang) {
     link: e.url,
   };
 }
+function validInviteLink(text) {
+  if (!/^https?:\/\/[^\s/]/i.test(text) || /\s/.test(text)) return false;
+  try {
+    const url = new URL(text);
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 function compose(g, e, lang, raw) {
   let text = (raw || "").trim();
   if (!e.date)
@@ -31,7 +40,7 @@ function compose(g, e, lang, raw) {
     errors.push(
       t("Write a message in this language.", "اكتب الرسالة بهذه اللغة."),
     );
-  if (!/^https?:\/\/[^\s]+$/i.test(e.url))
+  if (!validInviteLink(e.url))
     errors.push(t("Add a valid invitation link.", "أضف رابطًا صالحًا."));
   if (!e.date && text.includes("{date}"))
     errors.push(
@@ -175,10 +184,17 @@ function exitEditor(discard) {
   go(backPage || "home");
 }
 function changeStage(n) {
-  if (n && !el("evForm").reportValidity()) return;
   keepDraft();
-  if (n && (!draft.name || !/^https?:\/\/[^\s]+$/i.test(draft.url)))
-    return issue(t("Check event name and link", "تحقق من الاسم والرابط"));
+  if (n) {
+    if (!draft.name)
+      return issue(t("Enter an event name.", "أدخل اسم المناسبة."), "en");
+    if (/^[\w-]+(?:\.[\w-]+)+(?:[/?#]|$)/i.test(draft.url)) {
+      draft.url = "https://" + draft.url;
+      el("url").value = draft.url;
+    }
+    if (!validInviteLink(draft.url))
+      return issue(t("Enter a valid invitation link.", "أدخل رابط دعوة صالحًا."), "url");
+  }
   stage = n;
   draft.stage = n;
   render();
@@ -200,7 +216,12 @@ function form() {
     t("Date", "التاريخ"),
     t("Link", "الرابط"),
   ];
-  const details = `<div id=paper>${paper(d)}</div><div class=themes>${themes()
+  const details = `<div id=paper>${paper(d)}</div> ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
+ ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "text", 'dir=ltr required inputmode=url autocapitalize=none autocorrect=off spellcheck=false placeholder="https://…"')}
+ ${arabicTools() ? input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65") : ""}
+ ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
+ ${input(t("Date (optional)", "التاريخ (اختياري)"), "date", d.date, "date")}
+<div class=themes>${themes()
     .map((c, i) =>
       btn(
         c,
@@ -211,11 +232,7 @@ function form() {
     .join("")}</div>
  <div class=between>${btn(I("Image") + t("Cover photo", "صورة الغلاف"), "el('photoInput').click()", "soft")}<input hidden style="display:none" id=photoInput type=file accept="image/*" onchange="pickPhoto(this)">${d.photo ? btn(t("Remove", "إزالة"), "delete draft.photo;keepDraft();render()", "plain") : ""}</div>
  <label ${d.photo ? "" : "hidden"}>${t("Position cover", "موضع الصورة")}<input type=range id=pos value="${d.pos ?? 50}"></label>
- ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
- ${arabicTools() ? input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65") : ""}
- ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
- ${input(t("Date (optional)", "التاريخ (اختياري)"), "date", d.date, "date")}
- ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "url", 'dir=ltr required pattern="https?://.+" placeholder="https://…"')}`;
+`;
   const letter = stage
     ? `<div class="letterHeading theme${d.theme || 0}"><span class=monogram>${monogram(d)}</span>${esc(name(d))}</div>${
         arabicTools() || d.lang || editLang
@@ -231,13 +248,7 @@ function form() {
    .join("")}</div>
  <output aria-live=polite id=chipValue></output><div class=between>${btn(I("Plus") + t("Save template", "حفظ القالب"), "storeTemplate()", "plain")}${btn(t("No names", "بدون أسماء"), "el('text').value=el('text').value.replace(/\\{(first_name|name)\\}/g,'').replace(/Dear ,|أهلًا ،/g,'');preview(true)", "plain")}</div>
  <div class=between><b>${t("Preview", "معاينة")}</b>${btn(chatPreview ? t("Stationery", "البطاقة") : t("Chat view", "المحادثة"), "chatPreview=!chatPreview;preview();this.textContent=chatPreview?t('Stationery','البطاقة'):t('Chat view','المحادثة')", "pill")}</div>
- ${select(
-   t("Sample guest", "معاينة باسم"),
-   "sample",
-   [...samples, ...state.guests].map((g) => localName(g, editLang)),
-   sampleIndex,
-   "sampleIndex=+this.value;preview()",
- )}
+ ${row("UsersRound", t("Preview as", "معاينة باسم"), localName(sampleGuest(), editLang), "chooseSample()")}
  <div id=preview></div>`
     : details;
   return (
@@ -250,6 +261,25 @@ function form() {
     `<main><form id=evForm class=stack onsubmit="event.preventDefault();${stage ? "saveEvent()" : "changeStage(1)"}" oninput="preview(true)">${letter}<div id=issue role=alert></div></form></main><div class=foot><button form=evForm class=cta type=submit>${stage ? t("Save event", "حفظ المناسبة") : t("Next · Message", "التالي · الرسالة")}</button></div>`
   );
 }
+function sampleGuest() {
+  return samples[sampleIndex] || state.guests[sampleIndex - samples.length] || samples[0];
+}
+function chooseSample() {
+  sheet(t("Preview as", "معاينة باسم"),
+    input(t("Name or number", "الاسم أو الرقم"), "sampleQuery", "", "search", 'oninput="paintSamples()"') +
+    '<div id=choices></div>');
+  paintSamples();
+}
+function paintSamples() {
+  const match = guestMatcher(el("sampleQuery").value);
+  const options = [...samples, ...state.guests]
+    .map((g, index) => ({g, index})).filter(({g}) => match(g));
+  renderBlocks(el("choices"), options, ({g, index}) =>
+    row("UserRound", localName(g, editLang), g.phone || t("Sample guest", "ضيف تجريبي"),
+      `sampleIndex=${index};closeSheet();render();el('preview').scrollIntoView({block:'nearest'})`,
+      index === sampleIndex ? I("Check") : ""), 69);
+  if (!options.length) el("choices").textContent = t("No matches", "لا توجد نتائج");
+}
 function preview(changed = false) {
   if (changed) keepDraft();
   if (!stage) {
@@ -257,7 +287,7 @@ function preview(changed = false) {
     if (changed) interactions.updatedPreview(el("paper"));
     return;
   }
-  const g = [...samples, ...state.guests][sampleIndex] || samples[0],
+  const g = sampleGuest(),
     r = compose(g, draft, editLang, el("text").value);
   const fields = values(g, draft, editLang);
   document.querySelectorAll("#evForm .chips button").forEach((node, i) => {
@@ -283,7 +313,7 @@ function insertTag(p) {
   );
   node.focus();
   el("chipValue").textContent =
-    values([...samples, ...state.guests][sampleIndex], draft, editLang)[p] ||
+    values(sampleGuest(), draft, editLang)[p] ||
     t("Choose a date", "اختر التاريخ");
   preview(true);
 }
@@ -323,6 +353,8 @@ function saveEvent() {
       "languages",
       "numbers",
       "scroll",
+      "anchor",
+      "milestones",
       "arch",
     ])
       d[key] = existing[key];
@@ -366,7 +398,7 @@ function inspectField() {
       node.selectionStart <= m.index + m[0].length
     ) {
       el("chipValue").textContent =
-        values([...samples, ...state.guests][sampleIndex], draft, editLang)[
+        values(sampleGuest(), draft, editLang)[
           m[1]
         ] || t("Choose a date", "اختر التاريخ");
       return;

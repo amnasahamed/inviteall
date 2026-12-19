@@ -3,7 +3,7 @@
   "version": "0.6.0",
   "private": true,
   "scripts": {
-    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs && node tests/interactions.cjs && node tests/plans.cjs",
+    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs && node tests/interactions.cjs && node tests/plans.cjs && node tests/contacts.cjs",
     "checkout": "node website/server.cjs",
     "android": "bash scripts/android.sh",
     "ios": "bash scripts/ios.sh"

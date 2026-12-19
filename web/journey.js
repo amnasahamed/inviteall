@@ -1,30 +1,41 @@
-function matches(g, query) {
-  const clean = (s) =>
-    s
-      .toLowerCase()
-      .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16))
-      .replace(/[\s()+-]/g, "");
-  return clean([g.en, g.arab, g.phone, g.alt].join(" ")).includes(clean(query));
+// Normalize each field separately so searches cannot span two phone numbers.
+function searchKey(value) {
+  return String(value || "").normalize("NFD").toLowerCase()
+    .replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16))
+    .replace(/[\p{M}ـ\s()+.\-\u200e\u200f]/gu, "");
+}
+function guestMatcher(query) {
+  const key = searchKey(query);
+  if (!key) return () => true;
+  return g => [g.en, g.arab, g.phone, g.alt, g.salute, g.saluteAR]
+    .some(value => value && searchKey(value).includes(key));
 }
 function queue(e, which, phrase, filter) {
+  const match = guestMatcher(phrase);
   return members(e)
     .filter(
       (g) =>
         stat(g, e) === which &&
         (filter === "" || g.group == filter) &&
-        matches(g, phrase),
+        match(g),
     )
     .sort((a, b) =>
       which
         ? e.status[b.id].at - e.status[a.id].at
-        : name(a).localeCompare(name(b), ar ? "ar" : "en"),
+        : compareNames(a, b),
     );
 }
+const nameSorters = [new Intl.Collator("en"), new Intl.Collator("ar")];
+function compareNames(a, b) {
+  return nameSorters[+!!ar].compare(name(a), name(b));
+}
 function listData() {
-  if (page === "contacts")
+  if (page === "contacts") {
+    const match = guestMatcher(q);
     return state.guests
-      .filter((g) => (group === "" || g.group == group) && matches(g, q))
-      .sort((a, b) => name(a).localeCompare(name(b), ar ? "ar" : "en"));
+      .filter((g) => (group === "" || g.group == group) && match(g))
+      .sort(compareNames);
+  }
   const arr = queue(ev(), tab, q, group);
   if (page === "quick" && resumeId) {
     const index = arr.findIndex((g) => g.id === resumeId);
@@ -33,11 +44,37 @@ function listData() {
   return arr;
 }
 let resumeId;
+// Measured row heights change as the window moves. Restore by guest and
+// relative position instead of relying on a pixel offset alone.
+function listPosition() {
+  const list = el("list");
+  if (!list || !list.scrollTop) return null;
+  const top = list.getBoundingClientRect().top;
+  for (const node of list.querySelectorAll("[data-guest]")) {
+    const rect = node.getBoundingClientRect();
+    if (rect.bottom > top && rect.top < top + list.clientHeight)
+      return { id: +node.dataset.guest, offset: rect.top - top };
+  }
+  return null;
+}
+function restorePosition(anchor, scroll = 0) {
+  const list = el("list");
+  if (!list) return;
+  if (anchor && list.reveal?.(anchor.id)) {
+    const node = list.querySelector('[data-guest="' + anchor.id + '"]');
+    if (node) {
+      list.scrollTop += node.getBoundingClientRect().top - list.getBoundingClientRect().top - anchor.offset;
+      return;
+    }
+  }
+  list.scrollTop = scroll;
+  list.onscroll?.();
+}
 function remember() {
   if (blocked || !["guests", "quick"].includes(page) || !ev()) return;
   const list = el("list");
   const current = page === "quick" ? listData()[0]?.id : undefined;
-  ev().session = { page, q, group, tab, current, scroll: list?.scrollTop || 0 };
+  ev().session = { page, q, group, tab, current, anchor: listPosition(), scroll: list?.scrollTop || 0 };
   state.active = eid;
 }
 function resume(id) {
@@ -51,7 +88,7 @@ function resume(id) {
   resumeId = s.current;
   page = s.page;
   render();
-  if (el("list")) el("list").scrollTop = s.scroll;
+  restorePosition(s.anchor, s.scroll);
 }
 function openTab(id, n) {
   go("guests", id);
@@ -90,7 +127,8 @@ function reviewed(e, summary = false) {
 }
 function dashboard(e) {
   const s = e.session;
-  const left = s ? queue(e, 0, s.q, s.group).length : count(e)[0];
+  const totalPending = count(e)[0];
+  const left = s && (s.q || s.group !== "") ? queue(e, 0, s.q, s.group).length : totalPending;
   let label = left
     ? (s
         ? t("Continue", "متابعة") + " · " + audienceLabel(s.group, s.q)
@@ -99,11 +137,24 @@ function dashboard(e) {
       left
     : t("Guest list", "قائمة الضيوف");
   if (s?.tab) label = t("Continue", "متابعة") + " · " + statuses()[s.tab];
-  return `<div class="box wedding"><button class=coverButton onclick="previewLetter(${e.id})">${paper(e)}</button>${circle("Ellipsis", `eventMenu(${e.id})`, t("Event options", "خيارات المناسبة"))}${archive ? "" : people(e)}<div class=pad>${reviewed(e)}${space}${archive ? btn(t("Restore event", "استعادة المناسبة"), `archiveEvent(${e.id})`, "cta") : btn(esc(label) + arrow, `resume(${e.id})`, "cta") + `<div class=between>${btn(t("Edit guests", "تعديل الضيوف"), `chooseAudience(${e.id})`, "plain")}${s ? btn(t("From top", "من البداية"), `delete eventBy(${e.id}).session;eventBy(${e.id}).scroll=0;openTab(${e.id},0)`, "plain") : ""}</div>`}</div></div>`;
+  const noGuests = !members(e).length;
+  const action = noGuests
+    ? state.guests.length ? `chooseAudience(${e.id},true)` : `go('guests',${e.id})`
+    : `resume(${e.id})`;
+  if (noGuests) label = t("Add guests", "إضافة ضيوف");
+  const shortcut = totalPending && state.sentTip && (!s || (s.page === "guests" && !s.tab && !s.q && s.group === "" && !s.scroll))
+    ? btn(I("Zap") + t("Quick Send", "الإرسال السريع"), `openQuick(${e.id})`, "plain")
+    : s && !noGuests ? btn(t("From top", "من البداية"), `delete eventBy(${e.id}).session;eventBy(${e.id}).scroll=0;delete eventBy(${e.id}).anchor;openTab(${e.id},0)`, "plain") : "";
+  return `<div class="box wedding"><button class=coverButton onclick="previewLetter(${e.id})">${paper(e)}</button>${circle("Ellipsis", `eventMenu(${e.id})`, t("Event options", "خيارات المناسبة"))}${archive ? "" : people(e)}<div class=pad>${reviewed(e)}${space}${archive ? btn(t("Restore event", "استعادة المناسبة"), `archiveEvent(${e.id})`, "cta") : btn(esc(label) + arrow, action, "cta") + `<div class=between>${btn(t("Edit guests", "تعديل الضيوف"), `chooseAudience(${e.id})`, "plain")}${shortcut}</div>`}</div></div>`;
+}
+function openQuick(id) {
+  if (!state.sentTip) return go("guests", id);
+  q = group = "";
+  go("quick", id);
 }
 function startQueue() {
-  if (!q && !tab) return go("quick");
   const n = queue(ev(), 0, q, group).length;
+  if (!q && !tab && n) return go("quick");
   sheet(
     t("Quick Send", "الإرسال السريع"),
     `<p>${esc(audienceLabel(group, q))}</p>` +
@@ -297,6 +348,7 @@ function handoff(id, alt, confirmed = false) {
     id,
     eid,
     scroll: el("list")?.scrollTop || 0,
+    anchor: listPosition(),
     alt: +(number === g.alt),
   };
   state.interrupted = { ...pending };

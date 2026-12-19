@@ -214,20 +214,25 @@ function finishTransition() {
   }
   transition = [];
 }
-function alphabet(arr) {
+function alphabet(arr, ensure) {
   el("alphabet")?.remove();
   if (arr.length < 25 || (page !== "contacts" && tab)) return;
   const letters = new Map();
-  for (const g of arr) {
-    let key = Array.from(name(g))[0].toUpperCase();
-    if (!letters.has(key)) letters.set(key, g.id);
+  for (const [index, g] of arr.entries()) {
+    const key = initial(g);
+    if (!letters.has(key)) letters.set(key, index);
   }
   const rail = document.createElement("div");
   rail.id = "alphabet";
+  el("list").parentElement.append(rail);
+  // Keep labels legible for mixed alphabets. Dragging still reaches every initial.
+  const entries = [...letters];
+  const slots = Math.max(1, Math.floor((rail.parentElement.clientHeight - 28) / 12));
+  const stride = Math.ceil(entries.length / slots);
   rail.innerHTML =
-    [...letters.keys()].map((x) => "<span>" + esc(x) + "</span>").join("") +
-    "<output hidden></output>";
-  el("app").append(rail);
+    entries.map(([key], i) =>
+      i % stride === 0 ? `<span style="top:${100 * (i + 0.5) / entries.length}%">${esc(key)}</span>` : ""
+    ).join("") + "<output hidden></output>";
   function move(e) {
     const rect = rail.getBoundingClientRect(),
       index = Math.max(
@@ -237,7 +242,9 @@ function alphabet(arr) {
           Math.floor(((e.clientY - rect.top) / rect.height) * letters.size),
         ),
       );
-    const [key, id] = [...letters][index];
+    const [key, position] = entries[index];
+    ensure?.(position);
+    const id = arr[position].id;
     const bubble = rail.lastElementChild;
     bubble.hidden = false;
     bubble.textContent = key;
@@ -279,11 +286,14 @@ function fitKeyboard() {
   if (!v || v.scale !== 1) return;
   const editing = document.activeElement?.matches("input,textarea,select");
   const covered = editing && innerHeight - v.height > 100;
-  el("phone").style.height = covered ? v.height + "px" : "";
+  const phone = document.getElementById("phone");
+  phone.style.height = covered ? v.height + "px" : "";
+  phone.classList.toggle("searching", covered && document.activeElement.id === "search");
   if (covered)
     requestAnimationFrame(() =>
       document.activeElement?.scrollIntoView({ block: "nearest" }),
     );
 }
 window.visualViewport?.addEventListener("resize", fitKeyboard);
+document.addEventListener("focusin", fitKeyboard);
 document.addEventListener("focusout", () => requestAnimationFrame(fitKeyboard));

@@ -21,70 +21,95 @@ function migrate() {
   }
 }
 let selection, bulkUndo, importPlan;
-function chooseAudience(id, initial = false, batch = false) {
+function chooseAudience(id, initial = false, batch = false, query = "") {
   const e = eventBy(id);
-  selection = { id, initial, batch, ids: new Set(batch ? [] : e.ids) };
+  if (!state.guests.length && e) return go("guests", id);
+  selection = { id, initial, batch, ids: new Set(batch ? [] : e.ids), people: state.guests.slice().sort(compareNames) };
   sheet(
     batch ? t("Organize contacts", "تنظيم الأسماء") : name(e),
-    `<p>${batch ? t("Choose people to group or add to a wedding.", "اختر أسماء لإضافتها إلى مجموعة أو مناسبة.") : t("Who belongs on this guest list? Your address book stays unchanged.", "من تود دعوته؟ لن يتغير دليل الهاتف.")}</p>
- <div class=chips>${
+    `<p class=pickHelp>${batch ? t("Choose people to group or add to a wedding.", "اختر أسماء لإضافتها إلى مجموعة أو مناسبة.") : t("Who belongs on this guest list? Your address book stays unchanged.", "من تود دعوته؟ لن يتغير دليل الهاتف.")}</p>
+ <div class="chips pickChips">${
    btn(t("All contacts", "كل الأسماء"), "pickPeople(-1)") +
    btn(t("Clear", "مسح"), "pickPeople(-2)") +
    groupNames()
      .map((n, i) => btn(groupBadge(i) + esc(n), `pickPeople(${i})`))
      .join("")
  }</div>
- <input type=search placeholder="${t("Find people", "بحث")}" aria-label="${t("Find people", "بحث")}" id=pickQ oninput="paintPicker()">
- <div id=choices></div>${batch ? select(t("Action", "الإجراء"), "batchAction", [...groupNames().map((g) => t("Move to ", "نقل إلى ") + g), ...state.events.map((ev) => t("Add to ", "إضافة إلى ") + name(ev))], 0) : ""}
+ <input type=search placeholder="${t("Find people", "بحث")}" aria-label="${t("Find people", "بحث")}" id=pickQ value="${esc(query)}" autocomplete=off oninput="paintPicker()">
+ <div id=pickSummary role=status></div><div id=choices></div>${batch ? select(t("Action", "الإجراء"), "batchAction", [...groupNames().map((g) => t("Move to ", "نقل إلى ") + g), ...state.events.map((ev) => t("Add to ", "إضافة إلى ") + name(ev))], 0) : ""}
  <button class=cta onclick="commitSelection()" id=pickCount></button>`,
   );
+  if (batch) {
+    const field = el("batchAction");
+    const placeholder = new Option(t("Choose an action", "اختر إجراءً"), "", true, true);
+    placeholder.disabled = true;
+    field.prepend(placeholder);
+    field.value = "";
+    field.onchange = pickCount;
+  }
   paintPicker();
 }
 function pickPeople(i) {
-  if (
-    i >= 0 &&
-    state.guests
-      .filter((g) => g.group === i)
-      .every((g) => selection.ids.has(g.id))
-  ) {
-    for (const g of state.guests) if (g.group === i) selection.ids.delete(g.id);
-  } else if (i === -2) selection.ids.clear();
-  else
-    for (const g of state.guests)
-      if (i === -1 || g.group === i) selection.ids.add(g.id);
+  const pool = selection.matches;
+  const group = i < 0 ? pool : pool.filter(g => g.group === i);
+  const clear = i === -2 || (i >= 0 && group.every(g => selection.ids.has(g.id)));
+  const top = el("choices").scrollTop;
+  for (const g of group) {
+    if (clear) selection.ids.delete(g.id);
+    else selection.ids.add(g.id);
+  }
   paintPicker();
+  el("choices").scrollTop = top;
+  el("choices").onscroll?.();
 }
 function pickCount() {
-  interactions.setCount(selection.ids.size);
-  el("pickCount").disabled = selection.batch && !selection.ids.size;
-  document.querySelectorAll("dialog .chips button").forEach((node, index) => {
-    const group = index - 2;
-    const candidates = state.guests.filter(
-      (g) => index === 0 || g.group === group,
-    );
-    node.setAttribute(
-      "aria-pressed",
-      String(
-        !!candidates.length && candidates.every((g) => selection.ids.has(g.id)),
-      ),
-    );
+  const { ids, matches, batch, initial } = selection;
+  const filtered = !!el("pickQ").value.trim();
+  interactions.setCount(ids.size);
+  el("pickCount").disabled = ((batch || initial) && !ids.size) ||
+    (batch && el("batchAction").value === "");
+  let selected = 0;
+  const sizes = new Map(), picked = new Map();
+  for (const g of matches) {
+    sizes.set(g.group, (sizes.get(g.group) || 0) + 1);
+    if (ids.has(g.id)) {
+      selected++;
+      picked.set(g.group, (picked.get(g.group) || 0) + 1);
+    }
+  }
+  el("pickSummary").textContent = filtered
+    ? t(matches.length + " matches · " + selected + " selected here", matches.length + " نتيجة · المحدد منها " + selected)
+    : "";
+  document.querySelectorAll("dialog .pickChips button").forEach((node, index) => {
+    const total = index < 2 ? matches.length : sizes.get(index - 2) || 0;
+    const n = index < 2 ? selected : picked.get(index - 2) || 0;
+    if (index === 0) node.textContent = filtered ? t("Select matches", "تحديد النتائج") : t("All contacts", "كل الأسماء");
+    if (index === 1) node.textContent = filtered ? t("Clear matches", "إلغاء تحديد النتائج") : t("Clear", "مسح");
+    node.disabled = !total || (index === 1 && !n);
+    if (index !== 1) node.setAttribute("aria-pressed", String(!!total && n === total));
   });
 }
 function paintPicker() {
-  el("choices").innerHTML = state.guests
-    .filter((g) => matches(g, el("pickQ").value))
-    .map(
-      (g) =>
-        `<label class=check><input type=checkbox ${selection.ids.has(g.id) ? "checked" : ""} onchange="selection.ids[this.checked?'add':'delete'](${g.id});pickCount()"><span>${esc(name(g))}<small dir=ltr>${esc(g.phone)}</small></span></label>`,
-    )
-    .join("");
+  const query = el("pickQ").value.trim();
+  const people = selection.people;
+  selection.matches = query ? people.filter(guestMatcher(query)) : people;
+  renderBlocks(
+    el("choices"),
+    selection.matches,
+    (g) =>
+      `<label class=check><input type=checkbox ${selection.ids.has(g.id) ? "checked" : ""} onchange="selection.ids[this.checked?'add':'delete'](${g.id});pickCount()"><span>${esc(name(g))}<small dir=ltr>${esc(g.phone)}</small></span></label>`,
+    54,
+  );
+  if (!selection.matches.length)
+    el("choices").innerHTML = btn(t("No matches · Clear search", "لا توجد نتائج · مسح البحث"), "el('pickQ').value='';paintPicker()", "plain");
   pickCount();
 }
 function commitSelection() {
-  const { id, ids, batch } = selection;
+  const { id, ids, batch, initial } = selection;
   let e = eventBy(id);
   if (batch) {
-    let value = +el("batchAction").value;
+    if (!ids.size || !el("batchAction").value) return;
+    const value = +el("batchAction").value;
     if (value < groupNames().length) {
       const old = state.guests
         .filter((g) => ids.has(g.id))
@@ -97,9 +122,17 @@ function commitSelection() {
     const old = e.ids;
     bulkUndo = () => (e.ids = old);
     e.ids = batch ? [...new Set([...old, ...ids])] : [...ids];
+    if (!batch && page === "guests" && q) {
+      const previous = new Set(old);
+      if (e.ids.some(id => !previous.has(id))) {
+        tab = 0;
+        group = "";
+      }
+    }
   }
   closeSheet();
   render();
+  if (initial && page === "home") go("guests", id);
   if (page === "guests") interactions.listIn();
   if (!el("shade")) toast(ids.size + t(" selected", " محدد"), "undoBulk()");
 }
@@ -293,9 +326,10 @@ function reviewImport(rows) {
   for (const g of guests)
     for (const p of [g.phone, g.alt]) if (p) seen.set(p, g);
   for (const r of rows) {
-    const phones = [...new Set(r.phones.map(normalizePhone).filter(Boolean))];
+    const parsed = r.phones.map(normalizePhone);
+    const phones = [...new Set(parsed.filter(Boolean))];
     const label = r.name.trim() || phones[0] || "—";
-    if (!phones.length || r.phones.some((p) => !normalizePhone(p)))
+    if (!phones.length || parsed.includes(""))
       invalid.push(label);
     const known = [...new Set(phones.map((p) => seen.get(p)).filter(Boolean))];
     let spare = phones.filter((p) => !seen.has(p));
@@ -339,25 +373,29 @@ function reviewImport(rows) {
   showImport();
 }
 function exceptions(plan) {
-  return [
-    [t("Possible duplicates", "تكرار محتمل"), plan.duplicates],
-    [t("Unusable numbers", "أرقام غير صالحة"), plan.invalid],
-  ]
-    .map(([label, arr]) => detail(label, arr))
-    .join("");
+  return detail(t("Possible duplicates", "تكرار محتمل"), plan, "duplicates") +
+    detail(t("Unusable numbers", "أرقام غير صالحة"), plan, "invalid");
 }
-function detail(label, arr) {
-  return `<details><summary>${label} · ${arr.length}</summary>${arr.map((n) => `<div dir=auto>${esc(n)}</div>`).join("")}</details>`;
+function detail(label, plan, key) {
+  return `<details data-entries="${key}" ontoggle="showEntries(this)"><summary>${label} · ${plan[key].length}</summary><div class="importRows"></div></details>`;
+}
+function showEntries(panel) {
+  const rows = panel.lastElementChild;
+  if (!panel.open) return rows.replaceChildren();
+  const key = panel.dataset.entries;
+  const values = (importPlan || state.lastImport)?.[key];
+  if (!values || !panel.closest("#shade")) return;
+  renderBlocks(rows, values, (item) => {
+    const text = key === "added" ? name(item) + " " + item.phone : item;
+    return `<div dir=auto>${esc(text)}</div>`;
+  }, 24);
 }
 function showImport() {
   const p = importPlan;
   sheet(
     t("Review changes", "مراجعة التغييرات"),
-    detail(
-      t("New", "جديد"),
-      p.added.map((g) => name(g) + " " + g.phone),
-    ) +
-      detail(t("Updates", "تحديثات"), p.updates) +
+    detail(t("New", "جديد"), p, "added") +
+      detail(t("Updates", "تحديثات"), p, "updates") +
       exceptions(p) +
       (p.added.length && state.events.length
         ? `<p>${t("Add new contacts to these events", "إضافة الأسماء الجديدة إلى المناسبات")}</p>` +
@@ -379,9 +417,10 @@ function commitImport() {
   state.guests = p.guests;
   document
     .querySelectorAll("[name=join]:checked")
-    .forEach((box) =>
-      eventBy(+box.value).ids.push(...p.added.map((g) => g.id)),
-    );
+    .forEach(box => {
+      const event = eventBy(+box.value);
+      for (const guest of p.added) event.ids.push(guest.id);
+    });
   state.lastImport = {
     at: Date.now(),
     added: p.added.length,
@@ -390,7 +429,11 @@ function commitImport() {
     invalid: p.invalid,
   };
   importPlan = null;
-  go(firstSync ? "home" : "contacts");
+  const inEvent = page === "guests" || page === "quick";
+  go(firstSync ? "home" : inEvent ? "guests" : "contacts");
+  if (inEvent && !members().length && state.guests.length)
+    return chooseAudience(eid, true);
+  if (el("shade")) return;
   motion.tap("success");
   toast(p.added.length + t(" contacts added", " أسماء جديدة"));
 }
