@@ -1,8 +1,30 @@
-# InviteAll 0.5.0
+# InviteAll 0.6.0
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 
 See [the 50-item implementation guide](Changes.md) for the full walkthrough and test coverage.
+
+## Free beta and private payment pilot
+
+The default build is free and has no purchase link or test receipt form. Each installation gets ten WhatsApp drafts per local calendar day, shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
+
+The local counter is for beta testing. Clock changes, data deletion or reinstalling can reset it. No sign-in, cross-device purchase recovery or live payments are enabled.
+
+### Local India checkout
+
+Use Node 22 or newer. Run `npm run checkout` and visit http://127.0.0.1:4899 for a preview. The website runs separately from the bundled app.
+
+1. For private testing only, run `node website/key.cjs --pilot` before rebuilding both apps. It creates a local test key at `~/.inviteall-razorpay-test.pem` and puts only the public key into the app. The prebuilt Private-pilot apps use the original development machine’s key.
+2. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server process environment using a Razorpay test account. Restart the checkout. It rejects live keys. Enable automatic capture and check UPI and card availability in the test account.
+3. In the pilot app open Settings → Your plan → Test lifetime access. Copy the random installation ID into the site. Complete the ₹499 one-time test checkout using Razorpay test details. Paste the receipt back on the same installation. No contact list, phone number or invitation is sent by the app to the website.
+4. Keep the server running until verification completes. Pending orders expire in an hour or on restart. The server checks the checkout signature, payment ID, order, captured amount, refund amount and currency. It signs a device-specific test receipt. After activation, offline verification cannot detect subsequent refunds. This is a sandbox demonstration only.
+5. Run `node website/key.cjs` without flags and rebuild for a free beta. Verify `web/pilot.js` sets pilotKey to null. Keep the private key outside version control. Never distribute a pilot build through the stores.
+
+Before selling, implement durable account-based lifetime access and restore, verified payment webhooks, refund handling, store billing and any applicable regional program requirements. Follow [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/#business) and [Google Play payments policies](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN).
+
+### Regional pricing
+
+[Price worksheet](website/regional-pricing.csv) uses ₹499 multiplied by the market’s 2025 [World Bank household consumption PPP](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) divided by India’s. These are reference values in local currency. Only India is configured for sandbox payments. Review local taxes, rounding, storefront tiers and billing country verification before expanding. The contact country selector has no effect on prices.
 
 ## First run
 

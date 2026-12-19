@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>InviteAll · Lifetime</title
+  ><link rel="icon" href="/icon.png" />
+  <style>
+    @font-face {
+      font-family: Nunito;
+      src: url(/sans.woff2);
+    }
+    @font-face {
+      font-family: Cormorant;
+      src: url(/serif.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at top left, #ece7ff, transparent 60%),
+        radial-gradient(ellipse at top right, #ffd7dc, transparent 72%), #fff9f5;
+      color: #331e26;
+      text-align: center;
+      font:
+        16px/1.5 Nunito,
+        sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      padding: 24px 16px;
+    }
+    main {
+      width: min(100%, 430px);
+    }
+    article {
+      position: relative;
+      margin: 56px auto 18px;
+      padding: 58px 24px 26px;
+      background: #ffffffd9;
+      border-radius: 36px;
+      border: 1px solid white;
+      box-shadow: 0 20px 70px #6b173617;
+    }
+    article img {
+      position: absolute;
+      top: -38px;
+      left: calc(50% - 39px);
+      transform: rotate(-9deg);
+      border-radius: 23%;
+      box-shadow: 0 8px 18px #81163220;
+    }
+    h1 {
+      font: 40px/1 Cormorant;
+      margin: 10px 0 14px;
+      letter-spacing: -1px;
+    }
+    small {
+      color: #795a65;
+      font-size: 14px;
+    }
+    b {
+      color: #8d1639;
+      letter-spacing: 2px;
+      font-size: 11px;
+    }
+    strong {
+      font: 48px Cormorant;
+    }
+    input,
+    button,
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      font: inherit;
+      margin: 10px auto;
+      border: 1px solid #e5d5db;
+      background: white;
+      color: inherit;
+    }
+    label {
+      display: block;
+      text-align: start;
+      font-size: 14px;
+      margin-top: 22px;
+    }
+    button {
+      color: white;
+      background: #35242b;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    p {
+      margin: 10px auto;
+      color: #654753;
+      max-width: 320px;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <main>
+    <img src="/logo.svg" width="155" alt="InviteAll" />
+    <article>
+      <img src="/icon.png" width="78" alt="" />
+      <b>INDIA · TEST CHECKOUT</b>
+      <h1>Invite everyone<br />on your list.</h1>
+      <p>
+        Send unlimited wedding invitations with WhatsApp or WhatsApp Business.
+      </p>
+      <strong>₹499</strong> <small>once, for life</small>
+      <form id="checkout">
+        <label
+          >Test installation ID<input
+            id="device"
+            autocomplete="off"
+            required
+            maxlength="24"
+            pattern="[a-f0-9]{24}"
+            placeholder="Paste the ID from Settings"
+        /></label>
+        <button id="pay" disabled>Test payment · ₹499</button>
+        <small>UPI or card via Razorpay · No renewal</small>
+      </form>
+      <textarea
+        id="receipt"
+        readonly
+        hidden
+        aria-label="Test receipt"
+      ></textarea>
+      <p role="status" id="feedback"></p>
+    </article>
+    <small>Your guest list stays on your phone.</small>
+  </main>
+  <script>
+    const get = (id) => document.getElementById(id),
+      feedback = get("feedback"),
+      pay = get("pay");
+    let retry;
+    async function api(route, data) {
+      const r = await fetch(
+        route,
+        data
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            }
+          : {},
+      );
+      if (!r.ok) throw Error();
+      return r.json();
+    }
+    async function verify() {
+      try {
+        const { proof } = await api("/verify", retry);
+        get("checkout").hidden = true;
+        get("receipt").hidden = false;
+        get("receipt").value = proof;
+        feedback.textContent =
+          "Paste this test receipt into InviteAll on the same device.";
+      } catch {
+        feedback.textContent =
+          "Payment unverified. Check test capture status, then retry verification.";
+        pay.textContent = "Retry verification";
+        pay.disabled = false;
+      }
+    }
+    api("/config").then(({ enabled }) => {
+      if (!enabled) {
+        feedback.textContent = "Preview only. Test payments are disabled.";
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => (pay.disabled = false);
+      script.onerror = () =>
+        (feedback.textContent =
+          "Checkout is unavailable. Reload to try again.");
+      document.head.append(script);
+    });
+    get("checkout").onsubmit = async (e) => {
+      e.preventDefault();
+      pay.disabled = true;
+      if (retry) return verify();
+      try {
+        const { token, ...order } = await api("/order", {
+          device: get("device").value,
+        });
+        new Razorpay({
+          ...order,
+          name: "InviteAll",
+          description: "Lifetime access · test",
+          theme: { color: "#74152b" },
+          modal: { ondismiss: () => (pay.disabled = false) },
+          handler: (result) => {
+            retry = { ...result, token };
+            get("device").disabled = true;
+            verify();
+          },
+        }).open();
+      } catch {
+        feedback.textContent = "Couldn’t start checkout. Please try again.";
+        pay.disabled = false;
+      }
+    };
+  </script>
+</html>

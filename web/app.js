@@ -171,6 +171,8 @@ function receive(action, payload) {
           lastSave = payload;
         }
         migrate();
+        paidSnapshot = null;
+        if (state.pilotProof) verifyPilot(state,state.pilotProof).then(ok=>{if(ok) refreshPlan()});
         page = state.onboarded ? "home" : "welcome";
         ready = true;
         blocked = state.lock;
@@ -212,6 +214,7 @@ function receive(action, payload) {
       }
       break;
     case "foreground":
+      refreshPlan();
       if (blocked) {
         authenticate("unlock");
         return;
@@ -831,7 +834,7 @@ function guestMenu(id) {
       ),
   );
 }
-function mark(id, s, returned = false) {
+function mark(id, s, returned = false, day = localDay()) {
   clearToast();
   const [before, guestBefore] = interactions.readCounts();
   const animate = motion.snapshot(id);
@@ -840,7 +843,7 @@ function mark(id, s, returned = false) {
     g = guest(id),
     old = e.status[id],
     scroll = el("list")?.scrollTop || 0;
-  historyList.push({ id, eid, old, scroll });
+  historyList.push({ id, eid, old, scroll, ticket: returned ? countReturn(day) : null });
   if (historyList.length > 100) historyList.shift();
   e.status[id] = { s, at: Date.now() };
   resumeId = null;
@@ -868,6 +871,7 @@ function undo() {
   const [before, guestBefore] = interactions.readCounts();
   const animate = motion.snapshot(a.id);
   motion.tap();
+  refundReturn(a.ticket);
   ev().status[a.id] = a.old;
   if (page === "quick") resumeId = a.id;
   remember();
@@ -891,7 +895,7 @@ function finishHandoff(opened) {
   if (!guest(a.id) || !eventBy(a.eid)) return;
   if (eid !== a.eid || !["quick", "guests"].includes(page)) go("guests", a.eid);
   if (el("list")) el("list").scrollTop = a.scroll;
-  mark(a.id, 1, true);
+  mark(a.id, 1, true, a.day);
 }
 function quickFilters() {
   sheet(
@@ -977,6 +981,7 @@ function resetAsk() {
 }
 function resetAll() {
   if (waiting) return;
+  paidSnapshot = null;
   state = fresh();
   permissionDenied = false;
   bulkUndo = null;
@@ -1021,7 +1026,7 @@ function templateMenu() {
 function settings() {
   return (
     primaryHeader() +
-    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:2px">${localeRows() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:9px;padding-block:2px">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
+    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:2px">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:9px;padding-block:2px">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
     nav()
   );
 }

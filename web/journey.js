@@ -72,7 +72,7 @@ function reviewed(e, summary = false) {
   const [pending, sent, skipped] = count(e),
     total = pending + sent + skipped;
   return (
-    `<div class=between><b>${t("Reviewed", "تمت المراجعة")}</b><b><bdi dir=ltr><span class=reviewNumber data-value="${sent + skipped}">${sent + skipped}</span> / ${total}</bdi></b></div><div class=track><div style="width:${(100 * sent) / (total || 1)}%"></div><div style="width:${(100 * skipped) / (total || 1)}%"></div></div>` +
+    `<div class=between><b>${t("Reviewed", "تمت المراجعة")}</b>${summary?btn(planLabel(),"showPlan()","dailyLabel"):""}<b><bdi dir=ltr><span class=reviewNumber data-value="${sent + skipped}">${sent + skipped}</span> / ${total}</bdi></b></div><div class=track><div style="width:${(100 * sent) / (total || 1)}%"></div><div style="width:${(100 * skipped) / (total || 1)}%"></div></div>` +
     (summary
       ? `<small class=legend>${statuses()[1]} ${sent}　·　${statuses()[2]} ${skipped}</small>`
       : "<div class=row>" +
@@ -271,6 +271,7 @@ function setNumber(id, index, send) {
 function handoff(id, alt, confirmed = false) {
   if (pending || blocked || !ev()?.ids.includes(id)) return;
   if (state.interrupted) return recover();
+  if(!lifetime() && !remaining()) return showPlan();
   const g = guest(id),
     e = ev(),
     l = language(g),
@@ -292,6 +293,7 @@ function handoff(id, alt, confirmed = false) {
   closeSheet();
   const number = alt == null ? chosenNumber(g) : alt ? g.alt : g.phone;
   pending = {
+    day: localDay(),
     id,
     eid,
     scroll: el("list")?.scrollTop || 0,
@@ -354,5 +356,5 @@ function resolveReturn(s) {
   const a = state.interrupted;
   delete state.interrupted;
   go("guests", a.eid);
-  mark(a.id, s);
+  mark(a.id, s, s===1, a.day);
 }

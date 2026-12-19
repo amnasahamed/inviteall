@@ -1,4 +1,4 @@
-# InviteAll 0.5 · UX implementation guide
+# InviteAll 0.6 · UX implementation guide
 
 ## Motion update
 

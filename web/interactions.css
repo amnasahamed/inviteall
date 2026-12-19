@@ -223,3 +223,12 @@
 #phone .outPanel .outline {
   margin-top: 12px;
 }
+
+.dailyLabel{background:#f9e7ec;color:#74152b;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:800}
+#planMeter{margin-bottom:16px;background:linear-gradient(135deg,#f1eaff,#ffe4e7 70%,#ffefd9);text-align:center;padding:24px 14px;border-radius:24px;color:#601730}
+#planMeter img{border-radius:23%;box-shadow:0 8px 16px #74152b21;transform:rotate(-8deg)}
+#planMeter h2{font-size:44px;margin:8px auto}
+.dotsPlan{display:flex;gap:5px;margin:18px auto 0;max-width:250px}
+.dotsPlan i{height:7px;background:#902243;border-radius:10px;flex:1}
+.dotsPlan .used{background:#fff}
+#pilotProof{width:100%}
