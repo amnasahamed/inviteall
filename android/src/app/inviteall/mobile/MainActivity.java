@@ -115,6 +115,13 @@ public class MainActivity extends Activity {
                         case "load":worker.execute(()->store(null));break;
                         case "save":worker.execute(()->store(m.optString("json")));break;
                         case "auth":authenticate(m.optBoolean("ar"));break;
+                        case "settings":
+                            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+                            break;
+                        case "copy":
+                            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("InviteAll",m.optString("text")));
+                            emit("copied",null);
+                            break;
                         case "contacts":
                             if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts());
                             else requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},12);

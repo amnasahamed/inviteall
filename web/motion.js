@@ -127,13 +127,13 @@ const motion = (() => {
     }
     if (el("swipe")) drag(one("#swipe .noteCard"));
   }
-  function drag(card) {
+  function drag(card, demo) {
     let origin,
       armed = false;
     const stamp = document.createElement("span");
     stamp.className = "stamp";
     stamp.setAttribute("aria-hidden", "true");
-    card.append(stamp);
+    card.parentElement.prepend(stamp);
     card.onpointerdown = (e) => {
       if (
         !e.isPrimary ||
@@ -161,7 +161,7 @@ const motion = (() => {
       const amount = Math.min(Math.abs(dx) / 66, 1);
       if (!armed && amount === 1) tap();
       armed = amount === 1;
-      stamp.textContent = dx > 0 ? t("Send", "إرسال") : t("Skip", "تخطّي");
+      stamp.textContent = dx > 0 ? t("Open", "فتح") : t("Skip", "تخطّي");
       stamp.dataset.send = dx > 0;
       stamp.style.opacity = String(0.35 + 0.65 * amount);
       if (!reduced())
@@ -181,6 +181,10 @@ const motion = (() => {
           origin = null;
           armed = false;
           stamp.style.opacity = 0;
+          if (commit && demo) {
+            card.style.transform = "";
+            return demo(dx > 0);
+          }
           if (commit && dx < 0) return mark(listData()[0].id, 2);
           const start = card.style.transform;
           card.style.transform = "";
@@ -198,6 +202,7 @@ const motion = (() => {
   function snapshot(id) {
     if (reduced()) return () => {};
     const list = el("list"),
+      skipped = one(".track div:last-child")?.style.width,
       bar = one(".track div"),
       width = bar?.style.width;
     const old = one("#swipe .noteCard") || one(`[data-guest="${id}"]`);
@@ -225,6 +230,12 @@ const motion = (() => {
     const initial = old?.style.transform || "none";
     return (status, undo = false) => {
       const next = one(".track div");
+      if (next && skipped)
+        play(
+          next.nextElementSibling,
+          [{ width: skipped }, { width: next.nextElementSibling.style.width }],
+          450,
+        );
       if (next && width && width !== next.style.width) {
         play(next, [{ width }, { width: next.style.width }], 450);
         play(
@@ -325,5 +336,5 @@ const motion = (() => {
     );
     play(el("list"), [{ opacity: 0.35 }, { opacity: 1 }], 220);
   }
-  return { mount, tap, cleanup, toggle, snapshot, tabSlide };
+  return { drag, play, mount, tap, cleanup, toggle, snapshot, tabSlide };
 })();

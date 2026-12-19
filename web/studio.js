@@ -1,0 +1,366 @@
+// One formatter for preview, individual overrides, and the native WhatsApp draft.
+function localName(g, lang) {
+  return (lang && g.arab) || g.en || g.name || g.arab || "";
+}
+function letterDate(d, lang) {
+  return d
+    ? new Date(d + "T12:00:00").toLocaleDateString(lang ? "ar-AE" : "en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+}
+function values(g, e, lang) {
+  const full = localName(g, lang);
+  return {
+    name: full,
+    first_name: (lang ? g.saluteAR : g.salute) || full.split(/\s+/)[0],
+    event: localName(e, lang),
+    date: letterDate(e.date, lang),
+    link: e.url,
+  };
+}
+function compose(g, e, lang, raw) {
+  let text = (raw || "").trim();
+  if (!e.date)
+    text = text.replaceAll(" on {date}", "").replaceAll(" يوم {date}", "");
+  const vals = values(g, e, lang);
+  const errors = [];
+  if (!text)
+    errors.push(
+      t("Write a message in this language.", "اكتب الرسالة بهذه اللغة."),
+    );
+  if (!/^https?:\/\/[^\s]+$/i.test(e.url))
+    errors.push(t("Add a valid invitation link.", "أضف رابطًا صالحًا."));
+  if (!e.date && text.includes("{date}"))
+    errors.push(
+      t(
+        "Choose a date or remove the date field.",
+        "اختر التاريخ أو احذف حقله.",
+      ),
+    );
+  if (text && !text.includes("{link}") && e.url && !text.includes(e.url))
+    text += "\n\n{link}";
+  text = text.replace(
+    /\{(name|first_name|date|event|link)\}/g,
+    (_, key) => vals[key],
+  );
+  if (/\{[^{}]*\}/.test(text))
+    errors.push(t("Replace unresolved fields.", "استبدل الحقول غير المكتملة."));
+  return { text, errors };
+}
+function language(g, e = ev()) {
+  return +(e.languages?.[g.id] ?? e.lang ?? 0);
+}
+function baseLetter(e, lang) {
+  return (lang ? e.msgAR : e.msg) || "";
+}
+function formatted(g, e = ev(), lang = language(g, e)) {
+  return compose(g, e, lang, e.personal?.[g.id]?.[lang] ?? baseLetter(e, lang));
+}
+function personal(g) {
+  return formatted(g).text;
+}
+function messageView(text, lang, chat = false) {
+  return `<div class="msg ${chat ? "bubble" : ""}" dir="${lang ? "rtl" : "ltr"}">${showText(text)}</div>`;
+}
+function previewLetter(id) {
+  let e = eventBy(id),
+    g = members(e)[0] || samples[0],
+    lang = language(g, e);
+  sheet(
+    name(e),
+    paper(e) +
+      messageView(formatted(g, e, lang).text, lang) +
+      btn(t("Edit invitation", "تعديل الدعوة"), `eventForm(${id})`, "cta"),
+  );
+}
+const samples = [
+  { en: "Sara", arab: "سارة" },
+  { en: "Abdullah Al Mansoori", arab: "عبد الله المنصوري" },
+];
+const themes = () => [
+  t("Blush", "وردي"),
+  t("Ivory", "عاجي"),
+  t("Plum", "برقوقي"),
+];
+function monogram(e) {
+  const parts = name(e).split(/\s+(?:&|and|و)\s+|\s*♡\s*/i);
+  return esc(
+    (parts.length > 1 ? parts : name(e).split(/\s+/))
+      .slice(0, 2)
+      .map((p) => Array.from(p)[0])
+      .join(" · ")
+      .toUpperCase(),
+  );
+}
+function paper(e) {
+  return `<div class="station theme${e.theme || 0} ${e.photo ? "picture" : ""}" style="--pos:${e.pos ?? 50}%">${e.photo ? `<img alt="" src="${esc(e.photo)}">` : ""}<span class=monogram>${monogram(e) || "♡"}</span><h2 dir=auto>${esc(name(e) || t("Your wedding", "زفافكما"))}</h2><small>${date(e.date) || types()[e.type]}</small></div>`;
+}
+let stage = 0,
+  editLang = 0,
+  sampleIndex = 0,
+  chatPreview = false,
+  saveDelay;
+function eventForm(id, restore = false) {
+  if (!restore && state.work)
+    return sheet(
+      t("Unfinished invitation", "دعوة غير مكتملة"),
+      btn(t("Resume draft", "متابعة المسودة"), "eventForm(null,true)", "cta") +
+        btn(
+          t("Discard draft", "حذف المسودة"),
+          `delete state.work;eventForm(${id || "null"})`,
+          "danger",
+        ),
+    );
+  backPage = page;
+  draft = restore
+    ? state.work
+    : id
+      ? JSON.parse(JSON.stringify(eventBy(id)))
+      : {
+          name: "",
+          arab: "",
+          type: 0,
+          date: "",
+          url: "",
+          status: {},
+          lang: +ar,
+          msg: ar ? "" : message(),
+          msgAR: ar ? message() : "",
+          theme: 0,
+        };
+  editLang = draft.editLang ?? draft.lang ?? +ar;
+  stage = draft.stage || 0;
+  sampleIndex = 0;
+  chatPreview = false;
+  go("form");
+}
+function keepDraft() {
+  if (page !== "form" || !draft || !el("evForm")) return;
+  if (!stage)
+    Object.assign(draft, {
+      name: el("en").value.trim(),
+      arab: el("arabName").value.trim(),
+      date: el("date").value,
+      url: el("url").value.trim(),
+      type: +el("type").value,
+      pos: +el("pos").value,
+    });
+  else draft[editLang ? "msgAR" : "msg"] = el("text").value;
+  state.work = draft;
+  draft.stage = stage;
+  draft.editLang = editLang;
+  clearTimeout(saveDelay);
+  saveDelay = setTimeout(save, 300);
+}
+function leaveEditor() {
+  keepDraft();
+  save();
+  sheet(
+    t("Leave the editor?", "مغادرة المحرر؟"),
+    btn(t("Keep draft", "احتفظ بالمسودة"), "exitEditor(false)", "cta") +
+      btn(
+        t("Discard changes", "تجاهل التعديلات"),
+        "exitEditor(true)",
+        "danger",
+      ),
+  );
+}
+function exitEditor(discard) {
+  if (discard) delete state.work;
+  draft = null;
+  go(backPage || "home");
+}
+function changeStage(n) {
+  if (n && !el("evForm").reportValidity()) return;
+  keepDraft();
+  if (n && (!draft.name || !/^https?:\/\/[^\s]+$/i.test(draft.url)))
+    return issue(t("Check event name and link", "تحقق من الاسم والرابط"));
+  stage = n;
+  draft.stage = n;
+  render();
+}
+function setEditLang(n) {
+  keepDraft();
+  editLang = n;
+  draft.editLang = n;
+  render();
+}
+function form() {
+  const d = draft;
+  let labels = [
+    t("Full name", "الاسم الكامل"),
+    t("Greeting name", "اسم التحية"),
+    t("Event", "المناسبة"),
+    t("Date", "التاريخ"),
+    t("Link", "الرابط"),
+  ];
+  const details = `<div id=paper>${paper(d)}</div><div class=themes>${themes()
+    .map((c, i) =>
+      btn(
+        c,
+        `draft.theme=${i};keepDraft();render()`,
+        `theme${i} ${i === d.theme ? "chosen" : ""}`,
+      ),
+    )
+    .join("")}</div>
+ <div class=between>${btn(I("Image") + t("Cover photo", "صورة الغلاف"), "el('photoInput').click()", "soft")}<input hidden style="display:none" id=photoInput type=file accept="image/*" onchange="pickPhoto(this)">${d.photo ? btn(t("Remove", "إزالة"), "delete draft.photo;keepDraft();render()", "plain") : ""}</div>
+ <label ${d.photo ? "" : "hidden"}>${t("Position cover", "موضع الصورة")}<input type=range id=pos value="${d.pos ?? 50}"></label>
+ ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
+ ${input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65")}
+ ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
+ ${input(t("Date (optional)", "التاريخ (اختياري)"), "date", d.date, "date")}
+ ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "url", 'dir=ltr required pattern="https?://.+" placeholder="https://…"')}`;
+  const letter = stage
+    ? `<div class="letterHeading theme${d.theme || 0}"><span class=monogram>${monogram(d)}</span>${esc(name(d))}</div><div class=label>${t("Edit language", "لغة التحرير")}</div>
+ ${tabs(["English", "العربية"], editLang, "setEditLang")}
+ ${select(t("Default guest language", "لغة الدعوة الافتراضية"), "deliveryLang", ["English", "العربية"], d.lang, "draft.lang=+this.value;preview(true)")}
+ ${select(t("Template", "قالب"), "temp", [t("Current draft", "المسودة"), t("Simple greeting", "تحية بسيطة"), ...state.templates], 0, "applyTemplate()")}
+ ${field(t("Invitation message", "رسالة الدعوة"), "text", baseLetter(d, editLang), `dir="${editLang ? "rtl" : "ltr"}" onclick="inspectField()"`)}
+ <div class=chips>${Object.keys(values(samples[0], d, editLang))
+   .map((p, i) => btn(labels[i], `insertTag('${p}')`))
+   .join("")}</div>
+ <output aria-live=polite id=chipValue></output><div class=between>${btn(I("Plus") + t("Save template", "حفظ القالب"), "storeTemplate()", "plain")}${btn(t("No names", "بدون أسماء"), "el('text').value=el('text').value.replace(/\\{(first_name|name)\\}/g,'').replace(/Dear ,|أهلًا ،/g,'');preview(true)", "plain")}</div>
+ <div class=between><b>${t("Preview", "معاينة")}</b>${btn(chatPreview ? t("Stationery", "البطاقة") : t("Chat view", "المحادثة"), "chatPreview=!chatPreview;preview();this.textContent=chatPreview?t('Stationery','البطاقة'):t('Chat view','المحادثة')", "pill")}</div>
+ ${select(
+   t("Sample guest", "معاينة باسم"),
+   "sample",
+   [...samples, ...state.guests].map((g) => localName(g, editLang)),
+   sampleIndex,
+   "sampleIndex=+this.value;preview()",
+ )}
+ <div id=preview></div>`
+    : details;
+  return (
+    header(
+      (stage ? "2 / 2  " : "1 / 2  ") +
+        (stage ? t("Message", "الرسالة") : t("Invitation", "الدعوة")),
+      stage ? "changeStage(0)" : "leaveEditor()",
+      circle("X", "leaveEditor()", t("Close", "إغلاق")),
+    ) +
+    `<main><form id=evForm class=stack onsubmit="event.preventDefault();${stage ? "saveEvent()" : "changeStage(1)"}" oninput="preview(true)">${letter}<div id=issue role=alert></div></form></main><div class=foot><button form=evForm class=cta type=submit>${stage ? t("Save event", "حفظ المناسبة") : t("Next · Message", "التالي · الرسالة")}</button></div>`
+  );
+}
+function preview(changed = false) {
+  if (changed) keepDraft();
+  if (!stage) {
+    el("paper").innerHTML = paper(draft);
+    return;
+  }
+  const g = [...samples, ...state.guests][sampleIndex] || samples[0],
+    r = compose(g, draft, editLang, el("text").value);
+  const fields = values(g, draft, editLang);
+  document.querySelectorAll("#evForm .chips button").forEach((node, i) => {
+    node.setAttribute("aria-description", Object.values(fields)[i]);
+  });
+  el("preview").innerHTML =
+    (chatPreview ? "" : paper(draft)) +
+    messageView(r.text, editLang, chatPreview);
+  el("issue").textContent =
+    r.errors.join(" ") ||
+    (!baseLetter(draft, 1 - editLang)
+      ? t("Only one language is ready.", "تتوفر لغة واحدة فقط.")
+      : "");
+}
+function insertTag(p) {
+  const node = el("text");
+  node.setRangeText(
+    "{" + p + "}",
+    node.selectionStart,
+    node.selectionEnd,
+    "end",
+  );
+  node.focus();
+  el("chipValue").textContent =
+    values([...samples, ...state.guests][sampleIndex], draft, editLang)[p] ||
+    t("Choose a date", "اختر التاريخ");
+  preview(true);
+}
+function applyTemplate() {
+  const n = +el("temp").value;
+  el("text").value =
+    n === 0
+      ? baseLetter(draft, editLang)
+      : n === 1
+        ? editLang
+          ? "أهلًا {name}، يسعدنا حضورك {event} ♥\n{link}"
+          : "Hi {name}, please join us for {event} ♥\n{link}"
+        : state.templates[n - 2];
+  preview(true);
+}
+function saveEvent() {
+  keepDraft();
+  const d = draft,
+    existing = eventBy(d.id);
+  for (const lang of [d.lang, 1 - d.lang]) {
+    let raw = baseLetter(d, lang);
+    if (lang !== d.lang && !raw.trim()) continue;
+    const r = compose(samples[0], d, lang, raw);
+    if (r.errors.length) {
+      if (editLang !== lang) setEditLang(lang);
+      return issue(r.errors.join(" "));
+    }
+  }
+  // A saved draft must never roll back guest activity since the editor was opened.
+  if (existing)
+    for (const key of [
+      "status",
+      "personal",
+      "stale",
+      "session",
+      "ids",
+      "languages",
+      "numbers",
+      "scroll",
+      "arch",
+    ])
+      d[key] = existing[key];
+  if (
+    existing &&
+    (existing.url !== d.url ||
+      existing.date !== d.date ||
+      existing.name !== d.name ||
+      existing.arab !== d.arab)
+  ) {
+    d.stale ??= {};
+    for (const [id, letters] of Object.entries(d.personal || {}))
+      for (const l of Object.keys(letters))
+        if (letters[l]) d.stale[id + "-" + l] = true;
+  }
+  delete d.stage;
+  delete d.editLang;
+  delete state.work;
+  draft = null;
+  if (existing) {
+    Object.assign(existing, d);
+    go(backPage);
+    toast(t("Event saved", "تم الحفظ"));
+    return;
+  }
+  d.id = Date.now();
+  d.ids = [];
+  state.events.unshift(d);
+  go("guests", d.id);
+  if (state.guests.length) chooseAudience(d.id, true);
+}
+
+function inspectField() {
+  const node = el("text");
+  for (const m of node.value.matchAll(
+    /\{(name|first_name|event|date|link)\}/g,
+  )) {
+    if (
+      node.selectionStart >= m.index &&
+      node.selectionStart <= m.index + m[0].length
+    ) {
+      el("chipValue").textContent =
+        values([...samples, ...state.guests][sampleIndex], draft, editLang)[
+          m[1]
+        ] || t("Choose a date", "اختر التاريخ");
+      return;
+    }
+  }
+  el("chipValue").textContent = "";
+}

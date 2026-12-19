@@ -1,0 +1,699 @@
+[hidden] {
+  display: none !important;
+}
+button {
+  overflow-wrap: anywhere;
+}
+button:disabled {
+  opacity: 0.48;
+}
+#phone .plain,
+.legend,
+.label,
+.item small {
+  font-size: 13px;
+}
+#phone .label {
+  letter-spacing: 0.04em;
+}
+#phone[dir="rtl"] .label {
+  letter-spacing: 0;
+}
+#phone[dir="rtl"] header .logo {
+  max-width: 116px;
+  max-height: 40px;
+}
+#phone header b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#phone main {
+  min-height: 0;
+}
+.setup {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.setup > * {
+  flex-shrink: 0;
+}
+.trio {
+  display: flex;
+  justify-content: center;
+  padding: 34px 0 16px;
+}
+.trio .face,
+#demo .face {
+  width: 74px;
+  height: 74px;
+  box-shadow:
+    0 0 0 3px white,
+    0 10px 20px #591d332b;
+}
+.trio .face:first-child {
+  transform: rotate(-13deg);
+}
+.trio .face:nth-child(2) {
+  margin-inline: -10px;
+  transform: translateY(-13px) scale(1.1);
+  z-index: 1;
+}
+.trio .face:last-child {
+  transform: rotate(13deg);
+}
+.sealFlight {
+  border-radius: 25%;
+  pointer-events: none;
+}
+#demo .noteCard {
+  min-height: 225px;
+  align-items: center;
+}
+#sampleResult,
+#chipValue,
+#greet {
+  display: block;
+  color: var(--red);
+  font-weight: 700;
+  padding: 6px 0;
+}
+#chipValue:empty {
+  display: none;
+}
+#issue:not(:empty),
+.warn {
+  border-radius: 15px;
+  background: #ffe3e8;
+  color: #801b31;
+  padding: 12px;
+  margin-block: 8px;
+}
+.theme0 {
+  --tint: #ffced4;
+  --tint2: #ffdede;
+  --tone: #6a2331;
+  --station: #fff9f6;
+}
+.theme1 {
+  --tint: #eedbb6;
+  --tint2: #fff8e9;
+  --tone: #60462a;
+  --station: #fffaf0;
+}
+.theme2 {
+  --tint: #562343;
+  --tint2: #814464;
+  --tone: #fff0e7;
+  --station: #f9eff8;
+}
+.station,
+.themes button {
+  background:
+    radial-gradient(ellipse at 85% 5%, var(--tint2), transparent 70%),
+    linear-gradient(150deg, var(--tint2), var(--tint));
+  color: var(--tone);
+}
+.station {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 194px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px 23px 34px;
+  border-radius: 27px;
+  text-align: center;
+  width: 100%;
+  gap: 6px;
+}
+.station:before,
+.noteCard:before {
+  position: absolute;
+  content: "";
+  inset: 8px;
+  border: 1px solid currentColor;
+  border-radius: 22px;
+  pointer-events: none;
+  opacity: 0.2;
+}
+.station:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    30deg,
+    #ffffff0a 0 1px,
+    transparent 1px 3px
+  );
+}
+.station img,
+.station.picture:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center var(--pos);
+  z-index: -2;
+}
+.station.picture:after {
+  z-index: -1;
+  background: #240e2088;
+}
+.station.picture,
+.station.picture h2,
+.station.picture small {
+  color: white;
+}
+.monogram {
+  border: 1px solid currentColor;
+  padding: 6px 11px;
+  border-radius: 50%;
+  font: italic 600 19px cormorant;
+}
+.station h2 {
+  font: 600 clamp(32px, 9vw, 44px)/1.1 cormorant;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  color: inherit;
+  margin: 0;
+}
+.station small {
+  font-size: 14px;
+  color: inherit;
+  font-weight: 650;
+}
+[dir="rtl"] .station h2 {
+  font: 700 34px/1.35 amiri;
+}
+.wedding {
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.wedding .round {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+.coverButton {
+  width: 100%;
+  padding: 0;
+  display: block;
+}
+.wedding .stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 0;
+}
+.track {
+  display: flex;
+  gap: 0;
+  margin: 7px 0 5px;
+}
+.track div + div {
+  background: #9879b8;
+}
+.legend {
+  margin: 0 0 6px;
+  display: block;
+}
+.wedding .stat:last-child .num {
+  color: #856497;
+}
+.themes {
+  display: flex;
+  gap: 7px;
+}
+.themes button {
+  border-radius: 18px;
+  flex: 1;
+}
+.themes .chosen {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+#evForm {
+  gap: 15px;
+}
+#evForm input[type="range"] {
+  padding: 0;
+  accent-color: var(--red);
+}
+#evForm .chips {
+  gap: 6px;
+}
+#preview .station {
+  min-height: 135px;
+}
+.msg.bubble {
+  background: #dff6dc;
+  color: #22351c;
+  border-radius: 18px 18px 3px 18px;
+  white-space: pre-wrap;
+  margin: 14px 0;
+}
+#choices {
+  overflow: auto;
+  max-height: 36dvh;
+  margin-block: 8px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+  flex-direction: row;
+}
+.check input {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  accent-color: var(--red);
+  margin: 0;
+}
+.check small {
+  display: block;
+  text-align: start;
+}
+dialog details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+dialog summary {
+  font-weight: 800;
+}
+dialog .cta,
+dialog .outline {
+  margin-top: 12px;
+}
+#sheetName {
+  outline: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#phone .syncInfo {
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: start;
+}
+#list .item .grow b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#list .item .grow small {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+#list .item .grow small bdi {
+  font-size: 12px;
+}
+#list .item .grow small strong {
+  color: var(--ink);
+}
+#list .item {
+  gap: 6px;
+}
+#list .item .pill {
+  max-width: 28%;
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+  padding: 5px 9px;
+}
+#list .item .cta {
+  background: #fce0e6;
+  color: #9e153a;
+  padding: 8px 11px;
+  min-height: 42px;
+}
+#list .item .plain {
+  padding: 5px;
+  min-height: 42px;
+}
+#list:has(~ #alphabet) {
+  padding-inline-end: 24px;
+}
+#alphabet {
+  position: absolute;
+  inset-inline-end: 3px;
+  top: 36%;
+  bottom: 18%;
+  z-index: 1;
+  width: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+  justify-content: space-around;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--red);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#alphabet span {
+  line-height: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+#alphabet output {
+  position: absolute;
+  inset-inline-end: 28px;
+  border-radius: 16px;
+  background: #4a1d30;
+  color: white;
+  font-size: 26px;
+  padding: 6px 18px;
+}
+.portraits.all {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.portraits.all .av {
+  width: 55px;
+  height: 55px;
+}
+.portraits input:focus-visible + span {
+  outline: 3px solid var(--accent);
+}
+.pref .switch {
+  border-radius: 28px;
+  background: #897b83;
+  display: flex;
+  width: 46px;
+  padding: 3px;
+}
+.pref .switch:before {
+  content: "";
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: white;
+}
+.pref[aria-checked="true"] .switch {
+  background: #bf2145;
+  justify-content: flex-end;
+}
+#phone .pref + .stack {
+  padding: 12px 0;
+}
+.context {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  text-align: center;
+  padding-bottom: 9px;
+}
+#app[data-p="quick"] .deck {
+  margin: 14px 4px 29px;
+}
+#phone .noteCard {
+  padding: 19px;
+  min-height: 0;
+  gap: 8px;
+  background: linear-gradient(160deg, white, var(--station));
+  color: #452035;
+  box-shadow: 0 8px 28px #65243b15;
+  transform-origin: center bottom;
+}
+#phone .noteCard .grow small {
+  color: #704e5a;
+}
+#phone .noteCard .msg {
+  color: #452035;
+  padding: 5px 0;
+  min-height: 95px;
+  font: 600 23px/1.18 cormorant;
+}
+#phone .noteCard .msg[dir="rtl"] {
+  font: 700 22px/1.46 amiri;
+}
+#phone .noteCard .plain {
+  color: #932143;
+  min-height: 34px;
+}
+.fold {
+  font: 600 italic 17px cormorant;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #aa2944;
+}
+.fold:before,
+.fold:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #a8364e42;
+}
+.excerpt {
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  -webkit-box-orient: vertical;
+  max-height: 25dvh;
+  min-width: 0;
+}
+.reading {
+  max-height: 54dvh;
+  overflow: auto;
+}
+.guides {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--mute);
+  font-weight: 700;
+  padding-inline: 5px;
+}
+#phone .stamp {
+  left: auto;
+  right: 3px;
+  top: 42%;
+  transform: none;
+  padding: 8px;
+  font-size: 13px;
+  z-index: -1;
+}
+#phone .stamp[data-send="true"] {
+  right: auto;
+  left: 3px;
+}
+.still #phone .stamp {
+  z-index: 2;
+  top: 10px;
+}
+.finished {
+  text-align: center;
+  padding: 20px;
+  align-items: center;
+}
+@media (max-width: 360px) {
+  #list {
+    padding-inline: 9px;
+  }
+  #list .item .av {
+    width: 33px;
+    height: 33px;
+  }
+  #list .item .cta svg {
+    display: none;
+  }
+  #list .item .pill {
+    max-width: 23%;
+    font-size: 12px;
+  }
+  #phone .noteCard {
+    padding: 14px;
+  }
+  #phone .noteCard .av {
+    width: 40px;
+    height: 40px;
+  }
+  #phone .foot {
+    padding-inline: 12px;
+  }
+  #phone .sticky {
+    padding-inline: 12px;
+  }
+  #phone .tabs button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 720px) {
+  #phone .noteCard .msg {
+    min-height: 65px;
+    font-size: 20px;
+  }
+  .excerpt {
+    max-height: 16dvh;
+  }
+  #phone .noteCard {
+    gap: 3px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  #phone .station:not(.picture) h2,
+  #phone .station:not(.picture) small {
+    color: var(--tone);
+  }
+  #phone .noteCard .msg,
+  #phone .noteCard b {
+    color: #452035;
+  }
+  #phone .noteCard .msg {
+    background: transparent;
+  }
+  #phone .msg.bubble {
+    background: #244733;
+    color: white;
+  }
+  #phone .themes button {
+    color: var(--tone);
+  }
+  #phone #list .item .cta {
+    background: #631d36;
+    color: #ffe4ec;
+  }
+  #phone .noteCard .grow small {
+    color: #704e5a;
+  }
+}
+#phone .heartLift {
+  clip-path: ellipse(31% 31% at 50% 59%);
+}
+#phone .chips button[aria-pressed="true"] {
+  background: #7b2542;
+  color: white;
+}
+#phone .fold i {
+  font: 14px/24px system-ui;
+  text-align: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 45% 50% 44% 48%;
+  background: linear-gradient(145deg, #f94d50, #b90c21);
+  color: #ffefdb;
+  box-shadow: 0 2px 5px #b82b2538;
+  transform: rotate(-8deg);
+}
+#phone .noteCard {
+  background:
+    repeating-linear-gradient(55deg, #ffffff08 0 1px, #87234103 1px 2px),
+    linear-gradient(160deg, white, var(--station));
+}
+#phone .noteCard .msg {
+  background: transparent;
+  color: #391b2d;
+}
+#phone .noteCard .msg .link {
+  color: #a32445;
+}
+#phone .msg[dir="rtl"] {
+  font-family: amiri;
+  letter-spacing: 0;
+}
+#phone .noteCard .msg[dir="ltr"] {
+  font-family: cormorant;
+}
+.guides span {
+  unicode-bidi: isolate;
+}
+#phone .station .monogram {
+  color: inherit;
+}
+#phone .noteCard .guides {
+  color: inherit;
+}
+#phone #app[data-p="quick"]:has(~ #toast:not(:empty)) .guides {
+  visibility: hidden;
+}
+#phone .station.picture h2 {
+  color: white;
+}
+#phone .context {
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#phone .item .grow small {
+  overflow-wrap: anywhere;
+}
+#phone .item .grow {
+  text-overflow: ellipsis;
+}
+#phone .noteCard .grow b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-height: 550px) {
+  #phone .setup {
+    justify-content: flex-start;
+  }
+  #phone header {
+    min-height: 49px;
+    padding-block: 5px;
+  }
+  #phone .foot {
+    padding-block: 5px;
+  }
+  #phone .foot .cta {
+    min-height: 40px;
+  }
+  #phone .sticky .legend {
+    display: none;
+  }
+}
+.groupBadge {
+  display: flex;
+  padding-inline-start: 6px;
+}
+.groupBadge .av {
+  width: 23px;
+  height: 23px;
+  margin-inline-start: -6px;
+  font-size: 9px;
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.letterHeading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 11px 15px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, var(--tint), var(--tint2));
+  color: var(--tone);
+  font: 600 23px cormorant;
+  overflow-wrap: anywhere;
+}
+.letterHeading span {
+  flex: none;
+}
+[dir="rtl"] .letterHeading {
+  font-family: amiri;
+}

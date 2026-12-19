@@ -1,0 +1,345 @@
+function members(e = ev()) {
+  if (!e) return [];
+  if (!e.ids) return state.guests;
+  const allowed = new Set(e.ids);
+  return state.guests.filter((g) => allowed.has(g.id));
+}
+function migrate() {
+  for (const e of state.events) {
+    e.ids ??= state.guests.map((g) => g.id);
+    e.lang ??= +ar;
+    e.theme ??= 0;
+  }
+}
+let selection, bulkUndo, importPlan;
+function chooseAudience(id, initial = false, batch = false) {
+  const e = eventBy(id);
+  selection = { id, initial, batch, ids: new Set(batch ? [] : e.ids) };
+  sheet(
+    batch ? t("Organize contacts", "تنظيم الأسماء") : name(e),
+    `<p>${batch ? t("Choose people to group or add to a wedding.", "اختر أسماء لإضافتها إلى مجموعة أو مناسبة.") : t("Who belongs on this guest list? Your address book stays unchanged.", "من تود دعوته؟ لن يتغير دليل الهاتف.")}</p>
+ <div class=chips>${
+   btn(t("All contacts", "كل الأسماء"), "pickPeople(-1)") +
+   btn(t("Clear", "مسح"), "pickPeople(-2)") +
+   groupNames()
+     .map((n, i) => btn(groupBadge(i) + esc(n), `pickPeople(${i})`))
+     .join("")
+ }</div>
+ <input type=search placeholder="${t("Find people", "بحث")}" aria-label="${t("Find people", "بحث")}" id=pickQ oninput="paintPicker()">
+ <div id=choices></div>${batch ? select(t("Action", "الإجراء"), "batchAction", [...groupNames().map((g) => t("Move to ", "نقل إلى ") + g), ...state.events.map((ev) => t("Add to ", "إضافة إلى ") + name(ev))], 0) : ""}
+ <button class=cta onclick="commitSelection()" id=pickCount></button>`,
+  );
+  paintPicker();
+}
+function pickPeople(i) {
+  if (
+    i >= 0 &&
+    state.guests
+      .filter((g) => g.group === i)
+      .every((g) => selection.ids.has(g.id))
+  ) {
+    for (const g of state.guests) if (g.group === i) selection.ids.delete(g.id);
+  } else if (i === -2) selection.ids.clear();
+  else
+    for (const g of state.guests)
+      if (i === -1 || g.group === i) selection.ids.add(g.id);
+  paintPicker();
+}
+function pickCount() {
+  el("pickCount").textContent =
+    t("Apply", "تطبيق") + " · " + selection.ids.size;
+  el("pickCount").disabled = selection.batch && !selection.ids.size;
+  document.querySelectorAll("dialog .chips button").forEach((node, index) => {
+    const group = index - 2;
+    const candidates = state.guests.filter(
+      (g) => index === 0 || g.group === group,
+    );
+    node.setAttribute(
+      "aria-pressed",
+      String(
+        !!candidates.length && candidates.every((g) => selection.ids.has(g.id)),
+      ),
+    );
+  });
+}
+function paintPicker() {
+  el("choices").innerHTML = state.guests
+    .filter((g) => matches(g, el("pickQ").value))
+    .map(
+      (g) =>
+        `<label class=check><input type=checkbox ${selection.ids.has(g.id) ? "checked" : ""} onchange="selection.ids[this.checked?'add':'delete'](${g.id});pickCount()"><span>${esc(name(g))}<small dir=ltr>${esc(g.phone)}</small></span></label>`,
+    )
+    .join("");
+  pickCount();
+}
+function commitSelection() {
+  const { id, ids, batch } = selection;
+  let e = eventBy(id);
+  if (batch) {
+    let value = +el("batchAction").value;
+    if (value < groupNames().length) {
+      const old = state.guests
+        .filter((g) => ids.has(g.id))
+        .map((g) => [g, g.group]);
+      bulkUndo = () => old.forEach(([g, v]) => (g.group = v));
+      old.forEach(([g]) => (g.group = value));
+    } else e = state.events[value - groupNames().length];
+  }
+  if (e) {
+    const old = e.ids;
+    bulkUndo = () => (e.ids = old);
+    e.ids = batch ? [...new Set([...old, ...ids])] : [...ids];
+  }
+  closeSheet();
+  render();
+  if (!el("shade")) toast(ids.size + t(" selected", " محدد"), "undoBulk()");
+}
+function undoBulk() {
+  bulkUndo?.();
+  bulkUndo = null;
+  clearToast();
+  render();
+}
+function removePerson(id, local) {
+  sheet(
+    name(guest(id)),
+    `<p>${local ? t("Delete this local contact and its event history? Your phone contact stays. A new import can add it again.", "حذف الاسم وسجل دعواته محلياً؟ سيبقى في الهاتف وقد يعود عند الاستيراد.") : t("Remove from this wedding only? History stays if you add this guest again.", "إزالة من هذه المناسبة فقط؟ سيبقى السجل عند إعادة الإضافة.")}</p>` +
+      btn(
+        local
+          ? t("Delete local contact", "حذف الاسم محليًا")
+          : t("Remove from event", "إزالة من المناسبة"),
+        `dropPerson(${id},${local})`,
+        "danger",
+      ),
+  );
+}
+function dropPerson(id, local) {
+  if (local) {
+    delete state.lastImport;
+    state.guests = state.guests.filter((g) => g.id !== id);
+    historyList = historyList.filter((h) => h.id !== id);
+  }
+  for (const e of local ? state.events : [ev()]) {
+    e.ids = e.ids.filter((x) => x !== id);
+    if (local) {
+      for (const key of ["status", "personal", "numbers", "languages"])
+        if (e[key]) delete e[key][id];
+      for (const lang of [0, 1]) if (e.stale) delete e.stale[id + "-" + lang];
+    }
+  }
+  if (local && state.work?.id) {
+    const w = state.work;
+    w.ids = w.ids.filter((v) => v !== id);
+    for (const k of ["status", "personal", "numbers", "languages"])
+      if (w[k]) delete w[k][id];
+  }
+  closeSheet();
+  render();
+}
+function prefs(returnSync = false) {
+  const display = new Intl.DisplayNames([ar ? "ar" : "en"], { type: "region" });
+  const list = libphonenumber
+    .getCountries()
+    .map((c) => [display.of(c), "+" + libphonenumber.getCountryCallingCode(c)])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  sheet(
+    t("Country code", "رمز الدولة"),
+    input(
+      t("Country or prefix", "الدولة أو المفتاح"),
+      "countryQ",
+      "",
+      "search",
+      "oninput='searchCountries(this.value)'",
+    ) +
+      `<p dir=ltr>050 123 4567 → +971 50 123 4567</p><div id=choices>${list.map(([label, code]) => btn(esc(label) + ` <bdi dir=ltr>${code}</bdi>`, `state.code='${code}';closeSheet();render();${returnSync ? "syncInfo(firstSync)" : ""}`, "item")).join("")}</div>`,
+  );
+}
+function searchCountries(str) {
+  for (const b of el("choices").children)
+    b.hidden = !b.textContent.toLowerCase().includes(str.trim().toLowerCase());
+}
+function syncInfo(first = false) {
+  if (waiting) return;
+  firstSync = first;
+  sheet(
+    t("Import contacts", "استيراد الأسماء"),
+    `<p>${t("Names and numbers stay on this phone. Only the chosen number and draft go to WhatsApp. Review changes before importing.", "تبقى الأسماء والأرقام هنا. نشارك الرقم المحدد والرسالة فقط مع واتساب. راجع التغييرات قبل الاستيراد.")}</p>` +
+      row(
+        "Globe",
+        t("Local numbers", "الأرقام المحلية"),
+        state.code,
+        "prefs(true)",
+      ) +
+      btn(
+        I("RefreshCw") + t("Review contacts", "مراجعة الأسماء"),
+        "syncNow()",
+        "cta",
+      ),
+  );
+}
+function syncNow() {
+  if (waiting) return;
+  waiting = true;
+  closeSheet();
+  save();
+  el("phone").classList.add("syncing");
+  sheet(
+    t("Reading contacts…", "جارٍ قراءة الأسماء…"),
+    `<p>${t("Preparing your private preview.", "نجهّز المعاينة المحلية.")}</p>`,
+  );
+  native("contacts");
+}
+function denied() {
+  sheet(
+    t("Contacts unavailable", "لا يمكن الوصول للأسماء"),
+    `<p>${t("Allow Contacts in Settings or add names manually.", "اسمح بالوصول للأسماء من الإعدادات أو أضفها يدويًا.")}</p>` +
+      btn(t("Open settings", "فتح الإعدادات"), "native('settings')", "cta") +
+      btn(
+        t("Add manually", "إضافة يدويًا"),
+        "go('contacts');state.onboarded=true;save();contactForm()",
+        "plain",
+      ),
+  );
+}
+function reviewImport(rows) {
+  // Plan against a copy. No contact is committed by opening or dismissing this sheet.
+  const guests = state.guests.map((g) => ({ ...g })),
+    seen = new Map();
+  let next = state.next;
+  const added = [],
+    updates = new Set(),
+    duplicates = [],
+    invalid = [];
+  for (const g of guests)
+    for (const p of [g.phone, g.alt]) if (p) seen.set(p, g);
+  for (const r of rows) {
+    const phones = [...new Set(r.phones.map(normalizePhone).filter(Boolean))];
+    const label = r.name.trim() || phones[0] || "—";
+    if (!phones.length || r.phones.some((p) => !normalizePhone(p)))
+      invalid.push(label);
+    const known = [...new Set(phones.map((p) => seen.get(p)).filter(Boolean))];
+    let spare = phones.filter((p) => !seen.has(p));
+    for (const g of known) {
+      if (g.id >= state.next || known.length > 1 || g.edited) {
+        duplicates.push(label);
+        continue;
+      }
+      if (r.name.trim() && g.en !== label) {
+        g.en = label;
+        updates.add(label);
+      }
+      if (!g.alt && spare.length) {
+        g.alt = spare.shift();
+        seen.set(g.alt, g);
+        updates.add(label);
+      }
+    }
+    while (spare.length) {
+      const g = {
+        id: next++,
+        en: label,
+        phone: spare.shift(),
+        alt: spare.shift() || "",
+        group: 3,
+      };
+      guests.push(g);
+      added.push(g);
+      seen.set(g.phone, g);
+      if (g.alt) seen.set(g.alt, g);
+    }
+  }
+  importPlan = {
+    guests,
+    next,
+    added,
+    updates: [...updates],
+    duplicates,
+    invalid,
+  };
+  showImport();
+}
+function exceptions(plan) {
+  return [
+    [t("Possible duplicates", "تكرار محتمل"), plan.duplicates],
+    [t("Unusable numbers", "أرقام غير صالحة"), plan.invalid],
+  ]
+    .map(([label, arr]) => detail(label, arr))
+    .join("");
+}
+function detail(label, arr) {
+  return `<details><summary>${label} · ${arr.length}</summary>${arr.map((n) => `<div dir=auto>${esc(n)}</div>`).join("")}</details>`;
+}
+function showImport() {
+  const p = importPlan;
+  sheet(
+    t("Review changes", "مراجعة التغييرات"),
+    detail(
+      t("New", "جديد"),
+      p.added.map((g) => name(g) + " " + g.phone),
+    ) +
+      detail(t("Updates", "تحديثات"), p.updates) +
+      exceptions(p) +
+      (p.added.length && state.events.length
+        ? `<p>${t("Add new contacts to these events", "إضافة الأسماء الجديدة إلى المناسبات")}</p>` +
+          state.events
+            .filter((e) => !e.arch)
+            .map(
+              (e) =>
+                `<label class=check><input type=checkbox name=join value=${e.id}>${esc(name(e))}</label>`,
+            )
+            .join("")
+        : "") +
+      btn(t("Confirm import", "تأكيد الاستيراد"), "commitImport()", "cta") +
+      btn(t("Cancel", "إلغاء"), "closeSheet()", "plain"),
+  );
+}
+function commitImport() {
+  const p = importPlan;
+  state.next = p.next;
+  state.guests = p.guests;
+  document
+    .querySelectorAll("[name=join]:checked")
+    .forEach((box) =>
+      eventBy(+box.value).ids.push(...p.added.map((g) => g.id)),
+    );
+  state.lastImport = {
+    at: Date.now(),
+    added: p.added.length,
+    updates: p.updates.length,
+    duplicates: p.duplicates,
+    invalid: p.invalid,
+  };
+  importPlan = null;
+  go(firstSync ? "home" : "contacts");
+  toast(p.added.length + t(" contacts added", " أسماء جديدة"));
+}
+function lastSync() {
+  let l = state.lastImport;
+  return l
+    ? btn(
+        t("Last import", "آخر استيراد") +
+          " · " +
+          new Date(l.at).toLocaleString(ar ? "ar" : "en-GB", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }) +
+          " · +" +
+          l.added +
+          " · " +
+          t("Review issues", "مراجعة المشاكل"),
+        "sheet(t('Import details','تفاصيل الاستيراد'),exceptions(state.lastImport))",
+        "syncInfo",
+      )
+    : "";
+}
+
+function groupBadge(groupId) {
+  const contacts = state.guests.filter((g) => g.group === groupId).slice(0, 3);
+  return contacts.length
+    ? '<span class="groupBadge" aria-hidden="true">' +
+        contacts.map(av).join("") +
+        "</span>"
+    : "";
+}

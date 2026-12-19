@@ -1,0 +1,238 @@
+function issue(text) {
+  const target = el("issue");
+  if (!target) return toast(text);
+  target.textContent = text;
+  target.scrollIntoView({ block: "nearest" });
+}
+function greetingExample() {
+  el("greet").textContent =
+    "Dear " +
+    (el("salute").value || el("cn").value.trim().split(" ")[0]) +
+    " · أهلًا " +
+    (el("saluteAR").value || el("cnAr").value.trim().split(" ")[0]);
+}
+function portraitLabel(i) {
+  return t(
+    [
+      "Wavy hair, gold earrings",
+      "Short beard, white shirt",
+      "Ivory scarf",
+      "Curly updo",
+      "Rose scarf",
+      "White headscarf, dark beard",
+      "Bob and earrings",
+      "Short curls, peach backdrop",
+      "Black scarf",
+      "Wavy hair, blue backdrop",
+      "Curls and hoops",
+      "Black glasses",
+      "Burgundy scarf",
+      "Long waves, pearl earrings",
+      "Blonde waves",
+      "White headscarf, grey beard",
+    ][i],
+    [
+      "شعر مموج وأقراط ذهبية",
+      "لحية قصيرة وقميص أبيض",
+      "حجاب عاجي",
+      "شعر مجعد مرفوع",
+      "حجاب وردي",
+      "غترة بيضاء ولحية داكنة",
+      "شعر قصير وأقراط",
+      "شعر مجعد وخلفية خوخية",
+      "حجاب أسود",
+      "شعر مموج وخلفية زرقاء",
+      "شعر مجعد وأقراط دائرية",
+      "نظارة سوداء",
+      "حجاب عنابي",
+      "شعر طويل وأقراط لؤلؤ",
+      "شعر أشقر مموج",
+      "غترة بيضاء ولحية رمادية",
+    ][i],
+  );
+}
+function preferencesUI() {
+  return `<button class="item pref" role=switch aria-checked="${state.haptics !== false}" onclick="motion.toggle('haptics')"><span class=av>${I("Heart")}</span><b class=grow>${t("Haptic feedback", "الاستجابة اللمسية")}</b><span class=switch></span></button>
+ <div class=stack>${select(t("Animation", "الحركة"), "motionChoice", [t("Follow device", "حسب الجهاز"), t("Reduce motion", "تقليل الحركة")], +!!state.reduceMotion, "motion.toggle('reduceMotion')")}</div>`;
+}
+function practice() {
+  sheet(
+    t("Try Quick Send", "جرّب الإرسال السريع"),
+    `<p>${t("Practice only. No message will leave this screen.", "تجربة فقط. لن نرسل أي رسالة.")}</p><div class=deck id=demo><div class="noteCard theme0">${face(0)}<div class=msg>${t("Dear Sara, join us on our wedding day.", "أهلًا سارة، يسعدنا حضورك حفل زفافنا.")}</div></div></div>${directions()}<div class=between>${btn(t("Skip", "تخطّي"), "demoResult(false)", "outline")}${btn(t("Try Send", "تجربة الإرسال"), "demoResult(true)", "soft")}</div><output id=sampleResult role=status></output>`,
+  );
+  motion.drag(el("demo").firstElementChild, demoResult);
+}
+function demoResult(send) {
+  motion.tap("soft");
+  el("sampleResult").textContent = send
+    ? t(
+        "In a real invitation, WhatsApp would open for review.",
+        "في دعوة حقيقية، سيفتح واتساب للمراجعة.",
+      )
+    : t(
+        "Skipped. You can restore skipped guests.",
+        "تم التخطي. يمكنك استعادة الضيف لاحقًا.",
+      );
+}
+function setup() {
+  return (
+    header(t("Welcome", "مرحبًا"), "go('welcome')") +
+    `<main class=setup><div class=trio>${[0, 1, 4].map((i) => face(i)).join("")}</div><h1>${t("Bring your guests together", "اجمع أحبابك")}</h1>
+ <p>${t("Choose a guest, tap Send in WhatsApp, then return here. Your address book stays on this phone.", "اختر الضيف واضغط إرسال في واتساب ثم عُد إلى هنا. تبقى جهات الاتصال على هاتفك.")}</p>
+ ${row("Globe", t("Country code", "رمز الدولة"), state.code, "prefs()")}${row("MessageCircle", t("Preferred app", "التطبيق المفضل"), appNames[state.channel], "channel()")}
+ ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "go('home')", "plain")}</main>`
+  );
+}
+let transition = [];
+function captureTransition(next) {
+  const current = page;
+  transition = [];
+  function pair(from, to) {
+    const node = document.querySelector(from);
+    if (node) transition.push([node.getBoundingClientRect(), to]);
+  }
+  if (current === "welcome" && next === "setup") {
+    for (let i = 1; i <= 3; i++)
+      pair(`.orbit .face:nth-of-type(${i})`, `.trio .face:nth-child(${i})`);
+    pair(".orbit .seal", ".setup h1");
+  }
+  if (current === "home" && next === "guests") pair(".wedding h2", "header b");
+  if (current === "guests" && next === "quick") {
+    const first = queue(ev(), 0, q, group)[0];
+    if (first) pair(`#list [data-guest="${first.id}"] .av`, ".noteCard .av");
+  }
+}
+function finishTransition() {
+  if (!transition.length) return;
+  for (const [r, s] of transition) {
+    const n = document.querySelector(s);
+    if (!n) continue;
+    const b = n.getBoundingClientRect();
+    if (s === ".setup h1") {
+      const seal = document.createElement("img");
+      seal.src = "art/icon.png";
+      seal.className = "sealFlight fleck";
+      seal.alt = "";
+      seal.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+      if (document.documentElement.classList.contains("still")) continue;
+      el("phone").append(seal);
+      // Peel the heart off the envelope on its own arc.
+      const heart = seal.cloneNode();
+      heart.classList.add("heartLift");
+      el("phone").append(heart);
+      const lift = motion.play(
+        heart,
+        [
+          { transform: "rotate(-7deg)" },
+          {
+            transform: "translateY(-40px) rotate(8deg) scale(1.15)",
+            offset: 0.4,
+          },
+          { transform: "translateY(-142px) scale(.42)", opacity: 0 },
+        ],
+        520,
+      );
+      if (lift) lift.onfinish = () => heart.remove();
+      else heart.remove();
+      seal.style.filter = "blur(2px)";
+
+      const anim = motion.play(
+        seal,
+        [
+          { transform: "rotate(-7deg)" },
+          {
+            transform: "translateY(-90px) rotate(12deg) scale(.65)",
+            opacity: 0,
+          },
+        ],
+        390,
+      );
+      if (anim) anim.onfinish = () => seal.remove();
+      else seal.remove();
+    } else
+      motion.play(
+        n,
+        [
+          {
+            transform: `translate(${r.left - b.left + (r.width - b.width) / 2}px,${r.top - b.top + (r.height - b.height) / 2}px) scale(${r.width / b.width})`,
+          },
+          { transform: getComputedStyle(n).transform },
+        ],
+        430,
+      );
+  }
+  transition = [];
+}
+function alphabet(arr) {
+  el("alphabet")?.remove();
+  if (arr.length < 25 || (page !== "contacts" && tab)) return;
+  const letters = new Map();
+  for (const g of arr) {
+    let key = Array.from(name(g))[0].toUpperCase();
+    if (!letters.has(key)) letters.set(key, g.id);
+  }
+  const rail = document.createElement("div");
+  rail.id = "alphabet";
+  rail.innerHTML =
+    [...letters.keys()].map((x) => "<span>" + esc(x) + "</span>").join("") +
+    "<output hidden></output>";
+  el("app").append(rail);
+  function move(e) {
+    const rect = rail.getBoundingClientRect(),
+      index = Math.max(
+        0,
+        Math.min(
+          letters.size - 1,
+          Math.floor(((e.clientY - rect.top) / rect.height) * letters.size),
+        ),
+      );
+    const [key, id] = [...letters][index];
+    const bubble = rail.lastElementChild;
+    bubble.hidden = false;
+    bubble.textContent = key;
+    bubble.style.top = e.clientY - rect.top - 20 + "px";
+    const target = el("letter" + id);
+    if (target)
+      el("list").scrollTop +=
+        target.getBoundingClientRect().top -
+        el("list").getBoundingClientRect().top;
+  }
+  rail.onpointerdown = (e) => {
+    rail.setPointerCapture(e.pointerId);
+    move(e);
+  };
+  rail.onpointermove = (e) => {
+    if (rail.hasPointerCapture(e.pointerId)) move(e);
+  };
+  rail.onlostpointercapture = () => (rail.lastElementChild.hidden = true);
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || !el("shade")) return;
+  const nodes = [
+    ...el("shade").querySelectorAll("button,input,select,textarea,summary"),
+  ].filter((n) => !n.disabled && n.getClientRects().length);
+  if (!nodes.length) return;
+  const first = nodes[0],
+    last = nodes[nodes.length - 1];
+  if (e.shiftKey && [first, el("sheetName")].includes(document.activeElement)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+// Keep form controls inside the visible viewport when a keyboard covers WKWebView.
+function fitKeyboard() {
+  const v = window.visualViewport;
+  if (!v || v.scale !== 1) return;
+  const editing = document.activeElement?.matches("input,textarea,select");
+  const covered = editing && innerHeight - v.height > 100;
+  el("phone").style.height = covered ? v.height + "px" : "";
+  if (covered)
+    requestAnimationFrame(() =>
+      document.activeElement?.scrollIntoView({ block: "nearest" }),
+    );
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+document.addEventListener("focusout", () => requestAnimationFrame(fitKeyboard));

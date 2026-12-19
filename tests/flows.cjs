@@ -40,7 +40,7 @@ async function run() {
     assert.equal(await ev("page"), "setup");
     await ev("syncInfo(true);syncNow();receive('denied')");
     assert.equal(await ev("state.guests.length"), 0);
-    assert.match(await ev("el('toast').innerText"), /Allow Contacts/);
+    assert.match(await ev("el('modal').innerText"), /Allow Contacts/);
     await ev("syncInfo(true);syncNow()");
     assert.equal(await ev("outbox.at(-1).action"), "contacts");
     const contacts = [
@@ -50,12 +50,18 @@ async function run() {
       { name: "<img onerror=alert(0)>", phones: ["+442079460018"] },
     ];
     await p.evaluate((rs) => receive("contacts", rs), contacts);
+    assert.equal(await ev("state.guests.length"), 0);
+    await ev("commitImport()");
     assert.equal(await ev("state.guests.length"), 3);
     assert.equal(await ev("state.guests[0].phone"), "+971501234567");
     await ev("eventForm()");
     await p.type("#en", "Hana & Ali");
     await p.type("#url", "https://example.com/event?a=1&b=2");
-    await p.click("#evForm button[type=submit]");
+    await p.click(".foot button[type=submit]");
+    await p.waitForSelector("#text", { timeout: 2000 });
+    await p.click(".foot button[type=submit]");
+    await p.waitForSelector("#pickCount", { timeout: 2000 });
+    await ev("pickPeople(-1);commitSelection()");
     assert.equal(await ev("page"), "guests");
     await ev("closeSheet();handoff(1,1)");
     assert.equal(await ev("outbox.at(-1).number"), "971551234567");
@@ -102,7 +108,7 @@ async function run() {
     await ev("render()");
     await swipe(105);
     assert.equal(await ev("!!pending || !!el('shade')"), true);
-    await ev("if(pending)receive('failed');else closeSheet()");
+    await ev("if(pending)receive('failed');closeSheet()");
     await swipe(-110);
     assert.deepEqual(await ev("count()"), [2, 0, 1]);
     assert.equal(await ev("outbox.some(m=>m.action==='feedback')"), false);
@@ -113,6 +119,7 @@ async function run() {
     await p.emulateMediaFeatures([]);
     await ev("mark(2,2);go('quick');mark(1,1);go('contacts')");
     await p.evaluate((rs) => receive("contacts", rs), contacts);
+    await ev("commitImport()");
     assert.deepEqual(await ev("count()"), [1, 1, 1]);
     assert.equal(await ev('document.querySelectorAll("#list img").length'), 0);
     const stored = await ev("outbox.filter(x=>x.action==='save').at(-1).json");

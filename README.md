@@ -1,13 +1,15 @@
-# InviteAll 0.2.0
+# InviteAll 0.3.0
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
+
+See [the 50-item implementation guide](Changes.md) for the full walkthrough and test coverage.
 
 ## First run
 
 1. Choose English or Arabic. Select your preferred WhatsApp app and check the country prefix. The starting prefix is +971. Use + and the complete international number for contacts from other countries.
-2. Import contacts or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
-3. Create an event with your invitation URL. Save a template or use the default. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
-4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. If the OS kills InviteAll during a handoff, check the conversation before resending.
+2. Review and confirm an import or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
+3. Create an event with your invitation URL. Preview the message in your chosen language. Save the event and choose individuals, groups or all contacts. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
+4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. After an interrupted handoff, check the conversation before resolving the recovery prompt.
 5. Quick Send works through pending contacts. Swipe right to open a draft and left to skip. Use the filter to choose a group.
 
 ## Motion and feedback
@@ -26,9 +28,9 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 
 InviteAll stores a single encrypted snapshot with AES-GCM. The key is held by the iOS Keychain or Android Keystore. The snapshot is excluded from normal backup and the device lock option uses the OS biometric or device credential prompt. There is no server copy or account recovery. Settings can erase all local events and contacts. The app does not write to the system address book.
 
-Refresh merges phone entries based on normalized numbers and preserves locally edited names. Numbers removed from the device stay in the local list. A person with more than two numbers may have multiple entries. Contact lists are shared across events. Status and individual messages are event-specific. Import is user-initiated. Reopen Contacts and tap Sync after phone-book changes.
+Refresh merges phone entries based on normalized numbers and preserves locally edited names. Numbers removed from the device stay in the local list. A person with more than two numbers may have multiple entries. The local address book is shared. Each event has an independent guest list. Status and individual messages are event-specific. Import is user-initiated. Reopen Contacts and tap Sync after phone-book changes.
 
-Android targets com.whatsapp or com.whatsapp.w4b explicitly. iOS requests whatsapp or whatsapp-smb. The Business scheme is best effort. If unavailable, InviteAll leaves the guest unchanged and the sender can switch clients in Settings. The chosen number and personalized text are passed to WhatsApp, whose own privacy settings apply.
+Android targets com.whatsapp or com.whatsapp.w4b explicitly. iOS requests whatsapp or whatsapp-smb. The Business scheme is best effort. If unavailable, InviteAll leaves the guest unchanged and the sender can switch clients from the recovery sheet. The chosen number and personalized text are passed to WhatsApp, whose own privacy settings apply.
 
 Before release, test on physical phones with both WhatsApp variants, including Arabic names, emoji, URLs with query strings, multi-number contacts, cancellation, switching clients, background locking, permission denial and changes to limited contacts access. Confirm signing, privacy declarations and store metadata. This is an early test build.
 

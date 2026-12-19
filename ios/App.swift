@@ -154,6 +154,13 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       case "soft": UIImpactFeedbackGenerator(style: .soft).impactOccurred()
       default: UISelectionFeedbackGenerator().selectionChanged()
       }
+    case "settings":
+      if let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
+    case "copy":
+      if let text = msg["text"] as? String {
+        UIPasteboard.general.setItems([["public.utf8-plain-text":text]], options:[.localOnly:true])
+        emit("copied")
+      }
     case "contacts": importContacts()
     case "open":
       guard let n = msg["number"] as? String,
