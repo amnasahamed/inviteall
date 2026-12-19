@@ -39,8 +39,8 @@ async function run() {
     await p.click(".welcome .cta");
     assert.equal(await ev("page"), "setup");
     await ev("syncInfo(true);syncNow();receive('denied')");
-    assert.equal(await ev("state.guests.length"),0);
-    assert.match(await ev("el('toast').innerText"),/Allow Contacts/);
+    assert.equal(await ev("state.guests.length"), 0);
+    assert.match(await ev("el('toast').innerText"), /Allow Contacts/);
     await ev("syncInfo(true);syncNow()");
     assert.equal(await ev("outbox.at(-1).action"), "contacts");
     const contacts = [
@@ -70,6 +70,47 @@ async function run() {
     assert.deepEqual(await ev("count()"), [2, 1, 0]);
     await p.click("#toast button");
     assert.deepEqual(await ev("count()"), [3, 0, 0]);
+    await ev("go('quick')");
+    async function swipe(dx, cancel = false) {
+      const { x, y, width, height } = await (await p.$("#swipe")).boundingBox();
+      const cx = x + width / 2,
+        cy = y + height / 2;
+      await p.mouse.move(cx, cy);
+      await p.mouse.down();
+      await p.mouse.move(cx + dx, cy, { steps: 5 });
+      if (cancel)
+        await ev(
+          "document.querySelector('#swipe .noteCard').dispatchEvent(new PointerEvent('pointercancel',{pointerId:1}))",
+        );
+      await p.mouse.up();
+    }
+    await swipe(-32);
+    await swipe(-109, true);
+    assert.deepEqual(await ev("count()"), [3, 0, 0]);
+    await swipe(-104);
+    assert.deepEqual(await ev("count()"), [2, 0, 1]);
+    assert.equal(
+      await ev(
+        "el('toast').getBoundingClientRect().bottom<=document.querySelector('.foot').getBoundingClientRect().top",
+      ),
+      true,
+    );
+    await ev("undo();state.haptics=false;outbox.length=0");
+    await p.emulateMediaFeatures([
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ]);
+    await ev("render()");
+    await swipe(105);
+    assert.equal(await ev("!!pending || !!el('shade')"), true);
+    await ev("if(pending)receive('failed');else closeSheet()");
+    await swipe(-110);
+    assert.deepEqual(await ev("count()"), [2, 0, 1]);
+    assert.equal(await ev("outbox.some(m=>m.action==='feedback')"), false);
+    assert.equal(await ev("document.getAnimations().length"), 0);
+    await ev("undo();mark(1,2);mark(2,2);mark(3,2)");
+    assert.match(await ev("el('app').innerText"), /Guest list reviewed/);
+    await ev("undo();undo();undo();state.haptics=true");
+    await p.emulateMediaFeatures([]);
     await ev("mark(2,2);go('quick');mark(1,1);go('contacts')");
     await p.evaluate((rs) => receive("contacts", rs), contacts);
     assert.deepEqual(await ev("count()"), [1, 1, 1]);
@@ -96,8 +137,10 @@ async function run() {
         );
       }
     }
-    await ev("go('contacts');contactForm();el('cn').value='لينا';el('cp').value='٠٥٠٩٨٧٦٥٤٣';document.querySelector('dialog form').requestSubmit()");
-    assert.equal(await ev('state.guests.at(-1).phone'),'+971509876543');
+    await ev(
+      "go('contacts');contactForm();el('cn').value='لينا';el('cp').value='٠٥٠٩٨٧٦٥٤٣';document.querySelector('dialog form').requestSubmit()",
+    );
+    assert.equal(await ev("state.guests.at(-1).phone"), "+971509876543");
     await ev("resetAll()");
     assert.equal(await ev("state.guests.length"), 0);
     assert.deepEqual(errors, []);

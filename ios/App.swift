@@ -147,7 +147,13 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
         DispatchQueue.main.async { self.emit("auth", ok) }
       }
-    case "feedback": UISelectionFeedbackGenerator().selectionChanged()
+    case "feedback":
+      switch msg["kind"] as? String {
+      case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
+      case "warning": UINotificationFeedbackGenerator().notificationOccurred(.warning)
+      case "soft": UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+      default: UISelectionFeedbackGenerator().selectionChanged()
+      }
     case "contacts": importContacts()
     case "open":
       guard let n = msg["number"] as? String,

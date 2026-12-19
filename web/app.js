@@ -138,6 +138,7 @@ function save() {
   }
 }
 function lockScreen() {
+  motion.cleanup();
   closeSheet();
   clearToast();
   el("app").dataset.p = "locked";
@@ -223,10 +224,12 @@ function receive(action, payload) {
     }
     case "contacts":
       waiting = false;
+      el("phone").classList.remove("syncing");
       mergeContacts(payload);
       break;
     case "denied":
       waiting = false;
+      el("phone").classList.remove("syncing");
       toast(
         t(
           "Allow Contacts in Settings or add names manually.",
@@ -306,6 +309,8 @@ function toast(msg, undo = false) {
   clearToast();
   el("toast").innerHTML =
     `<div class="between"><span>${esc(msg)}</span>${undo ? btn(t("Undo", "تراجع"), "undo()") : ""}</div>`;
+  const foot = document.querySelector("#app .foot");
+  el("toast").style.bottom = foot ? foot.offsetHeight + 6 + "px" : "";
   timer = setTimeout(clearToast, 5000);
 }
 function closeSheet() {
@@ -679,10 +684,15 @@ ${group !== "" ? btn(esc(groupNames()[group]) + " ×", "group='';render()", "pil
   );
 }
 function changeTab(n) {
+  const left = document
+    .querySelector(".tabs .on")
+    ?.getBoundingClientRect().left;
+  if (tab !== n) motion.tap();
   clearToast();
   tab = n;
   q = "";
   render();
+  motion.tabSlide(left);
 }
 function paintList() {
   let arr = listData(),
@@ -700,7 +710,7 @@ function paintList() {
         let time = ev()?.status[g.id]?.at;
         return (
           title +
-          `<div class=item>${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b>${esc(name(g))}</b><small><bdi dir=ltr>${esc(g.phone)}</bdi></small>${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
+          `<div class=item data-guest="${g.id}">${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b>${esc(name(g))}</b><small><bdi dir=ltr>${esc(g.phone)}</bdi></small>${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
           (contacts
             ? btn(esc(groupNames()[g.group]), `contactForm(${g.id})`, "pill")
             : tab === 0
@@ -723,6 +733,17 @@ function paintList() {
       .join("") || empty();
 }
 function empty() {
+  if (
+    state.guests.length &&
+    (page === "quick" || page === "guests") &&
+    !tab &&
+    !q &&
+    group === "" &&
+    count()[0] === 0
+  ) {
+    const [, sent, skipped] = count();
+    return `<div class="center stack" style="align-items:center;text-align:center;padding:38px 6px"><img class=reviewed alt="" src="art/icon.png"><h2>${t("Guest list reviewed", "اكتملت مراجعة القائمة")}</h2><p>${statuses()[1]} ${sent} · ${statuses()[2]} ${skipped}</p>${btn(t("View guest list", "عرض قائمة الضيوف"), "go('guests');changeTab(" + (skipped ? 2 : 1) + ")", "outline")}</div>`;
+  }
   if (!state.guests.length)
     return `<div class="stack center" style="padding:35px 12px;text-align:center">
  <h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
@@ -882,7 +903,8 @@ function saveOne(id) {
 }
 function mark(id, s) {
   clearToast();
-  native("feedback");
+  const animate = motion.snapshot(id);
+  motion.tap(s === 1 ? "success" : "soft");
   let e = ev(),
     g = guest(id),
     old = e.status[id],
@@ -893,6 +915,7 @@ function mark(id, s) {
   if (!q && group === "" && tab === 0 && page === "guests") e.scroll = scroll;
   render();
   if (el("list")) el("list").scrollTop = scroll;
+  animate(s);
   toast(
     t(
       name(g).split(" ")[0] + " moved to " + statuses()[s],
@@ -905,10 +928,13 @@ function undo() {
   let i = historyList.findLastIndex((a) => a.eid === eid);
   if (i < 0) return;
   let a = historyList.splice(i, 1)[0];
+  const animate = motion.snapshot(a.id);
+  motion.tap();
   ev().status[a.id] = a.old;
   clearToast();
   render();
   if (el("list")) el("list").scrollTop = a.scroll;
+  animate(0, true);
 }
 function handoff(id, alt) {
   if (pending || blocked) return;
@@ -934,6 +960,7 @@ function finishHandoff(opened) {
   pending = null;
   if (!a) return;
   if (!opened) {
+    motion.tap("warning");
     toast(
       t("Could not open ", "تعذر فتح ") +
         appNames[state.channel] +
@@ -1022,6 +1049,7 @@ function syncNow() {
   state.code = code;
   save();
   waiting = true;
+  el("phone").classList.add("syncing");
   closeSheet();
   native("contacts");
 }
@@ -1187,7 +1215,7 @@ function templateMenu() {
 function settings() {
   return (
     primaryHeader() +
-    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:2px">${row("Languages", t("Language", "اللغة"), t("English", "العربية"), "toggleLang()") + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("Globe", t("Country code", "رمز الدولة"), state.code, "prefs()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><div class=hint>${t("Your guest list is encrypted on this device.", "قائمة ضيوفك مشفّرة على هذا الجهاز.")}</div></main>` +
+    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:2px">${row("Languages", t("Language", "اللغة"), t("English", "العربية"), "toggleLang()") + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("Globe", t("Country code", "رمز الدولة"), state.code, "prefs()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Heart", t("Haptic feedback", "الاستجابة اللمسية"), state.haptics === false ? t("Off", "معطّل") : t("On", "مفعّل"), "motion.toggle('haptics')") + row("SlidersHorizontal", t("Reduce motion", "تقليل الحركة"), state.reduceMotion ? t("On", "مفعّل") : t("Follow device", "حسب الجهاز"), "motion.toggle('reduceMotion')")}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><div class=hint>${t("Your guest list is encrypted on this device.", "قائمة ضيوفك مشفّرة على هذا الجهاز.")}</div></main>` +
     nav()
   );
 }
@@ -1205,6 +1233,7 @@ function setup() {
   );
 }
 function render() {
+  const previous = el("app").dataset.p;
   el("phone").dir = ar ? "rtl" : "ltr";
   document.documentElement.lang = ar ? "ar" : "en";
   if (blocked) {
@@ -1240,30 +1269,7 @@ function render() {
         btn(t("Got it", "حسنًا"), "closeSheet()", "cta"),
     );
   }
-  let swipe = el("swipe");
-  if (swipe) {
-    swipe.animate(
-      [
-        { opacity: 0.3, transform: "translateY(9px) rotate(-2deg)" },
-        { opacity: 1, transform: "none" },
-      ],
-      {
-        duration: matchMedia("(prefers-reduced-motion:reduce)").matches
-          ? 0
-          : 240,
-      },
-    );
-    let start;
-    swipe.ontouchstart = (e) => (start = e.touches[0]);
-    swipe.ontouchend = (e) => {
-      let dx = e.changedTouches[0].clientX - start.clientX,
-        dy = e.changedTouches[0].clientY - start.clientY;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy)) {
-        let g = listData()[0];
-        dx > 0 ? handoff(g.id) : mark(g.id, 2);
-      }
-    };
-  }
+  motion.mount(previous);
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeSheet();

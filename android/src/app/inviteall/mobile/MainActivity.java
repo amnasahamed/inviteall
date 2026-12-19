@@ -101,7 +101,16 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(isDestroyed()||!START.equals(web.getUrl()))return;
                     switch(m.optString("action")){
-                        case "feedback":web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);break;
+                        case "feedback":
+                            int effect;
+                            switch(m.optString("kind")){
+                                case "success": effect=HapticFeedbackConstants.CONFIRM; break;
+                                case "warning": effect=HapticFeedbackConstants.REJECT; break;
+                                case "soft": effect=HapticFeedbackConstants.VIRTUAL_KEY; break;
+                                default: effect=HapticFeedbackConstants.CLOCK_TICK;
+                            }
+                            web.performHapticFeedback(effect);
+                            break;
                         case "exit":moveTaskToBack(true);break;
                         case "load":worker.execute(()->store(null));break;
                         case "save":worker.execute(()->store(m.optString("json")));break;

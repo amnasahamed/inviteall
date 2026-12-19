@@ -1,4 +1,4 @@
-# InviteAll 0.1.0
+# InviteAll 0.2.0
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 
@@ -9,6 +9,12 @@ A local wedding guest manager for iOS 16+ and Android 11+. The installed apps us
 3. Create an event with your invitation URL. Save a template or use the default. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
 4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. If the OS kills InviteAll during a handoff, check the conversation before resending.
 5. Quick Send works through pending contacts. Swipe right to open a draft and left to skip. Use the filter to choose a group.
+
+## Motion and feedback
+
+Quick Send shows a direction label during a swipe. A light tick signals the threshold. Release before it to cancel or drag back to center. You can also use the buttons. Tap the welcome envelope for a shower of hearts. The Undo timer lasts five seconds. A completed review counts sent and skipped separately.
+
+Settings → Motion & touch lets you disable haptics or reduce motion. System reduced motion takes precedence. Haptic availability depends on the phone and its settings.
 
 ## Building
 

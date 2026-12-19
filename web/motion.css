@@ -1,0 +1,133 @@
+.fleck,
+.depart,
+.stamp {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.fleck {
+  line-height: 1;
+  margin: -7px;
+}
+.depart {
+  margin: 0;
+  overflow: hidden;
+}
+.stamp {
+  top: 25%;
+  left: 50%;
+  transform: translateX(-50%) rotate(6deg);
+  border-radius: 24px;
+  background: #421d2b;
+  color: white;
+  font-weight: 900;
+  padding: 9px 24px;
+  font-size: 19px;
+  opacity: 0;
+  box-shadow: 0 6px 20px #421d2b33;
+}
+.stamp[data-send="true"] {
+  background: #c82042;
+  transform: translateX(-50%) rotate(-6deg);
+}
+.noteCard {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.orbit .seal {
+  cursor: pointer;
+  -webkit-user-drag: none;
+}
+.reviewed {
+  width: 72px;
+  border-radius: 23%;
+  box-shadow: 0 12px 22px #c8204224;
+  transform: rotate(-6deg);
+}
+#toast {
+  overflow: hidden;
+}
+#toast .between:has(button)::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 0;
+  height: 3px;
+  background: #ff9dad;
+  transform-origin: left;
+  animation: countdown 5s linear forwards;
+}
+[dir="rtl"] #toast .between:has(button)::after {
+  transform-origin: right;
+}
+#phone.syncing #app:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #ffd6dc, #cc2440, #ffd6dc);
+  background-size: 200%;
+  animation: sync 1s linear infinite;
+}
+@keyframes sync {
+  to {
+    background-position: 200%;
+  }
+}
+@keyframes countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0.15;
+    transform: translateY(5px) scale(0.98);
+  }
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.72) rotate(-10deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) #shade {
+    animation: veil 0.16s ease-out;
+  }
+  html:not(.still) dialog,
+  html:not(.still) #toast:not(:empty) {
+    animation: lift 0.28s cubic-bezier(0.2, 1.22, 0.4, 1);
+  }
+  html:not(.still) .cta:active svg {
+    transform: translate(2px, -2px);
+  }
+  html:not(.still) .cta svg {
+    transition: transform 0.16s;
+  }
+  html:not(.still) button:active .av {
+    transform: scale(0.93);
+  }
+  html:not(.still) .av {
+    transition: transform 0.18s;
+  }
+  html:not(.still) .tabs .on svg {
+    animation: pop 0.24s ease-out;
+  }
+}
+.still *,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.still #toast .between:after {
+  display: none;
+}
+.still button:active {
+  transform: none !important;
+  opacity: 0.72;
+}
