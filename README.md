@@ -1,0 +1,35 @@
+# InviteAll 0.1.0
+
+A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
+
+## First run
+
+1. Choose English or Arabic. Select your preferred WhatsApp app and check the country prefix. The starting prefix is +971. Use + and the complete international number for contacts from other countries.
+2. Import contacts or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
+3. Create an event with your invitation URL. Save a template or use the default. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
+4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. If the OS kills InviteAll during a handoff, check the conversation before resending.
+5. Quick Send works through pending contacts. Swipe right to open a draft and left to skip. Use the filter to choose a group.
+
+## Building
+
+- iOS — Open ios/InviteAll.xcodeproj in Xcode. Select the InviteAll scheme and an iPhone simulator. For a phone, choose your Apple signing team, a registered bundle identifier and the device, then Run. scripts/ios.sh produces a simulator build under build/ios/Build/Products/Debug-iphonesimulator. The simulator build cannot be installed on a physical phone.
+- Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux with zip installed. The script uses the standard Android debug keystore or creates a local test key. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release.
+- Tests — npm ci, then npm test with Chrome installed. Set CHROME if its executable is outside the macOS default path. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
+
+## Data and platform limits
+
+InviteAll stores a single encrypted snapshot with AES-GCM. The key is held by the iOS Keychain or Android Keystore. The snapshot is excluded from normal backup and the device lock option uses the OS biometric or device credential prompt. There is no server copy or account recovery. Settings can erase all local events and contacts. The app does not write to the system address book.
+
+Refresh merges phone entries based on normalized numbers and preserves locally edited names. Numbers removed from the device stay in the local list. A person with more than two numbers may have multiple entries. Contact lists are shared across events. Status and individual messages are event-specific. Import is user-initiated. Reopen Contacts and tap Sync after phone-book changes.
+
+Android targets com.whatsapp or com.whatsapp.w4b explicitly. iOS requests whatsapp or whatsapp-smb. The Business scheme is best effort. If unavailable, InviteAll leaves the guest unchanged and the sender can switch clients in Settings. The chosen number and personalized text are passed to WhatsApp, whose own privacy settings apply.
+
+Before release, test on physical phones with both WhatsApp variants, including Arabic names, emoji, URLs with query strings, multi-number contacts, cancellation, switching clients, background locking, permission denial and changes to limited contacts access. Confirm signing, privacy declarations and store metadata. This is an early test build.
+
+## Layout
+
+- web/ contains the shared offline interface, phone-number library, brand assets and font licenses.
+- android/ contains the Android manifest, resources and Java activity.
+- ios/ contains Swift code, the Xcode project and app icon.
+- scripts/ contains repeatable build commands.
+- tests/ contains the UI integration checks.

@@ -1,0 +1,183 @@
+package app.inviteall.mobile;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Insets;
+import android.hardware.biometrics.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.security.keystore.*;
+import android.util.AtomicFile;
+import android.view.*;
+import android.webkit.*;
+import android.widget.FrameLayout;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import org.json.*;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private boolean paused, authenticating;
+    private ValueCallback<Uri[]> picker;
+    private static final String START="file:///android_asset/index.html";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().setDecorFitsSystemWindows(false);
+        FrameLayout frame=new FrameLayout(this);
+        frame.setOnApplyWindowInsetsListener((v,insets)->{
+            Insets pad=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(pad.left,pad.top,pad.right,pad.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        web=new WebView(this);
+        frame.addView(web);
+        setContentView(frame);
+        WebSettings settings=web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> result,FileChooserParams params){
+                if(picker!=null)picker.onReceiveValue(null);
+                picker=result;
+                try{startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),11);}
+                catch(ActivityNotFoundException ex){picker=null;result.onReceiveValue(null);}
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(),"Invite");
+        web.loadUrl(START);
+        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->emit("back",null));
+    }
+    @Override public void onBackPressed(){emit("back",null);}
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code==11&&picker!=null){
+            Uri uri=data==null?null:data.getData();
+            picker.onReceiveValue(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
+            picker=null;
+        }
+    }
+    @Override protected void onPause(){
+        if(!authenticating){paused=true;emit("background",null);}
+        super.onPause();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(paused){paused=false;emit("foreground",null);}
+    }
+    @Override protected void onDestroy(){worker.shutdown();web.destroy();super.onDestroy();}
+    private void emit(String action,Object value){
+        String js="window.receive && window.receive("+JSONObject.quote(action)+","+encode(value)+")";
+        runOnUiThread(()->{if(!isDestroyed()&&START.equals(web.getUrl()))web.evaluateJavascript(js,null);});
+    }
+    private static String encode(Object obj){
+        if(obj==null)return "null";
+        if(obj instanceof Boolean || obj instanceof JSONArray)return obj.toString();
+        return JSONObject.quote(obj.toString());
+    }
+    private class Bridge{
+        @JavascriptInterface public void post(String input){
+            try{
+                JSONObject m=new JSONObject(input);
+                runOnUiThread(()->{
+                    if(isDestroyed()||!START.equals(web.getUrl()))return;
+                    switch(m.optString("action")){
+                        case "feedback":web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);break;
+                        case "exit":moveTaskToBack(true);break;
+                        case "load":worker.execute(()->store(null));break;
+                        case "save":worker.execute(()->store(m.optString("json")));break;
+                        case "auth":authenticate(m.optBoolean("ar"));break;
+                        case "contacts":
+                            if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts());
+                            else requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},12);
+                            break;
+                        case "open":
+                            String n=m.optString("number");
+                            if(!n.matches("[1-9][0-9]{6,14}")){emit("failed",null);break;}
+                            Uri uri=new Uri.Builder().scheme("https").authority("wa.me").appendPath(n)
+                              .appendQueryParameter("text",m.optString("text")).build();
+                            Intent intent=new Intent(Intent.ACTION_VIEW,uri).setPackage(m.optBoolean("business")?"com.whatsapp.w4b":"com.whatsapp");
+                            try{startActivity(intent);}catch(RuntimeException e){emit("failed",null);}
+                            break;
+                    }
+                });
+            }catch(JSONException ignored){}
+        }
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(code,permissions,grants);
+        if(code==12&&grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts());
+        else emit("denied",null);
+    }
+    private void contacts(){
+        Map<Long,JSONObject> rows=new LinkedHashMap<>();
+        try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.CONTACT_ID,Phone.DISPLAY_NAME,Phone.NUMBER},null,null,Phone.DISPLAY_NAME)){
+            if(c==null){emit("denied",null);return;}
+            while(c.moveToNext()){
+                long id=c.getLong(0);
+                if(!rows.containsKey(id))rows.put(id,new JSONObject().put("name",c.isNull(1)?"":c.getString(1)).put("phones",new JSONArray()));
+                if(!c.isNull(2))rows.get(id).getJSONArray("phones").put(c.getString(2));
+            }
+            emit("contacts",new JSONArray(rows.values()));
+        }catch(Exception ex){emit("denied",null);}
+    }
+    private void authenticate(boolean ar){
+        authenticating=true;
+        BiometricPrompt prompt=new BiometricPrompt.Builder(this)
+          .setTitle(ar?"فتح InviteAll":"Unlock InviteAll")
+          .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+          .build();
+        prompt.authenticate(new CancellationSignal(),getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){authenticating=false;emit("auth",true);}
+            @Override public void onAuthenticationError(int code,CharSequence msg){authenticating=false;emit("auth",false);}
+        });
+    }
+    private SecretKey key(boolean create)throws Exception{
+        KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        String alias="inviteall.local.v1";
+        if(ks.containsAlias(alias))return (SecretKey)ks.getKey(alias,null);
+        if(!create)throw new IOException();
+        KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+        gen.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+          .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return gen.generateKey();
+    }
+    private void store(String json){
+        AtomicFile file=new AtomicFile(new File(getNoBackupFilesDir(),"invites.bin"));
+        try{
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            if(json==null){
+                if(!file.getBaseFile().exists()){emit("loaded",null);return;}
+                byte[] data=file.readFully();
+                cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,data,0,12));
+                emit("loaded",new String(cipher.doFinal(data,12,data.length-12),StandardCharsets.UTF_8));
+            }else{
+                cipher.init(Cipher.ENCRYPT_MODE,key(true));
+                byte[] data=cipher.doFinal(json.getBytes(StandardCharsets.UTF_8));
+                FileOutputStream out=file.startWrite();
+                try{out.write(cipher.getIV());out.write(data);file.finishWrite(out);}
+                catch(Exception e){file.failWrite(out);throw e;}
+            }
+        }catch(Exception ex){emit(json==null?"loadError":"saveError",null);}
+    }
+}

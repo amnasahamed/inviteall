@@ -1,0 +1,10 @@
+build/
+node_modules/
+*.keystore
+*.jks
+*.p12
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.gradle/
+local.properties
