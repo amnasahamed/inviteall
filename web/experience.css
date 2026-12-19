@@ -891,8 +891,8 @@ dialog .outline {
   border: 1px solid #fffc;
   border-radius: 34px;
   background:
-    radial-gradient(ellipse 90% 35% at 50% 16%, #ffdae1, transparent), #fffc;
-  box-shadow: 0 18px 46px #79233c12;
+    radial-gradient(ellipse 90% 35% at 50% 16%, #cdf6e9, transparent), #fffc;
+  box-shadow: 0 18px 46px #12484015;
 }
 #phone .trustArt svg {
   width: min(240px, 60vw);
@@ -901,11 +901,11 @@ dialog .outline {
   display: block;
 }
 .trustShield {
-  filter: drop-shadow(0 8px 6px #ae13342b);
+  filter: drop-shadow(0 8px 6px #08756738);
   transform-origin: 130px 90px;
 }
 .trustCheck {
-  filter: drop-shadow(0 2px 1px #99112740);
+  filter: drop-shadow(0 2px 1px #075e5640);
 }
 #phone #privacyTitle {
   font: 600 clamp(32px, 9vw, 40px)/1.03 cormorant;
@@ -932,15 +932,15 @@ dialog .outline {
   text-align: start;
   padding: 15px 13px;
   border-radius: 18px;
-  background: #fcebef;
-  color: #734355;
+  background: #e8f7f2;
+  color: #26594f;
   font-size: 13px;
   line-height: 1.52;
   margin: 20px 0 24px;
 }
 .handoffNote svg {
   flex: none;
-  color: #af2748;
+  color: #107563;
   width: 19px;
   height: 19px;
 }
@@ -966,15 +966,15 @@ dialog .outline {
 @media (prefers-color-scheme: dark) {
   .privacyCard {
     background:
-      radial-gradient(ellipse 90% 35% at 50% 16%, #6a293c, transparent), #341f2b;
+      radial-gradient(ellipse 90% 35% at 50% 16%, #205448, transparent), #172f2d;
     border-color: #ffffff20;
   }
   .handoffNote {
-    background: #4b2a37;
-    color: #ffe9ee;
+    background: #20423d;
+    color: #d6fff1;
   }
   .handoffNote svg {
-    color: #ff98ad;
+    color: #80e1c2;
   }
 }
 @keyframes shieldRise {
@@ -1009,5 +1009,40 @@ dialog .outline {
   }
   html:not(.still) .glints {
     animation: sparkleIn 0.42s ease-out 0.4s backwards;
+  }
+}
+#phone #app[data-p="privacy"] {
+  --ink: #183933;
+  --wine: #14594e;
+  background:
+    radial-gradient(ellipse at 86% 8%, #d5f4e9, transparent 58%),
+    linear-gradient(152deg, #efecfc, #fffaf5 82%);
+  color: var(--ink);
+}
+#app[data-p="privacy"] .cta {
+  color: white;
+  background: linear-gradient(160deg, #205950, #123e39);
+  box-shadow: 0 6px 14px #17423c20;
+}
+#app[data-p="privacy"] .plain {
+  color: var(--wine);
+}
+@media (prefers-color-scheme: dark) {
+  #phone #app[data-p="privacy"] {
+    --ink: #ebfff8;
+    --wine: #a9efdb;
+    background:
+      radial-gradient(ellipse at 85% 5%, #1e463e, transparent 65%), #101f21;
+  }
+  #phone #app[data-p="privacy"] .round {
+    background: #20423d;
+    color: var(--ink);
+  }
+  #phone #privacyTitle {
+    color: var(--ink);
+  }
+  #phone #app[data-p="privacy"] .cta {
+    background: #a1ecd4;
+    color: #113934;
   }
 }
