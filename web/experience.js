@@ -87,7 +87,35 @@ function setup() {
     `<main class=setup><div class=trio>${[0, 1, 4].map((i) => face(i)).join("")}</div><h1>${t("Bring your guests together", "اجمع أحبابك")}</h1>
  <p>${t("Choose a guest, tap Send in WhatsApp, then return here.", "اختر الضيف واضغط إرسال في واتساب ثم عُد إلى هنا.")}</p>
  ${localeRows()}${row("MessageCircle", t("Preferred app", "التطبيق المفضل"), appNames[state.channel], "channel()")}
- ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}<p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()}</p>${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "state.country?go('home'):prefs('continue')", "plain")}</main>`
+ ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}${btn(t("Continue", "متابعة") + arrow, "state.country?go('privacy'):prefs('continue')", "cta")}</main>`
+  );
+}
+function privacy() {
+  return (
+    header(t("Your contacts", "جهات اتصالك"), "go('setup')") +
+    `<main class="privacyPage"><section class="privacyCard" aria-labelledby="privacyTitle">
+  <div class="trustArt" aria-hidden="true">
+  <svg viewBox="0 0 260 180" fill="none">
+    <defs>
+      <linearGradient id="rim" x2=".35" y2="1"><stop stop-color="#ffbbaa"/><stop offset=".46" stop-color="#ff6277"/><stop offset="1" stop-color="#a71039"/></linearGradient>
+      <linearGradient id="ruby" x1=".14" y1="0" x2=".78" y2="1"><stop stop-color="#ff8a87"/><stop offset=".5" stop-color="#ed3656"/><stop offset="1" stop-color="#bb133f"/></linearGradient>
+      <path id="glint" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12" fill="#e95a72"/>
+    </defs>
+    <g stroke="#ed899f" stroke-opacity=".38"><circle cx="130" cy="89" r="86"/><circle cx="130" cy="89" r="71"/></g>
+    <g class="trustShield">
+      <path fill="url(#rim)" d="M130 21C141 21 156 38 181 42Q191 44 191 55V85Q191 132 139 158Q130 163 121 158Q69 132 69 85V55Q69 44 79 42C104 38 119 21 130 21"/>
+      <path fill="url(#ruby)" stroke="#ffd3c6" stroke-width="1.6" d="M130 29C139 29 155 45 177 49Q183 50 183 57V84Q183 127 135 150Q130 153 125 150Q77 127 77 84V57Q77 50 83 49C105 45 121 29 130 29"/>
+      <path d="M130 30C139 30 155 46 177 50Q182 51 182 57V84Q182 126 135 149L130 151Z" fill="#b9003a" opacity=".13"/>
+      <path class="trustCheck" d="M104 88L122 106L157 70" stroke="#fff8ed" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g class="glints"><use href="#glint" x="51" y="47"/><use href="#glint" x="215" y="113"/><circle cx="203" cy="35" r="4" fill="#ff98a4"/><circle cx="62" cy="133" r="3.5" fill="#ff98a4"/></g>
+  </svg></div>
+  <h1 id=privacyTitle>${t("We respect your privacy", "نحترم خصوصيتك")}</h1>
+  <p>${t("Your contacts stay on this device. We never upload them to our servers or keep a copy anywhere else.", "تبقى جهات اتصالك على هذا الجهاز فقط. لا نرفعها إلى خوادمنا ولا نحتفظ بنسخة منها في أي مكان آخر.")}</p>
+  <div class=handoffNote>${I("MessageCircle")}<span>${t("When you open WhatsApp, InviteAll shares only the selected guest’s number and your draft message.", "عند فتح واتساب، يشارك InviteAll معه رقم الضيف الذي اخترته ومسودة رسالتك فقط.")}</span></div>
+  ${btn(t("Review contacts", "مراجعة الأسماء"), "firstSync=true;syncNow()", "cta")}
+  ${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "go('home')", "plain")}
+  </section></main>`
   );
 }
 let transition = [];

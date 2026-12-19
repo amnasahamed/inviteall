@@ -53,10 +53,12 @@ async function run() {
     );
     await p.click(".welcome .cta");
     await noArabic();
-    await p.click(".setup .plain");
+    await p.click(".setup .cta");
     assert.equal(await ev("!!el('countryQ')"), true);
     await p.type("#countryQ", "Canada");
     await p.click("[data-region=CA]");
+    await p.click(".privacyCard .plain");
+    assert.equal(await ev("outbox.some(m=>m.action==='contacts')"), false);
     assert.deepEqual(await ev("[page,state.country,state.code]"), [
       "home",
       "CA",

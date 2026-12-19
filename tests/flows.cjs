@@ -38,16 +38,34 @@ async function run() {
     await p.waitForSelector(".welcome .cta", { timeout: 3000 });
     await p.click(".welcome .cta");
     assert.equal(await ev("page"), "setup");
-    assert.match(await ev("el('app').innerText"), /never upload them to our servers/);
     await p.click(".setup .item");
     await p.type("#countryQ", "971");
     await p.click("[data-region=AE]");
     assert.equal(await ev("state.country"), "AE");
-    await ev("syncInfo(true);syncNow();receive('denied')");
+    await p.click(".setup .cta");
+    assert.match(
+      await ev("el('privacyTitle').textContent"),
+      /We respect your privacy/,
+    );
+    assert.match(
+      await ev("el('app').innerText"),
+      /never upload them to our servers/,
+    );
+    assert.equal(await ev("outbox.some(m=>m.action==='contacts')"), false);
+    await ev("receive('back')");
+    assert.equal(await ev("page"), "setup");
+    await p.click(".setup .cta");
+    await p.click(".privacyCard .cta");
+    assert.equal(await ev("outbox.at(-1).action"), "contacts");
+    await ev("receive('denied')");
+
     assert.equal(await ev("state.guests.length"), 0);
     assert.match(await ev("el('modal').innerText"), /Allow Contacts/);
     await ev("syncInfo(true)");
-    assert.match(await ev("el('modal').innerText"), /selected guest’s phone number/);
+    assert.match(
+      await ev("el('modal').innerText"),
+      /selected guest’s phone number/,
+    );
     await ev("syncNow()");
     assert.equal(await ev("outbox.at(-1).action"), "contacts");
     const contacts = [

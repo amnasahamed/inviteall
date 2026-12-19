@@ -262,6 +262,7 @@ function receive(action, payload) {
       else if (page === "form") {
         leaveEditor();
       } else if (page === "quick") go("guests");
+      else if (page === "privacy") go("setup");
       else if (page === "setup") go("welcome");
       else if (page === "home" || page === "welcome") native("exit");
       else go("home");
@@ -1020,6 +1021,7 @@ function render() {
     settings,
     welcome,
     setup,
+    privacy,
   }[page]();
   if (el("list")) paintList();
   if (page === "form") preview();

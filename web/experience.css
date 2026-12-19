@@ -875,3 +875,139 @@ dialog .outline {
   height: 17px;
   vertical-align: -3px;
 }
+.privacyPage {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 19px max(25px, env(safe-area-inset-bottom));
+}
+.privacyCard {
+  margin: auto 0;
+  flex: none;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 24px 21px 12px;
+  border: 1px solid #fffc;
+  border-radius: 34px;
+  background:
+    radial-gradient(ellipse 90% 35% at 50% 16%, #ffdae1, transparent), #fffc;
+  box-shadow: 0 18px 46px #79233c12;
+}
+#phone .trustArt svg {
+  width: min(240px, 60vw);
+  height: auto;
+  max-height: 22dvh;
+  display: block;
+}
+.trustShield {
+  filter: drop-shadow(0 8px 6px #ae13342b);
+  transform-origin: 130px 90px;
+}
+.trustCheck {
+  filter: drop-shadow(0 2px 1px #99112740);
+}
+#phone #privacyTitle {
+  font: 600 clamp(32px, 9vw, 40px)/1.03 cormorant;
+  letter-spacing: -0.025em;
+  margin: 14px 0;
+  max-width: 12ch;
+  text-wrap: balance;
+}
+#phone[dir="rtl"] #privacyTitle {
+  font: 700 34px/1.35 amiri;
+  letter-spacing: 0;
+  max-width: none;
+}
+.privacyCard p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.handoffNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: start;
+  padding: 15px 13px;
+  border-radius: 18px;
+  background: #fcebef;
+  color: #734355;
+  font-size: 13px;
+  line-height: 1.52;
+  margin: 20px 0 24px;
+}
+.handoffNote svg {
+  flex: none;
+  color: #af2748;
+  width: 19px;
+  height: 19px;
+}
+.privacyCard .plain {
+  margin-top: 5px;
+  min-height: 44px;
+}
+@media (max-height: 700px) {
+  .privacyCard {
+    padding: 14px 15px 6px;
+  }
+  .handoffNote {
+    margin: 12px 0;
+    padding: 10px;
+  }
+  #phone .trustArt svg {
+    max-height: 17dvh;
+  }
+  #phone #privacyTitle {
+    margin: 10px 0;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .privacyCard {
+    background:
+      radial-gradient(ellipse 90% 35% at 50% 16%, #6a293c, transparent), #341f2b;
+    border-color: #ffffff20;
+  }
+  .handoffNote {
+    background: #4b2a37;
+    color: #ffe9ee;
+  }
+  .handoffNote svg {
+    color: #ff98ad;
+  }
+}
+@keyframes shieldRise {
+  from {
+    opacity: 0.2;
+    transform: translateY(10px) scale(0.75);
+  }
+}
+@keyframes checkDraw {
+  from {
+    stroke-dashoffset: 85;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sparkleIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .trustShield {
+    animation: shieldRise 0.54s cubic-bezier(0.22, 1.38, 0.35, 1) backwards;
+  }
+  html:not(.still) .trustCheck {
+    stroke-dasharray: 85;
+    animation: checkDraw 0.4s ease-out 0.28s backwards;
+  }
+  html:not(.still) .glints {
+    animation: sparkleIn 0.42s ease-out 0.4s backwards;
+  }
+}

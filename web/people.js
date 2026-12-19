@@ -220,7 +220,7 @@ function selectCountry(c, after = "") {
   motion.tap();
   render();
   if (after === "sync") syncInfo(firstSync);
-  else if (after === "continue") go("home");
+  else if (after === "continue") go("privacy");
 }
 function searchCountries(str) {
   const query = str
