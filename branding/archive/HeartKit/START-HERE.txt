@@ -1,0 +1,9 @@
+InviteAll  /  Blush & Ruby
+Open Guide/InviteAll.pdf first. The selected icon is paired with Vow as the proposed English wordmark. The Arabic wordmark uses Amiri.
+
+Logos • A-Vow is the two-colour English mark. AR is Arabic. Reverse versions go on wine. SVG files contain outlines. The combined PNG files include the icon.
+Icons • Use Seal-1254 as the original. Smaller square PNGs are flat artwork, not adaptive layers or signed app builds.
+Colors • JSON values and CSS variables for the six colours.
+Fonts • WOFF2 web fonts with their licences.
+Social • Ready-rendered sample PNGs. Check the domain before posting. The couple and event are examples.
+Templates • Extract the whole archive. Open an HTML file in Chrome and click the headline or invitation text to edit. Save edited HTML, then move the downloaded copy into Templates so it can find the other folders. To make a PDF, print with backgrounds on, margins set to none and headers off. Check the preview for long text. Keep the folder structure intact.

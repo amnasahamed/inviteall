@@ -1,8 +1,21 @@
-# InviteAll 0.6.0
+# InviteAll
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 
 See [the 50-item implementation guide](Changes.md) for the full walkthrough and test coverage.
+
+## Repository guide
+
+- [iOS](ios/) and [Android](android/) wrap the [shared offline interface](web/). Run `npm ci` and `npm test` on a Mac with Google Chrome to exercise the browser tests.
+- [Public landing page](public/inviteall/) and [privacy policy](public/inviteall/privacy/) mirror the More Good Things site. Run `python3 -m http.server 8080 -d public` and open [the local page](http://localhost:8080/inviteall/). Production is deployed from [moregoodthings](https://github.com/amnasahamed/moregoodthings).
+- [Checkout](website/) contains the test server and regional pricing. The store builds have the payment pilot disabled.
+- [Signature kit](branding/InviteAll-Signature/) contains the selected identity. [Earlier concepts](branding/archive/), [interactive prototypes](design/prototypes/) and [version previews](design/history/) document the design process.
+- [Store assets](store/) include listing screenshots and Play artwork. Run `node scripts/ios-listing.cjs` or `node scripts/android-listing.cjs` from the repository root to regenerate screenshots with sample guests.
+- The first nine commits import the saved source snapshots from 0.1 through 0.6. Use the current branch for development.
+
+### Release tooling
+
+Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For an existing Play listing, restore the registered upload key and password under `~/.android/inviteall-upload/` first. The script generates a new key if both are missing. For iOS, `scripts/upload-ios.sh` archives **and uploads** to App Store Connect using the configured Xcode team. Check signing and increment build numbers before a new upload. Keep account credentials and signing keys outside Git.
 
 ## Free beta and private payment pilot
 

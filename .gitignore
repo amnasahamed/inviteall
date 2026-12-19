@@ -8,3 +8,18 @@ xcuserdata/
 *.xcuserstate
 .gradle/
 local.properties
+
+# Local credentials, private testing and release artifacts
+.env
+.env.*
+*.pem
+*.p8
+*.key
+*.mobileprovision
+*.xcarchive/
+*.apk
+*.aab
+*.ipa
+*.apks
+*.log
+Private-pilot/

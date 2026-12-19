@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base href="/inviteall/" />
+    <title>InviteAll — Personal wedding invitations for WhatsApp</title>
+    <meta
+      name="description"
+      content="Organize your wedding guest list, personalize each invitation and open drafts in WhatsApp or WhatsApp Business. Your guest list stays on your device."
+    />
+    <link rel="canonical" href="https://moregoodthings.in/inviteall/" />
+    <meta
+      property="og:title"
+      content="InviteAll — Wedding invites, made personal."
+    />
+    <meta
+      property="og:image"
+      content="https://moregoodthings.in/inviteall/share.jpg"
+    />
+    <meta name="theme-color" content="#fff7f3" />
+    <link rel="icon" href="seal.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="page.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M6 5a2 2 0 0 1 3-1.7l12 7a2 2 0 0 1 0 3.4l-12 7A2 2 0 0 1 6 19Z"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
+            d="M4 12h16m-7-7 7 7-7 7"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="mast" id="top">
+      <header class="wrap">
+        <a href="/inviteall/" class="brand"
+          ><img src="seal.webp" alt="" width="44" height="44" /><img
+            src="Signature.svg"
+            width="125"
+            height="38"
+            alt="InviteAll"
+        /></a>
+        <nav id="links">
+          <a href="#how">How it works</a><a href="#privacy">Privacy</a
+          ><a href="#faq">FAQ</a>
+        </nav>
+        <button class="pill small" data-demo>
+          Try the demo <svg><use href="#arrow" /></svg>
+        </button>
+        <button
+          id="menu"
+          aria-label="Navigation"
+          aria-controls="links"
+          aria-expanded="false"
+        >
+          <i></i><i></i>
+        </button>
+      </header>
+      <main class="wrap hero">
+        <div class="intro">
+          <div class="kicker"><span></span>Wedding guest manager</div>
+          <h1>Wedding invites,<br />made <em>personal.</em></h1>
+          <p>
+            Turn your guest list into personal WhatsApp invitations. Add your
+            wedding link, greet each guest by name and keep track as you go.
+          </p>
+          <div class="actions">
+            <button class="pill" data-demo>
+              <svg><use href="#play" /></svg>Try the demo</button
+            ><a href="#how"
+              >How it works <svg><use href="#arrow" /></svg
+            ></a>
+          </div>
+          <div class="availability">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M3 3Q3 1 5 2L22 11Q24 12 22 13L5 22Q3 23 3 21Z M4 2 18 15 M4 22 18 9"
+              /></svg
+            >Coming soon to Google Play and the App Store
+          </div>
+        </div>
+        <div class="art">
+          <img src="letter.webp" alt="" class="letter" fetchpriority="high" />
+          <svg
+            class="heart"
+            viewBox="0 0 154 108"
+            fill="none"
+            stroke="#c94a55"
+            stroke-width="2.3"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 51c18-9 61 2 47 17C36 84 23 45 81 39c18-2 35-1 46-13 23-29-16-31-23-1C99 5 76 10 84 27c8 18 32 27 66 60"
+            />
+          </svg>
+          <button class="phone" data-demo aria-label="Try the Quick Send demo">
+            <img
+              src="1.webp"
+              alt="Quick Send preview of a personalized invitation for Daniel"
+            />
+          </button>
+        </div>
+      </main>
+    </div>
+    <section id="how" class="wrap">
+      <div class="center">
+        <div class="kicker">How it works</div>
+        <h2>From guest list to <em>sent.</em></h2>
+      </div>
+      <div class="tour">
+        <div class="stage">
+          <img
+            id="screen"
+            src="3.webp"
+            alt="InviteAll event dashboard"
+            loading="lazy"
+          />
+        </div>
+        <div class="steps">
+          <button data-screen="3" aria-pressed="true">
+            <span>01</span><b>Add your wedding</b
+            ><small
+              >Paste your invitation link, add the date and write a message in
+              English or Arabic.</small
+            >
+          </button>
+          <button data-screen="2" aria-pressed="false">
+            <span>02</span><b>Choose your guests</b
+            ><small
+              >Import contacts or add names by hand. Group friends and family,
+              then choose who to invite.</small
+            >
+          </button>
+          <button data-screen="1" aria-pressed="false">
+            <span>03</span><b>Send one at a time</b
+            ><small
+              >Review each draft in WhatsApp or WhatsApp Business. Tap Send
+              there, then come back for the next guest.</small
+            >
+          </button>
+          <button class="textlink" data-demo>
+            Try it with sample guests <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section id="privacy">
+      <div class="wrap private">
+        <svg viewBox="0 0 80 88" fill="none" aria-hidden="true">
+          <path
+            d="M40 4Q56 15 73 18V38Q73 67 40 83Q7 67 7 38V18Q24 15 40 4Z"
+            fill="#207765"
+          />
+          <path
+            d="m25 41 10 10 20-21"
+            stroke="#fffafa"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div>
+          <h2>Your contacts stay <em>yours.</em></h2>
+          <p>
+            Your guest list stays encrypted on your device. We never upload it
+            to our servers. Opening a WhatsApp draft shares only the selected
+            number and message with the app you chose.
+          </p>
+          <a class="textlink" href="privacy/"
+            >Read our privacy policy <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+      </div>
+    </section>
+    <section id="faq" class="wrap">
+      <h2>Good to <em>know.</em></h2>
+      <div>
+        <details>
+          <summary>Is InviteAll free?</summary>
+          <p>
+            You can open 10 free invitation drafts per day across all events,
+            including resends. Your allowance resets at midnight on your device.
+          </p>
+        </details>
+        <details>
+          <summary>Does it send automatically?</summary>
+          <p>
+            You tap Send in WhatsApp for each guest. InviteAll moves the guest
+            to Sent when you return. It can’t verify sending or delivery. If you
+            cancel, tap Undo within five seconds to restore the guest and your
+            free draft.
+          </p>
+        </details>
+        <details>
+          <summary>Can I use my own wedding invitation?</summary>
+          <p>
+            Yes. Use the link to an invitation you already have. InviteAll adds
+            it to each personalized message.
+          </p>
+        </details>
+        <details>
+          <summary>Do I need an account?</summary>
+          <p>
+            No InviteAll account is required. To send invitations you’ll need
+            WhatsApp or WhatsApp Business on your phone.
+          </p>
+        </details>
+        <details>
+          <summary>When can I download the app?</summary>
+          <p>
+            We’re preparing InviteAll for Android and iPhone. You can try
+            the sample experience here while you wait.
+          </p>
+        </details>
+      </div>
+    </section>
+    <footer>
+      <div class="wrap">
+        <a href="#top"
+          ><img
+            src="Signature.svg"
+            alt="InviteAll"
+            width="122"
+            height="38" /></a
+        ><a href="/">By More Good Things</a><a href="privacy/">Privacy policy</a
+        ><a href="mailto:hello@moregoodthings.in">Support</a>
+      </div>
+    </footer>
+    <dialog aria-labelledby="demo-title">
+      <button class="close" aria-label="Close demo">×</button>
+      <div class="kicker">Interactive demo</div>
+      <h2 id="demo-title">Quick Send</h2>
+      <p class="hint">Sample guests only. No messages will be sent.</p>
+      <div id="sample" aria-live="polite"></div>
+    </dialog>
+  </body>
+</html>

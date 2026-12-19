@@ -142,3 +142,20 @@ async function applyPilot() {
       "تعذر التحقق من الإيصال على هذا الجهاز.",
     );
 }
+
+function privacyPolicy() {
+  sheet(t("Privacy policy","سياسة الخصوصية"),
+    "<b>InviteAll · "+(window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things")+"</b><p>"+t(
+    "With your permission, InviteAll reads contact names, numbers and identifiers to group numbers and let you choose guests. You can enter guests manually instead. We never upload your address book or use advertising or analytics services.",
+    "بإذنك، يقرأ التطبيق أسماء جهات الاتصال وأرقامها ومعرّفاتها لتجميع الأرقام واختيار الضيوف. يمكنك إدخال الضيوف يدويًا. لا نرفع جهات اتصالك ولا نستخدم خدمات الإعلانات أو التحليلات."
+    )+"</p><p>"+t(
+    "Guest details, events, drafts, links, daily usage, preferences and history are encrypted on your device. Optional device lock uses your phone’s authentication result. We never receive biometric details.",
+    "تُشفّر تفاصيل الضيوف والمناسبات والمسودات والروابط والاستخدام اليومي والتفضيلات والسجل على جهازك. يعتمد القفل الاختياري على نتيجة التحقق من الجهاز. لا نتلقى بياناتك البيومترية."
+    )+"</p><p>"+t(
+    "Opening a draft shares the selected number and message with WhatsApp or WhatsApp Business, even if you cancel. The messaging service’s privacy policy applies. You control sending.",
+    "عند فتح المسودة تتم مشاركة الرقم المحدد والرسالة مع واتساب أو واتساب للأعمال حتى لو ألغيت الإرسال. تسري سياسة خصوصية الخدمة وأنت تتحكم في الإرسال."
+    )+"</p><p>"+t(
+    "You can revoke Contacts access in phone settings. Imported details remain until removed. Use Delete all local data in InviteAll settings to clear saved information. Original contacts and messages in other apps are unaffected.",
+    "يمكنك إلغاء إذن جهات الاتصال من إعدادات الهاتف. تبقى التفاصيل المستوردة حتى حذفها. اختر حذف جميع البيانات من إعدادات التطبيق. لا تتأثر جهات الاتصال الأصلية أو الرسائل في التطبيقات الأخرى."
+    )+"</p><p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
+}
