@@ -1,4 +1,4 @@
-# InviteAll 0.4.0
+# InviteAll 0.4.1
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 

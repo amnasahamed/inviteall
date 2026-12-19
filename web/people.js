@@ -242,7 +242,7 @@ function syncInfo(first = false) {
   if (!state.country) return prefs("sync");
   sheet(
     t("Import contacts", "استيراد الأسماء"),
-    `<p>${t("Names and numbers stay on this phone. Only the chosen number and draft go to WhatsApp. Review changes before importing.", "تبقى الأسماء والأرقام هنا. نشارك الرقم المحدد والرسالة فقط مع واتساب. راجع التغييرات قبل الاستيراد.")}</p>` +
+    `<p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()}</p>${space}<p>${t("When you open an invitation in WhatsApp, InviteAll shares only the selected guest’s phone number and your draft message with WhatsApp.", "عند فتح دعوة في واتساب، يشارك InviteAll مع واتساب رقم هاتف الضيف الذي اخترته ومسودة رسالتك فقط.")}</p>` +
       row(
         "Globe",
         t("Local numbers", "الأرقام المحلية"),

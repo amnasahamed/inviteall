@@ -862,3 +862,16 @@ dialog .outline {
     border-color: var(--line);
   }
 }
+
+#phone .privacyNote {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.privacyNote svg {
+  color: var(--red);
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+}

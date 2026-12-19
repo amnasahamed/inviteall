@@ -38,6 +38,7 @@ async function run() {
     await p.waitForSelector(".welcome .cta", { timeout: 3000 });
     await p.click(".welcome .cta");
     assert.equal(await ev("page"), "setup");
+    assert.match(await ev("el('app').innerText"), /never upload them to our servers/);
     await p.click(".setup .item");
     await p.type("#countryQ", "971");
     await p.click("[data-region=AE]");
@@ -45,7 +46,9 @@ async function run() {
     await ev("syncInfo(true);syncNow();receive('denied')");
     assert.equal(await ev("state.guests.length"), 0);
     assert.match(await ev("el('modal').innerText"), /Allow Contacts/);
-    await ev("syncInfo(true);syncNow()");
+    await ev("syncInfo(true)");
+    assert.match(await ev("el('modal').innerText"), /selected guest’s phone number/);
+    await ev("syncNow()");
     assert.equal(await ev("outbox.at(-1).action"), "contacts");
     const contacts = [
       { name: "Amal Saeed", phones: ["0501234567", "+971 55 1234567"] },

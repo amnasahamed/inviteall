@@ -75,13 +75,19 @@ function demoResult(send) {
         "تم التخطي. يمكنك استعادة الضيف لاحقًا.",
       );
 }
+function contactPrivacy() {
+  return t(
+    "InviteAll saves your contacts only on this device. We never upload them to our servers or keep a copy anywhere else.",
+    "يحفظ InviteAll جهات اتصالك على هذا الجهاز فقط. لا نرفعها إلى خوادمنا ولا نحتفظ بأي نسخة منها في أي مكان آخر.",
+  );
+}
 function setup() {
   return (
     header(t("Welcome", "مرحبًا"), "go('welcome')") +
     `<main class=setup><div class=trio>${[0, 1, 4].map((i) => face(i)).join("")}</div><h1>${t("Bring your guests together", "اجمع أحبابك")}</h1>
- <p>${t("Choose a guest, tap Send in WhatsApp, then return here. Your address book stays on this phone.", "اختر الضيف واضغط إرسال في واتساب ثم عُد إلى هنا. تبقى جهات الاتصال على هاتفك.")}</p>
+ <p>${t("Choose a guest, tap Send in WhatsApp, then return here.", "اختر الضيف واضغط إرسال في واتساب ثم عُد إلى هنا.")}</p>
  ${localeRows()}${row("MessageCircle", t("Preferred app", "التطبيق المفضل"), appNames[state.channel], "channel()")}
- ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "state.country?go('home'):prefs('continue')", "plain")}</main>`
+ ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}<p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()}</p>${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "state.country?go('home'):prefs('continue')", "plain")}</main>`
   );
 }
 let transition = [];

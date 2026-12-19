@@ -5,12 +5,12 @@
 <key>CFBundleName</key><string>InviteAll</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>4</string>
-<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.4.1</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>
 <key>UILaunchScreen</key><dict/>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
-<key>NSContactsUsageDescription</key><string>Import names and phone numbers into your local invitation list. Your address book is not uploaded.</string>
+<key>NSContactsUsageDescription</key><string>InviteAll uses names and phone numbers to build your guest list. We store your contacts only on this device and never upload them to our servers.</string>
 <key>NSFaceIDUsageDescription</key><string>Unlock your private invitation list.</string>
 <key>NSPhotoLibraryUsageDescription</key><string>Choose a wedding cover from your photos.</string>
 <key>LSApplicationQueriesSchemes</key><array><string>whatsapp</string><string>whatsapp-smb</string></array>
