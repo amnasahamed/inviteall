@@ -182,12 +182,14 @@ function changeStage(n) {
   stage = n;
   draft.stage = n;
   render();
+  interactions.editorStep(n ? 1 : -1);
 }
 function setEditLang(n) {
   keepDraft();
   editLang = n;
   draft.editLang = n;
   render();
+  interactions.editorStep(n ? 1 : -1);
 }
 function form() {
   const d = draft;
@@ -252,6 +254,7 @@ function preview(changed = false) {
   if (changed) keepDraft();
   if (!stage) {
     el("paper").innerHTML = paper(draft);
+    if (changed) interactions.updatedPreview(el("paper"));
     return;
   }
   const g = [...samples, ...state.guests][sampleIndex] || samples[0],
@@ -263,6 +266,7 @@ function preview(changed = false) {
   el("preview").innerHTML =
     (chatPreview ? "" : paper(draft)) +
     messageView(r.text, editLang, chatPreview);
+  interactions.updatedPreview(el("preview"));
   el("issue").textContent =
     r.errors.join(" ") ||
     (arabicTools() && !baseLetter(draft, 1 - editLang)
@@ -338,6 +342,7 @@ function saveEvent() {
   delete d.editLang;
   delete state.work;
   draft = null;
+  motion.tap("success");
   if (existing) {
     Object.assign(existing, d);
     go(backPage);

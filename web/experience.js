@@ -1,7 +1,15 @@
-function issue(text) {
+function issue(text, fieldId) {
   const target = el("issue");
   if (!target) return toast(text);
   target.textContent = text;
+  const field = fieldId && el(fieldId);
+  if (field) {
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", "issue");
+    field.closest("label").after(target);
+    field.focus({ preventScroll: true });
+  }
+  interactions.error(field || target);
   target.scrollIntoView({ block: "nearest" });
 }
 function greetingExample() {
@@ -133,6 +141,11 @@ function captureTransition(next) {
         `.trio .face:nth-child(${i})`,
       );
     pair(".orbit .seal", ".setup h1");
+  }
+  if (current === "guests" && next === "home") pair("header b", ".wedding h2");
+  if (current === "quick" && next === "guests") {
+    const first = listData()[0];
+    if (first) pair("#swipe .av", `#list [data-guest="${first.id}"] .av`);
   }
   if (current === "home" && next === "guests") pair(".wedding h2", "header b");
   if (current === "guests" && next === "quick") {

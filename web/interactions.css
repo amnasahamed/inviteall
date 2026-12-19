@@ -1,0 +1,225 @@
+.sheetTop {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  padding-top: 18px;
+  margin-top: -15px;
+}
+.sheetTop::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--mute);
+  opacity: 0.36;
+}
+.sheetTop:active {
+  cursor: grabbing;
+}
+.outShade {
+  position: absolute;
+  inset: 0;
+  background: #32131f66;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+.outPanel {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 22px;
+  background: var(--paper);
+  color: inherit;
+  border-radius: 26px 26px 0 0;
+  overflow: hidden;
+}
+.outShade * {
+  pointer-events: none !important;
+}
+.reel {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+  direction: ltr;
+}
+.reel span {
+  grid-area: 1/1;
+}
+.reviewNumber,
+.queueNumber,
+.pickedTotal,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.track:has(.milestone) {
+  position: relative;
+  overflow: visible;
+}
+.milestone {
+  position: absolute;
+  top: -8px;
+  font-size: 18px;
+  line-height: 18px;
+  color: var(--red);
+  pointer-events: none;
+}
+#toast .av {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+}
+#toast .between > span:not(.av) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#phone .pref[aria-checked="true"] .switch {
+  justify-content: flex-start;
+}
+#phone .switch:before {
+  transform: translateX(0);
+}
+#phone [aria-checked="true"] .switch:before {
+  transform: translateX(19px);
+}
+#phone[dir="rtl"] [aria-checked="true"] .switch:before {
+  transform: translateX(-19px);
+}
+.check:has(input:checked) {
+  background: var(--light);
+  border-radius: 12px;
+}
+.loadingRows {
+  overflow: hidden;
+  margin: 14px 0;
+}
+.loadingRows div {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  height: 62px;
+}
+.loadingRows i,
+.loadingRows span,
+.loadingRows span:after {
+  background: var(--line);
+  border-radius: 20px;
+}
+.loadingRows i {
+  width: 40px;
+  height: 40px;
+}
+.loadingRows span {
+  width: 58%;
+  height: 12px;
+  margin-bottom: 16px;
+  position: relative;
+}
+.loadingRows div:nth-child(2) span {
+  width: 41%;
+}
+.loadingRows span:after {
+  content: "";
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-start: 0;
+  width: 68%;
+  height: 9px;
+}
+.emptyMark {
+  color: var(--red);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  background: var(--light);
+  border-radius: 19px;
+}
+.emptyMark svg {
+  width: 26px;
+  height: 26px;
+}
+#phone [aria-invalid="true"] {
+  outline: 2px solid var(--red);
+}
+@keyframes breathe {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes glimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .loadingRows :is(i, span),
+  html:not(.still) .loadingRows span:after {
+    background: linear-gradient(
+      105deg,
+      var(--line) 30%,
+      var(--light) 50%,
+      var(--line) 70%
+    );
+    background-size: 220% 100%;
+    animation: glimmer 1.4s linear infinite;
+  }
+  html:not(.still) #phone .switch:before {
+    transition: transform 0.3s cubic-bezier(0.23, 1.48, 0.45, 1);
+  }
+  html:not(.still) :is(.switch, .check, .chips button) {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.18s ease;
+  }
+  html:not(.still) :is(.emptyMark, .emptyStation .monogram) {
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  html:not(.still)
+    :is(
+      input:not([type="checkbox"], [type="radio"], [type="range"]),
+      textarea,
+      select,
+      .find
+    ) {
+    transition:
+      box-shadow 0.19s ease,
+      border-color 0.19s ease;
+  }
+  html:not(.still) button:active {
+    transition-duration: 0.08s;
+  }
+}
+#phone
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="search"]
+    ),
+    textarea,
+    select
+  ):focus,
+#phone .find:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #eb547626;
+}
+#phone .outPanel .cta,
+#phone .outPanel .outline {
+  margin-top: 12px;
+}

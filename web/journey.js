@@ -72,7 +72,7 @@ function reviewed(e, summary = false) {
   const [pending, sent, skipped] = count(e),
     total = pending + sent + skipped;
   return (
-    `<div class=between><b>${t("Reviewed", "تمت المراجعة")}</b><b><bdi dir=ltr>${sent + skipped} / ${total}</bdi></b></div><div class=track><div style="width:${(100 * sent) / (total || 1)}%"></div><div style="width:${(100 * skipped) / (total || 1)}%"></div></div>` +
+    `<div class=between><b>${t("Reviewed", "تمت المراجعة")}</b><b><bdi dir=ltr><span class=reviewNumber data-value="${sent + skipped}">${sent + skipped}</span> / ${total}</bdi></b></div><div class=track><div style="width:${(100 * sent) / (total || 1)}%"></div><div style="width:${(100 * skipped) / (total || 1)}%"></div></div>` +
     (summary
       ? `<small class=legend>${statuses()[1]} ${sent}　·　${statuses()[2]} ${skipped}</small>`
       : "<div class=row>" +
@@ -142,7 +142,7 @@ function quick() {
     "go('guests')",
     circle("SlidersHorizontal", "quickFilters()", t("Filters", "الفلاتر")),
   );
-  const info = `<div class=context><b dir=auto>${esc(name(e))}</b> · ${esc(audienceLabel(group, q))} · ${arr.length} ${t("left", "متبقٍ")}</div>`;
+  const info = `<div class=context><b dir=auto>${esc(name(e))}</b> · ${esc(audienceLabel(group, q))} · <span class=queueNumber data-value="${arr.length}">${arr.length}</span> ${t("left", "متبقٍ")}</div>`;
   let card = "";
   if (g) {
     const lang = language(g),

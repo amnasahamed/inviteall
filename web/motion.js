@@ -18,7 +18,9 @@ const motion = (() => {
     if (state.haptics !== false && !blocked) native("feedback", { kind });
   }
   function cleanup() {
-    document.querySelectorAll(".fleck,.depart").forEach((n) => n.remove());
+    document
+      .querySelectorAll(".fleck,.depart,.outShade")
+      .forEach((n) => n.remove());
   }
   // Cycle a view of pending people without sorting the actual queue.
   let portraitTimer;
@@ -99,6 +101,11 @@ const motion = (() => {
     const top = one("main").scrollTop;
     state[key] = key === "haptics" ? state[key] === false : !state[key];
     tap();
+    if (key === "haptics" && one(".pref")) {
+      one(".pref").setAttribute("aria-checked", String(state.haptics));
+      save();
+      return;
+    }
     render();
     one("main").scrollTop = top;
   }
@@ -133,14 +140,7 @@ const motion = (() => {
     const enter = previous !== page;
     if (enter) {
       cleanup();
-      play(
-        one("main"),
-        [
-          { opacity: 0.3, transform: "translateY(9px)" },
-          { opacity: 1, transform: "none" },
-        ],
-        250,
-      );
+      interactions.enter(previous);
       play(
         one("nav .on span"),
         [{ transform: "scale(.7)" }, { transform: "scale(1)" }],
@@ -294,7 +294,7 @@ const motion = (() => {
   function snapshot(id) {
     if (reduced()) return () => {};
     const list = el("list"),
-      skipped = one(".track div:last-child")?.style.width,
+      skipped = one(".track div:last-of-type")?.style.width,
       bar = one(".track div"),
       width = bar?.style.width;
     const old = one("#swipe .noteCard") || one(`[data-guest="${id}"]`);
@@ -426,9 +426,10 @@ const motion = (() => {
       ],
       295,
     );
-    play(el("list"), [{ opacity: 0.35 }, { opacity: 1 }], 220);
+    interactions.listIn();
   }
   return {
+    reduced,
     stopPortraits,
     drag,
     play,

@@ -1,4 +1,16 @@
-# InviteAll 0.4 · UX implementation guide
+# InviteAll 0.5 · UX implementation guide
+
+## Motion update
+
+- Navigation moves in the direction of travel and mirrors in Arabic. The selected event heading and guest portrait connect the dashboard, list and Quick Send.
+- Press feedback, selection haptics, inline field hints, focus highlights and switch movement clarify changes. System menus and permission prompts retain their platform behavior.
+- Drag down from the sheet handle or heading to dismiss. Short drags spring back. Close, Back and Escape also work.
+- Import placeholders are only present during contact reading. Empty contact and event views have gentle ambient movement.
+- In the editor, Next and Back move the form between steps. The preview settles after typing pauses. Guest selection uses animated checks and totals.
+- With at least four guests, the first crossing of 25%, 50% and 75% reviewed gives a progress highlight. These include skipped guests. The final review celebration remains separate.
+- Returning from WhatsApp shows the guest portrait in the Undo notice. Automatic marking is still a checklist and cannot verify that a message was sent.
+- Settings → Motion & touch controls haptics and animation. Reduced motion preserves functional feedback while removing decorative animation.
+
 
 The numbers follow the 50-item visual audit. This is a guide to the implemented behavior and where to try it. Verification coverage is summarized below.
 
@@ -73,6 +85,6 @@ The numbers follow the 50-item visual audit. This is a guide to the implemented 
 50. Adjusted metadata sizes, button emphasis, typography, shadows and dark-mode stationery.
 
 ## Verification and limits
-All three offline browser suites passed with a simulated native bridge. Android launched in an emulator and its denied-permission recovery opened system settings. The simulator build launched on iOS. A separate iOS test installation with fictional contacts restored the expected Quick Send guest after restart. The unsigned iPhone Release target compiled.
+All four offline browser suites passed with a simulated native bridge. Android launched in an emulator and its denied-permission recovery opened system settings. The simulator build launched on iOS. A separate iOS test installation with fictional contacts restored the expected Quick Send guest after restart. The unsigned iPhone Release target compiled.
 
 These checks do not certify every device, keyboard, system text size, screen reader or haptic response. Before distribution, exercise VoiceOver and TalkBack, large accessibility text, real permission prompts, two-number contacts, incoming calls and both WhatsApp clients on physical iPhone and Android hardware. No real messages were sent during development. Test builds require normal release signing and store preparation.

@@ -1,4 +1,4 @@
-# InviteAll 0.4.3
+# InviteAll 0.5.0
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 
@@ -19,6 +19,8 @@ Country sets how local numbers are interpreted. Switching countries does not rew
 Arabic is always available through App language. The app shows additional Arabic fields for a supported Arabic-speaking country until a language is explicitly chosen. Choosing English hides those extra fields. Choosing Arabic enables them anywhere. Existing Arabic messages, names and guest language selections are preserved.
 
 ## Motion and feedback
+
+Drag down on the heading of an open sheet to dismiss it. You can always use Close. Progress milestones count both sent and skipped guests. A guest portrait in the return notice identifies the contact you can restore with Undo.
 
 Portraits orbit the welcome envelope and stay upright. Pending guests cycle across the event dashboard every 3.5 seconds. This changes only the preview order. Both animations respect Reduce motion.
 

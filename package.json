@@ -1,9 +1,9 @@
 {
   "name": "inviteall-mobile",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "private": true,
   "scripts": {
-    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs",
+    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs && node tests/interactions.cjs",
     "android": "bash scripts/android.sh",
     "ios": "bash scripts/ios.sh"
   },

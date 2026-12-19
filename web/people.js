@@ -55,8 +55,7 @@ function pickPeople(i) {
   paintPicker();
 }
 function pickCount() {
-  el("pickCount").textContent =
-    t("Apply", "تطبيق") + " · " + selection.ids.size;
+  interactions.setCount(selection.ids.size);
   el("pickCount").disabled = selection.batch && !selection.ids.size;
   document.querySelectorAll("dialog .chips button").forEach((node, index) => {
     const group = index - 2;
@@ -101,6 +100,7 @@ function commitSelection() {
   }
   closeSheet();
   render();
+  if (page === "guests") interactions.listIn();
   if (!el("shade")) toast(ids.size + t(" selected", " محدد"), "undoBulk()");
 }
 function undoBulk() {
@@ -265,7 +265,7 @@ function syncNow() {
   el("phone").classList.add("syncing");
   sheet(
     t("Reading contacts…", "جارٍ قراءة الأسماء…"),
-    `<p>${t("Preparing your private preview.", "نجهّز المعاينة المحلية.")}</p>`,
+    `<p role=status>${t("Preparing your private preview.", "نجهّز المعاينة المحلية.")}</p>${interactions.skeleton()}`,
   );
   native("contacts");
 }
@@ -391,6 +391,7 @@ function commitImport() {
   };
   importPlan = null;
   go(firstSync ? "home" : "contacts");
+  motion.tap("success");
   toast(p.added.length + t(" contacts added", " أسماء جديدة"));
 }
 function lastSync() {

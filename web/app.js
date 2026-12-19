@@ -198,6 +198,7 @@ function receive(action, payload) {
       );
       break;
     case "background":
+      motion.cleanup();
       if (!blocked && page === "form") keepDraft();
       remember();
       save();
@@ -314,6 +315,7 @@ function toast(msg, undo = false) {
 }
 let trigger;
 function closeSheet() {
+  interactions.leaveSheet();
   el("modal").innerHTML = "";
   el("app").inert = false;
   if (!blocked && trigger?.isConnected) trigger.focus({ preventScroll: true });
@@ -322,11 +324,13 @@ function closeSheet() {
 }
 function sheet(title, body) {
   if (blocked) return;
+  document.querySelectorAll(".outShade").forEach((node) => node.remove());
   if (!el("shade")) trigger = document.activeElement;
   clearToast();
   el("app").inert = true;
   el("modal").innerHTML =
-    `<div id="shade" onclick="if(event.target===this)closeSheet()"><dialog open aria-modal=true aria-labelledby=sheetName><div class="between"><h2 tabindex=-1 id=sheetName>${esc(title)}</h2>${circle("X", "closeSheet()", t("Close", "إغلاق"))}</div>${space}${body}</dialog></div>`;
+    `<div id="shade" onclick="if(event.target===this)closeSheet()"><dialog open aria-modal=true aria-labelledby=sheetName><div class="between sheetTop"><h2 tabindex=-1 id=sheetName>${esc(title)}</h2>${circle("X", "closeSheet()", t("Close", "إغلاق"))}</div>${space}${body}</dialog></div>`;
+  interactions.connectSheet();
   el("sheetName").focus({ preventScroll: true });
 }
 const row = (ico, title, sub, action, extra = "") =>
@@ -428,7 +432,7 @@ function home() {
       : `<div class="box stack"><p>${archive ? t("No archived events.", "لا توجد مناسبات مؤرشفة.") : ""}</p>${
           archive
             ? ""
-            : `<div class="center stack" style="align-items:center;text-align:center;padding:25px 10px">
+            : `<div class="center stack emptyStation" style="align-items:center;text-align:center;padding:25px 10px">
 ${paper({ name: t("Your wedding", "زفافكما"), type: 0 })}<h2 style="margin-top:16px">${t("Your first invitation", "دعوتك الأولى")}</h2>
 <p>${t("Add your wedding link and a personal message. You can send or skip each guest as you go.", "أضف رابط دعوتك ورسالة شخصية، ثم أرسل لكل ضيف أو تخطّه.")}</p>${space}${btn(t("Create an event", "إنشاء مناسبة") + arrow, "eventForm()", "cta")}</div>`
         }<p></p></div>`) +
@@ -670,11 +674,11 @@ function empty() {
   }
   if (!state.guests.length)
     return `<div class="stack center" style="padding:35px 12px;text-align:center">
- <h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
+ <span class=emptyMark aria-hidden=true>${I("UsersRound")}</span><h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
  <p>${t("Add a name here or import numbers from your phone.", "أضف اسمًا أو استورد الأرقام من هاتفك.")}</p>
  ${btn(I("UserPlus") + t("Add contact", "إضافة اسم"), "contactForm()", "cta")}
  ${btn(I("RefreshCw") + t("Sync contacts", "مزامنة الأسماء"), "syncInfo()", "outline")}</div>`;
-  return `<div class="center stack" style="text-align:center;align-items:center;padding:33px 4px">${I("CheckCheck")}<h3>${q || group !== "" ? t("No matches", "لا توجد نتائج") : t("No guests here", "لا يوجد ضيوف هنا")}</h3>${q || group !== "" ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "plain") : btn(t("Manage contacts", "إدارة الأسماء"), "go('contacts')", "plain")}</div>`;
+  return `<div class="center stack" style="text-align:center;align-items:center;padding:33px 4px"><span class=emptyMark aria-hidden=true>${I("CheckCheck")}</span><h3>${q || group !== "" ? t("No matches", "لا توجد نتائج") : t("No guests here", "لا يوجد ضيوف هنا")}</h3>${q || group !== "" ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "plain") : btn(t("Manage contacts", "إدارة الأسماء"), "go('contacts')", "plain")}</div>`;
 }
 function filterMenu() {
   sheet(
@@ -728,7 +732,19 @@ function saveContact(x, id) {
     phone.length > 16 ||
     (alt && (alt.length < 8 || alt.length > 16))
   )
-    return issue(t("Check name and number", "تحقق من البيانات"));
+    return issue(
+      !en
+        ? t("Enter a display name.", "أدخل الاسم.")
+        : t(
+            "Check the number and include its country code.",
+            "تحقق من الرقم وأضف مفتاح الدولة.",
+          ),
+      !en
+        ? "cn"
+        : !phone || phone.length < 8 || phone.length > 16
+          ? "cp"
+          : "ca",
+    );
   if (
     phone === alt ||
     state.guests.some(
@@ -737,7 +753,18 @@ function saveContact(x, id) {
         [g.phone, g.alt].some((v) => v && [phone, alt].includes(norm(v))),
     )
   )
-    return issue(t("Duplicate number", "رقم مكرر"));
+    return issue(
+      t(
+        "This number already belongs to a contact. Check both numbers.",
+        "الرقم مستخدم بالفعل. تحقق من الرقمين.",
+      ),
+      phone === alt ||
+        state.guests.some(
+          (g) => g.id !== id && [g.phone, g.alt].includes(phone),
+        )
+        ? "cp"
+        : "ca",
+    );
   let pic = +document.querySelector("input[name=portrait]:checked").value;
   let o = {
     avatar: pic < 0 ? null : pic,
@@ -804,8 +831,9 @@ function guestMenu(id) {
       ),
   );
 }
-function mark(id, s) {
+function mark(id, s, returned = false) {
   clearToast();
+  const [before, guestBefore] = interactions.readCounts();
   const animate = motion.snapshot(id);
   motion.tap(s === 1 ? "success" : "soft");
   let e = ev(),
@@ -821,19 +849,23 @@ function mark(id, s) {
   render();
   if (el("list")) el("list").scrollTop = scroll;
   animate(s);
+  const milestone = interactions.progress(e, before, guestBefore, s, false);
   toast(
-    t(
-      name(g).split(" ")[0] + " marked " + statuses()[s],
-      name(g).split(" ")[0] + " · " + statuses()[s],
-    ),
+    (milestone ? milestone + " · " : "") +
+      t(
+        name(g).split(" ")[0] + " marked " + statuses()[s],
+        name(g).split(" ")[0] + " · " + statuses()[s],
+      ),
     true,
   );
+  if (returned) interactions.returned(g);
 }
 function undo() {
   let i = historyList.length - 1;
   while (i >= 0 && historyList[i].eid !== eid) i--;
   if (i < 0) return;
   let a = historyList.splice(i, 1)[0];
+  const [before, guestBefore] = interactions.readCounts();
   const animate = motion.snapshot(a.id);
   motion.tap();
   ev().status[a.id] = a.old;
@@ -843,6 +875,7 @@ function undo() {
   render();
   if (el("list")) el("list").scrollTop = a.scroll;
   animate(0, true);
+  interactions.progress(ev(), before, guestBefore, 0, true);
 }
 function finishHandoff(opened) {
   let a = pending;
@@ -858,7 +891,7 @@ function finishHandoff(opened) {
   if (!guest(a.id) || !eventBy(a.eid)) return;
   if (eid !== a.eid || !["quick", "guests"].includes(page)) go("guests", a.eid);
   if (el("list")) el("list").scrollTop = a.scroll;
-  mark(a.id, 1);
+  mark(a.id, 1, true);
 }
 function quickFilters() {
   sheet(
