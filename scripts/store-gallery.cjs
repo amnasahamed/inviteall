@@ -13,9 +13,11 @@ const pages = [
   ['privacy','Contacts stay','on your phone','#a1e0cd','#eefff6','#133e3f','#106653',2],
 ];
 async function render(platform) {
-  const apple = platform === 'ios';
-  const folder = apple ? 'store/ios/Listing' : 'store/android/Phone';
-  const h = apple ? 956 : 782.222;
+  const apple = platform.startsWith('ios');
+  const medium = platform === 'ios-medium';
+  const folder = medium ? 'store/ios/Medium' : apple ? 'store/ios/Listing' : 'store/android/Phone';
+  fs.mkdirSync(folder,{recursive:true});
+  const h = medium ? 852*440/393 : apple ? 956 : 782.222;
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     args:['--allow-file-access-from-files']
@@ -39,7 +41,7 @@ async function render(platform) {
       migrate();
     });
     await canvas.goto(file("web/fonts.css"));
-    await canvas.setViewport({width:apple?440:360,height:apple?956:640,deviceScaleFactor:3});
+    await canvas.setViewport({width:medium?393:apple?440:360,height:medium?852:apple?956:640,deviceScaleFactor:3});
     for (const [i,[screen,line,em,bg,light,ink,accent,tilt]] of pages.entries()) {
       await app.evaluate(screen=>{
         ar=screen==='arabic';state.events[0].lang=+ar;
@@ -62,7 +64,7 @@ async function render(platform) {
       @font-face{font-family:N;src:url('${file('web/fonts/nunito-latin-900-normal.woff2')}')}
       @font-face{font-family:C;src:url('${file('public/inviteall/italic.woff2')}')}
       *{box-sizing:border-box}body{margin:0;overflow:hidden}
-      section{width:440px;height:${h}px;position:relative;overflow:hidden;transform:scale(${apple?1:360/440});transform-origin:0 0;
+      section{width:440px;height:${h}px;position:relative;overflow:hidden;transform:scale(${medium?393/440:apple?1:360/440});transform-origin:0 0;
         background:radial-gradient(ellipse at 48% 54%,${light} 0%,${bg} 87%);color:${ink}}
       section:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 50% 47%,transparent 0 61px,${ink}19 62px,transparent 63px 79px);transform:rotate(-23deg) scale(1.25)}
       h1{width:100%;text-align:center;position:absolute;${lower?'bottom':'top'}:${apple?44:26}px;letter-spacing:-2.45px;line-height:.98;margin:0;font:normal ${apple?51:47}px/.98 N;z-index:2}
