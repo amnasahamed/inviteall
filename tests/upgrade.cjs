@@ -46,7 +46,7 @@ async function run() {
       1,
     );
     await ev(
-      "closeSheet();syncInfo(true);syncNow();receive('contacts',[{name:'Hana Saeed',phones:['+14155550113','+14155550114']},{name:'Omar',phones:['+14155550115']},{name:'No phone',phones:['junk']}])",
+      "selectCountry('AE');syncInfo(true);syncNow();receive('contacts',[{name:'Hana Saeed',phones:['+14155550113','+14155550114']},{name:'Omar',phones:['+14155550115']},{name:'No phone',phones:['junk']}])",
     );
     assert.equal(await ev("state.guests.length"), 0);
     assert.equal(await ev("importPlan.invalid.length"), 1);

@@ -131,7 +131,8 @@ function eventForm(id, restore = false) {
           msgAR: ar ? message() : "",
           theme: 0,
         };
-  editLang = draft.editLang ?? draft.lang ?? +ar;
+  editLang =
+    arabicTools() || draft.lang ? (draft.editLang ?? draft.lang ?? +ar) : 0;
   stage = draft.stage || 0;
   sampleIndex = 0;
   chatPreview = false;
@@ -142,7 +143,7 @@ function keepDraft() {
   if (!stage)
     Object.assign(draft, {
       name: el("en").value.trim(),
-      arab: el("arabName").value.trim(),
+      arab: el("arabName")?.value.trim() ?? draft.arab,
       date: el("date").value,
       url: el("url").value.trim(),
       type: +el("type").value,
@@ -209,15 +210,19 @@ function form() {
  <div class=between>${btn(I("Image") + t("Cover photo", "صورة الغلاف"), "el('photoInput').click()", "soft")}<input hidden style="display:none" id=photoInput type=file accept="image/*" onchange="pickPhoto(this)">${d.photo ? btn(t("Remove", "إزالة"), "delete draft.photo;keepDraft();render()", "plain") : ""}</div>
  <label ${d.photo ? "" : "hidden"}>${t("Position cover", "موضع الصورة")}<input type=range id=pos value="${d.pos ?? 50}"></label>
  ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
- ${input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65")}
+ ${arabicTools() ? input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65") : ""}
  ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
  ${input(t("Date (optional)", "التاريخ (اختياري)"), "date", d.date, "date")}
  ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "url", 'dir=ltr required pattern="https?://.+" placeholder="https://…"')}`;
   const letter = stage
-    ? `<div class="letterHeading theme${d.theme || 0}"><span class=monogram>${monogram(d)}</span>${esc(name(d))}</div><div class=label>${t("Edit language", "لغة التحرير")}</div>
+    ? `<div class="letterHeading theme${d.theme || 0}"><span class=monogram>${monogram(d)}</span>${esc(name(d))}</div>${
+        arabicTools() || d.lang || editLang
+          ? `<div class=label>${t("Edit language", "لغة التحرير")}</div>
  ${tabs(["English", "العربية"], editLang, "setEditLang")}
  ${select(t("Default guest language", "لغة الدعوة الافتراضية"), "deliveryLang", ["English", "العربية"], d.lang, "draft.lang=+this.value;preview(true)")}
- ${select(t("Template", "قالب"), "temp", [t("Current draft", "المسودة"), t("Simple greeting", "تحية بسيطة"), ...state.templates], 0, "applyTemplate()")}
+`
+          : ""
+      } ${select(t("Template", "قالب"), "temp", [t("Current draft", "المسودة"), t("Simple greeting", "تحية بسيطة"), ...state.templates], 0, "applyTemplate()")}
  ${field(t("Invitation message", "رسالة الدعوة"), "text", baseLetter(d, editLang), `dir="${editLang ? "rtl" : "ltr"}" onclick="inspectField()"`)}
  <div class=chips>${Object.keys(values(samples[0], d, editLang))
    .map((p, i) => btn(labels[i], `insertTag('${p}')`))
@@ -260,7 +265,7 @@ function preview(changed = false) {
     messageView(r.text, editLang, chatPreview);
   el("issue").textContent =
     r.errors.join(" ") ||
-    (!baseLetter(draft, 1 - editLang)
+    (arabicTools() && !baseLetter(draft, 1 - editLang)
       ? t("Only one language is ready.", "تتوفر لغة واحدة فقط.")
       : "");
 }

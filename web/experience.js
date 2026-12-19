@@ -5,11 +5,12 @@ function issue(text) {
   target.scrollIntoView({ block: "nearest" });
 }
 function greetingExample() {
-  el("greet").textContent =
-    "Dear " +
-    (el("salute").value || el("cn").value.trim().split(" ")[0]) +
-    " · أهلًا " +
-    (el("saluteAR").value || el("cnAr").value.trim().split(" ")[0]);
+  const first = el("salute").value || el("cn").value.trim().split(" ")[0];
+  const arabic =
+    el("saluteAR")?.value || el("cnAr")?.value.trim().split(" ")[0];
+  el("greet").textContent = ar
+    ? "أهلًا " + (arabic || first)
+    : "Dear " + first + (arabic ? " · أهلًا " + arabic : "");
 }
 function portraitLabel(i) {
   return t(
@@ -79,8 +80,8 @@ function setup() {
     header(t("Welcome", "مرحبًا"), "go('welcome')") +
     `<main class=setup><div class=trio>${[0, 1, 4].map((i) => face(i)).join("")}</div><h1>${t("Bring your guests together", "اجمع أحبابك")}</h1>
  <p>${t("Choose a guest, tap Send in WhatsApp, then return here. Your address book stays on this phone.", "اختر الضيف واضغط إرسال في واتساب ثم عُد إلى هنا. تبقى جهات الاتصال على هاتفك.")}</p>
- ${row("Globe", t("Country code", "رمز الدولة"), state.code, "prefs()")}${row("MessageCircle", t("Preferred app", "التطبيق المفضل"), appNames[state.channel], "channel()")}
- ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "go('home')", "plain")}</main>`
+ ${localeRows()}${row("MessageCircle", t("Preferred app", "التطبيق المفضل"), appNames[state.channel], "channel()")}
+ ${btn(t("Practice a swipe", "جرّب السحب"), "practice()", "outline")}${btn(t("Sync contacts", "مزامنة الأسماء"), "syncInfo(true)", "cta")}${btn(t("Continue without syncing", "المتابعة بدون مزامنة"), "state.country?go('home'):prefs('continue')", "plain")}</main>`
   );
 }
 let transition = [];
@@ -93,7 +94,10 @@ function captureTransition(next) {
   }
   if (current === "welcome" && next === "setup") {
     for (let i = 1; i <= 3; i++)
-      pair(`.orbit .face:nth-of-type(${i})`, `.trio .face:nth-child(${i})`);
+      pair(
+        `.orbit .satellite:nth-child(${i}) .face`,
+        `.trio .face:nth-child(${i})`,
+      );
     pair(".orbit .seal", ".setup h1");
   }
   if (current === "home" && next === "guests") pair(".wedding h2", "header b");

@@ -152,7 +152,7 @@ function quick() {
  <div class=fold><span>${monogram(e)}</span><i aria-hidden=true>♥</i></div>
  <div class=msg dir="${lang ? "rtl" : "ltr"}"><div class=excerpt>${showText(r.errors[0] || r.text)}</div></div>
  ${btn(t("Read full message", "قراءة الرسالة كاملة"), `expandLetter(${g.id})`, "plain")}
- <div class=between><span class=pill>${I("Heart")} ${esc(groupNames()[g.group])}</span>${btn(lang ? "العربية" : "English", `pickLang(${g.id})`, "plain")}</div></div></div>${directions()}`;
+ <div class=between><span class=pill>${I("Heart")} ${esc(groupNames()[g.group])}</span>${arabicTools() || lang ? btn(lang ? "العربية" : "English", `pickLang(${g.id})`, "plain") : ""}</div></div></div>${directions()}`;
   }
   return (
     top +
@@ -192,7 +192,9 @@ function editOne(id) {
     stale = e.stale?.[id + "-" + lang];
   sheet(
     name(g),
-    btn(lang ? "العربية" : "English", `pickLang(${id})`, "pill") +
+    (arabicTools() || lang
+      ? btn(lang ? "العربية" : "English", `pickLang(${id})`, "pill")
+      : "") +
       (stale
         ? `<p class=warn>${t("Event details changed. Compare before sending.", "تغيرت بيانات المناسبة. قارن قبل الإرسال.")}</p>${messageView(fresh.text, lang)}`
         : "") +

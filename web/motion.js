@@ -20,6 +20,70 @@ const motion = (() => {
   function cleanup() {
     document.querySelectorAll(".fleck,.depart").forEach((n) => n.remove());
   }
+  // Cycle a view of pending people without sorting the actual queue.
+  let portraitTimer;
+  function stopPortraits() {
+    clearInterval(portraitTimer);
+    portraitTimer = undefined;
+  }
+  function rotatePortraits() {
+    stopPortraits();
+    const strip = one(".faces[data-event]");
+    if (!strip || reduced() || document.hidden || blocked) return;
+    const event = eventBy(+strip.dataset.event);
+    const pool = members(event).filter((g) => !stat(g, event));
+    if (pool.length < 2) return;
+    let head = Math.min(pool.length, 4);
+    portraitTimer = setInterval(() => {
+      if (!strip.isConnected || reduced() || blocked) return stopPortraits();
+      if (el("shade") || document.hidden || strip.matches(":active")) return;
+      const nodes = [...strip.querySelectorAll(".av:not(.more)")];
+      const step =
+        nodes[1].getBoundingClientRect().left -
+        nodes[0].getBoundingClientRect().left;
+      const outgoing = nodes.shift();
+      const out = play(
+        outgoing,
+        [
+          { transform: "none", opacity: 1 },
+          {
+            transform: `translate(${-step * 0.36}px,-9px) scale(.65)`,
+            opacity: 0,
+          },
+        ],
+        220,
+      );
+      if (out)
+        out.onfinish = () => {
+          if (!strip.isConnected || reduced() || blocked) return;
+          outgoing.remove();
+          const extra = strip.querySelector(".more");
+          const next = av(pool[head++ % pool.length]);
+          if (extra) extra.insertAdjacentHTML("beforebegin", next);
+          else strip.insertAdjacentHTML("beforeend", next);
+          nodes.forEach((n) =>
+            play(
+              n,
+              [{ transform: `translateX(${step}px)` }, { transform: "none" }],
+              440,
+            ),
+          );
+          play(
+            extra ? extra.previousElementSibling : strip.lastElementChild,
+            [
+              {
+                transform: `translate(${step * 0.42}px,7px) scale(.55)`,
+                opacity: 0,
+              },
+              { transform: "none", opacity: 1 },
+            ],
+            490,
+            spring,
+          );
+        };
+    }, 3500);
+  }
+  document.addEventListener("visibilitychange", rotatePortraits);
   function preferences() {
     document.documentElement.classList.toggle("still", !!reduced());
     if (reduced()) {
@@ -27,7 +91,10 @@ const motion = (() => {
       document.getAnimations().forEach((a) => a.cancel());
     }
   }
-  system.addEventListener("change", preferences);
+  system.addEventListener("change", () => {
+    preferences();
+    rotatePortraits();
+  });
   function toggle(key) {
     const top = one("main").scrollTop;
     state[key] = key === "haptics" ? state[key] === false : !state[key];
@@ -85,6 +152,31 @@ const motion = (() => {
         .forEach((bar) =>
           play(bar, [{ width: "0%" }, { width: bar.style.width }], 550),
         );
+    }
+    rotatePortraits();
+    if (enter) {
+      document.querySelectorAll(".faces .av").forEach((n, i) =>
+        play(
+          n,
+          [
+            { transform: "translateY(12px) scale(.5)", opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ],
+          440,
+          spring,
+          80 + i * 65,
+        ),
+      );
+      play(
+        one(".wedding .monogram"),
+        [
+          { transform: "rotate(-12deg) scale(.55)", opacity: 0 },
+          { transform: "none", opacity: 1 },
+        ],
+        580,
+        spring,
+        130,
+      );
     }
     const seal = one(".orbit .seal");
     if (seal) {
@@ -336,5 +428,15 @@ const motion = (() => {
     );
     play(el("list"), [{ opacity: 0.35 }, { opacity: 1 }], 220);
   }
-  return { drag, play, mount, tap, cleanup, toggle, snapshot, tabSlide };
+  return {
+    stopPortraits,
+    drag,
+    play,
+    mount,
+    tap,
+    cleanup,
+    toggle,
+    snapshot,
+    tabSlide,
+  };
 })();

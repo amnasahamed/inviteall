@@ -1,4 +1,4 @@
-# InviteAll 0.3.0
+# InviteAll 0.4.0
 
 A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
 
@@ -6,13 +6,21 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 
 ## First run
 
-1. Choose English or Arabic. Select your preferred WhatsApp app and check the country prefix. The starting prefix is +971. Use + and the complete international number for contacts from other countries.
+1. Choose your country during setup. Select English or Arabic from App language and choose your preferred WhatsApp app. You can change all three in Settings. Use + and the complete international number for contacts from other countries.
 2. Review and confirm an import or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
 3. Create an event with your invitation URL. Preview the message in your chosen language. Save the event and choose individuals, groups or all contacts. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
 4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. After an interrupted handoff, check the conversation before resolving the recovery prompt.
 5. Quick Send works through pending contacts. Swipe right to open a draft and left to skip. Use the filter to choose a group.
 
+## Country and language
+
+Country sets how local numbers are interpreted. Switching countries does not rewrite existing international numbers. The country picker accepts names, two-letter codes and calling codes. Older installs retain their saved prefix. For ambiguous prefixes, choose a country in Settings.
+
+Arabic is always available through App language. The app shows additional Arabic fields for a supported Arabic-speaking country until a language is explicitly chosen. Choosing English hides those extra fields. Choosing Arabic enables them anywhere. Existing Arabic messages, names and guest language selections are preserved.
+
 ## Motion and feedback
+
+Portraits orbit the welcome envelope and stay upright. Pending guests cycle across the event dashboard every 3.5 seconds. This changes only the preview order. Both animations respect Reduce motion.
 
 Quick Send shows a direction label during a swipe. A light tick signals the threshold. Release before it to cancel or drag back to center. You can also use the buttons. Tap the welcome envelope for a shower of hearts. The Undo timer lasts five seconds. A completed review counts sent and skipped separately.
 

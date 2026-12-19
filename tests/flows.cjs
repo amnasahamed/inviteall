@@ -38,6 +38,10 @@ async function run() {
     await p.waitForSelector(".welcome .cta", { timeout: 3000 });
     await p.click(".welcome .cta");
     assert.equal(await ev("page"), "setup");
+    await p.click(".setup .item");
+    await p.type("#countryQ", "971");
+    await p.click("[data-region=AE]");
+    assert.equal(await ev("state.country"), "AE");
     await ev("syncInfo(true);syncNow();receive('denied')");
     assert.equal(await ev("state.guests.length"), 0);
     assert.match(await ev("el('modal').innerText"), /Allow Contacts/);

@@ -5,6 +5,15 @@ function members(e = ev()) {
   return state.guests.filter((g) => allowed.has(g.id));
 }
 function migrate() {
+  // Old versions only saved a dialling prefix. Never guess a region for shared codes.
+  if (state.country === undefined) {
+    const matches = libphonenumber
+      .getCountries()
+      .filter((c) => callingCode(c) === state.code);
+    state.country = state.onboarded && matches.length === 1 ? matches[0] : "";
+    if (!state.onboarded) state.code = "";
+  }
+
   for (const e of state.events) {
     e.ids ??= state.guests.map((g) => g.id);
     e.lang ??= +ar;
@@ -136,39 +145,109 @@ function dropPerson(id, local) {
   closeSheet();
   render();
 }
-function prefs(returnSync = false) {
+const arabicRegions = new Set(
+  "AE BH DJ DZ EG EH IQ JO KM KW LB LY MA MR OM PS QA SA SD SO SY TD TN YE".split(
+    " ",
+  ),
+);
+function arabicTools() {
+  return ar || (!state.languageChosen && arabicRegions.has(state.country));
+}
+function callingCode(c) {
+  return "+" + libphonenumber.getCountryCallingCode(c);
+}
+function countryLabel() {
+  if (!state.country)
+    return state.code || t("Choose your country", "اختر بلدك");
+  return (
+    new Intl.DisplayNames([ar ? "ar" : "en"], { type: "region" }).of(
+      state.country,
+    ) +
+    " · " +
+    state.code
+  );
+}
+function localeRows() {
+  return (
+    row("Globe", t("Country", "البلد"), countryLabel(), "prefs()") +
+    row(
+      "Languages",
+      t("App language", "لغة التطبيق"),
+      ar ? "العربية" : "English",
+      "chooseLanguage()",
+    )
+  );
+}
+function chooseLanguage() {
+  sheet(
+    t("App language", "لغة التطبيق"),
+    ["English", "العربية"]
+      .map((label, n) =>
+        row(
+          "Languages",
+          label,
+          "",
+          `setLang(${n})`,
+          n === +ar ? I("Check") : "",
+        ),
+      )
+      .join(""),
+  );
+}
+function prefs(after = "") {
   const display = new Intl.DisplayNames([ar ? "ar" : "en"], { type: "region" });
   const list = libphonenumber
     .getCountries()
-    .map((c) => [display.of(c), "+" + libphonenumber.getCountryCallingCode(c)])
-    .sort((a, b) => a[0].localeCompare(b[0]));
+    .map((c) => [display.of(c), c, callingCode(c)])
+    .sort(([a], [b]) => a.localeCompare(b, ar ? "ar" : "en"));
   sheet(
-    t("Country code", "رمز الدولة"),
+    t("Choose your country", "اختر بلدك"),
     input(
-      t("Country or prefix", "الدولة أو المفتاح"),
+      t("Country or calling code", "البلد أو مفتاح الاتصال"),
       "countryQ",
       "",
       "search",
-      "oninput='searchCountries(this.value)'",
+      "oninput='searchCountries(this.value)' autocomplete=off",
     ) +
-      `<p dir=ltr>050 123 4567 → +971 50 123 4567</p><div id=choices>${list.map(([label, code]) => btn(esc(label) + ` <bdi dir=ltr>${code}</bdi>`, `state.code='${code}';closeSheet();render();${returnSync ? "syncInfo(firstSync)" : ""}`, "item")).join("")}</div>`,
+      `<p>${t("Used for local phone numbers. Existing contacts stay unchanged.", "يُستخدم للأرقام المحلية. لا تتغير الأرقام المحفوظة.")}</p>
+ <div id=choices class=countries>${list.map(([label, c, code]) => btn(`<span class=grow>${esc(label)}</span><bdi dir=ltr>${code}</bdi>${state.country === c ? I("Check") : ""}`, `selectCountry('${c}','${after}')`, "item").replace("<button", `<button data-region="${c}"`)).join("")}</div><p id=noCountries hidden>${t("No matching countries", "لم نعثر على بلد مطابق")}</p>`,
   );
 }
+function selectCountry(c, after = "") {
+  state.country = c;
+  state.code = callingCode(c);
+  closeSheet();
+  motion.tap();
+  render();
+  if (after === "sync") syncInfo(firstSync);
+  else if (after === "continue") go("home");
+}
 function searchCountries(str) {
-  for (const b of el("choices").children)
-    b.hidden = !b.textContent.toLowerCase().includes(str.trim().toLowerCase());
+  const query = str
+    .trim()
+    .toLowerCase()
+    .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) % 16));
+  let found = false;
+  for (const b of el("choices").children) {
+    b.hidden =
+      !b.textContent.toLowerCase().includes(query) &&
+      b.dataset.region.toLowerCase() !== query;
+    if (!b.hidden) found = true;
+  }
+  el("noCountries").hidden = found;
 }
 function syncInfo(first = false) {
   if (waiting) return;
   firstSync = first;
+  if (!state.country) return prefs("sync");
   sheet(
     t("Import contacts", "استيراد الأسماء"),
     `<p>${t("Names and numbers stay on this phone. Only the chosen number and draft go to WhatsApp. Review changes before importing.", "تبقى الأسماء والأرقام هنا. نشارك الرقم المحدد والرسالة فقط مع واتساب. راجع التغييرات قبل الاستيراد.")}</p>` +
       row(
         "Globe",
         t("Local numbers", "الأرقام المحلية"),
-        state.code,
-        "prefs(true)",
+        countryLabel(),
+        "prefs('sync')",
       ) +
       btn(
         I("RefreshCw") + t("Review contacts", "مراجعة الأسماء"),
@@ -179,6 +258,7 @@ function syncInfo(first = false) {
 }
 function syncNow() {
   if (waiting) return;
+  if (!state.country) return prefs("sync");
   waiting = true;
   closeSheet();
   save();
