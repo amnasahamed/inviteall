@@ -53,7 +53,7 @@ The 90 days are also set as `passDays` in [plan.js](web/plan.js), so change both
 The app never contacts our server. A website plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
 
 - **Google sign-in:** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
-- **Pasted code (Android), from you only:** the user copies the ID from Settings → Your plan → Enter an activation code, and you send them a code from `/admin`. The website never sells this way: the payment page says **Opening soon** until Razorpay, the signing key and Google sign-in are all set.
+- **Pasted code (Android), from you only:** the user copies the ID from Settings → Your plan → Enter an activation code, and you send them a code from `/admin`. The website never sells this way: the payment page sends visitors to inviteall.app until Razorpay, the signing key and Google sign-in are all set.
 
 An account is the email at first sign-in, pinned to Google’s permanent ID. Website plans are **off** in the committed source (`web/activation.js` is `null`), so the default build has only the free plan and store purchases.
 

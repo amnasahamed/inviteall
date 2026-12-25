@@ -63,8 +63,7 @@ summary:focus-visible {
   outline-offset: 5px;
 }
 button svg,
-a svg,
-.availability svg {
+a svg {
   width: 20px;
   height: 20px;
 }
@@ -95,7 +94,6 @@ nav,
 .pill,
 .actions,
 .actions a,
-.availability,
 .kicker,
 .textlink,
 footer .wrap {
@@ -212,14 +210,21 @@ p {
 .actions a svg {
   transform: rotate(90deg);
 }
-.availability {
-  margin-top: 23px;
-  gap: 9px;
-  font-size: 14px;
-  color: #795d63;
+.intro .textlink {
+  margin: 0;
 }
-.availability svg {
-  width: 16px;
+.stores {
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.actions .pill {
+  font-size: 17px;
+}
+.stores .pill:hover {
+  color: white;
+}
+#faq p a {
+  text-decoration: underline;
 }
 .art {
   position: relative;
@@ -595,16 +600,11 @@ dialog .actions button {
     max-width: 385px;
     width: 98%;
   }
-  .intro .actions,
-  .availability {
+  .intro .actions {
     justify-content: center;
   }
   .actions {
     gap: 22px;
-  }
-  .availability {
-    margin-top: 16px;
-    font-size: 13px;
   }
   .art {
     width: min(88vw, 475px);

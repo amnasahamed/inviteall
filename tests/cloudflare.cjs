@@ -134,6 +134,8 @@ async function outside(request) {
     mf = new Miniflare(options({ PLAN_SIGNING_KEY: "", RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ADMIN_TOKEN: "" }));
     assert.equal((await (await get("/config")).json()).enabled, false);
     assert.equal((await get("/admin")).status, 404);
+    const home = await get("/");
+    assert.deepEqual([home.status, home.headers.get("location")], [302, "https://inviteall.app/"]);
     console.log("Cloudflare checkout, local prices, sign-in, activation and restart checks passed");
   } finally {
     await mf.dispose().catch(() => {});
