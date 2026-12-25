@@ -76,7 +76,8 @@ function server({
     googleId && key
       ? google({ id: googleId, secret: googleSecret, exchange, origin: () => origin })
       : null;
-  const enabled = !!(id && secret && key),
+  // Without sign-in a buyer would have to copy codes by hand, so nothing is sold.
+  const enabled = !!(id && secret && accounts),
     admin = !!(adminToken && key);
 
   // Cloudflare says which country the visitor is in. Never take it from the page.
@@ -110,7 +111,6 @@ function server({
     return grant.refunded ? null : grant;
   }
   const receipt = (g) => ({
-    code: g.code,
     account: g.account,
     plan: g.plan,
     expires: g.expires,
@@ -274,14 +274,9 @@ function server({
 
       if (!enabled) return json(403);
       if (req.url === "/order") {
-        // With Google sign-in on, a plan always belongs to the signed-in account.
-        if (accounts && !account) return json(401);
-        if (
-          (!accounts && !validDevice(data.device)) ||
-          !Object.hasOwn(plans, data.plan)
-        )
-          return json(400);
-        if (account && store.current(account)?.plan === "lifetime")
+        if (!account) return json(401);
+        if (!Object.hasOwn(plans, data.plan)) return json(400);
+        if (store.current(account)?.plan === "lifetime")
           return json(409);
         const { amount, currency } = price(req, data.plan);
         const token = crypto.randomUUID();
@@ -299,7 +294,6 @@ function server({
         store.addOrder({
           token,
           orderId: order.id,
-          device: accounts ? "" : data.device,
           account,
           plan: data.plan,
           amount,

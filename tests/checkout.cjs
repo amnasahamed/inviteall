@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const site = require("../website/server.cjs");
 const { openStore } = require("../website/store.cjs");
+const { google } = require("../website/google.cjs");
 const { privateKey: key, publicKey } = crypto.generateKeyPairSync("ec", {
   namedCurve: "prime256v1",
 });
@@ -12,6 +13,10 @@ const secret = "mock",
   day = 86400;
 const hmac = (s, text) =>
   crypto.createHmac("sha256", s).update(text).digest("hex");
+const signIn = { googleId: "g", googleSecret: "gs" };
+// The cookie Google sign-in leaves behind.
+const session = (account) =>
+  google({ id: "g", secret: "gs", origin: () => "http://127.0.0.1" }).session(account)[0].split(";")[0];
 function genuine(code, id, mode = "test") {
   const [plan, expires, sig] = code.split(".");
   return crypto.verify(
@@ -130,7 +135,7 @@ async function accounts() {
       razorpay_signature: hmac(secret, order.order_id + "|pay_g1"),
     });
     assert.equal(paid.account, "hana@example.com");
-    assert.equal(paid.code, "");
+    assert.equal(paid.code, undefined);
     for (const n of [1, 2, 3, 1]) {
       const r = await post("/activate", { device: phone(n) }, hana.cookie);
       assert.equal(r.expires, paid.expires, "restoring never extends a pass");
@@ -203,8 +208,24 @@ async function run() {
     { origin: "https://pay.example.com/" },
     { webhookSecret: undefined },
     { adminToken: "short" },
+    { googleId: "g" },
+    { googleSecret: "gs" },
   ])
     assert.throws(() => site({ ...live, ...diff }), JSON.stringify(diff));
+
+  // Razorpay keys without Google sign-in: the page says opening soon.
+  const closed = site({ id: "rzp_test_1", secret, key, adminToken });
+  await new Promise((resolve) => closed.listen(0, "127.0.0.1", resolve));
+  const at = "http://127.0.0.1:" + closed.address().port;
+  assert.equal((await (await fetch(at + "/config")).json()).enabled, false);
+  const refused = await fetch(at + "/order", {
+    method: "POST",
+    headers: { origin: at, "Content-Type": "application/json" },
+    body: JSON.stringify({ device, plan: "pass" }),
+  });
+  assert.equal(refused.status, 403);
+  closed.close();
+  closed.closeAllConnections();
 
   const payments = {};
   let count = 0;
@@ -216,6 +237,7 @@ async function run() {
     adminToken,
     key,
     store,
+    ...signIn,
     request: async (endpoint, data) => {
       if (endpoint === "orders") {
         assert.deepEqual(Object.keys(data).sort(), [
@@ -251,8 +273,9 @@ async function run() {
         "x-razorpay-signature": hmac(sign, raw),
       });
     };
-    const buy = async (plan, extra = {}) => {
-      const order = await post("/order", { device, plan, ...extra });
+    const buy = async (plan, extra = {}, who) => {
+      const cookie = session(who || `buyer${count}@example.com`);
+      const order = await post("/order", { plan, ...extra }, { cookie });
       const pid = "pay_" + count;
       payments[pid] = {
         id: pid,
@@ -274,17 +297,19 @@ async function run() {
       };
     };
 
-    assert.equal((await post("/order", { device: "bad", plan: "pass" })).status, 400);
+    // A phone ID is never enough to buy: that led to copying codes by hand.
+    assert.equal((await post("/order", { device, plan: "pass" })).status, 401);
+    const cookie = session("hana@example.com");
     for (const plan of ["free", "toString", undefined])
-      assert.equal((await post("/order", { device, plan })).status, 400);
-    assert.equal((await post("/order", "null")).status, 400);
+      assert.equal((await post("/order", { plan }, { cookie })).status, 400);
+    assert.equal((await post("/order", "null", { cookie })).status, 400);
     assert.equal(
-      (await post("/order", { device, plan: "pass" }, { origin: "https://evil.test" })).status,
+      (await post("/order", { plan: "pass" }, { cookie, origin: "https://evil.test" })).status,
       403,
     );
 
     // The browser cannot choose its own price.
-    const a = await buy("pass", { amount: 1, days: 3650 });
+    const a = await buy("pass", { amount: 1, days: 3650 }, "hana@example.com");
     assert.equal(a.order.amount, 19900);
     assert.equal((await buy("lifetime")).order.amount, 49900);
     assert.equal(
@@ -315,22 +340,23 @@ async function run() {
       hook(payments[a.pid]),
     ]);
     assert.equal(first.status, 200);
-    assert.ok(genuine(first.code, device));
-    assert.ok(!genuine(first.code, device, "live"));
-    assert.ok(!genuine(first.code, "b".repeat(24)));
+    const { code } = await post("/activate", { device }, { cookie });
+    assert.ok(genuine(code, device));
+    assert.ok(!genuine(code, device, "live"));
+    assert.ok(!genuine(code, "b".repeat(24)));
     assert.equal(store.list(a.pid).length, 1);
     const now = Date.now() / 1000;
     assert.ok(Math.abs(first.expires - now - 90 * day) < 60);
 
     // A second pass extends the first.
-    const b = await buy("pass");
+    const b = await buy("pass", {}, "hana@example.com");
     assert.equal((await post("/verify", b.receipt)).expires, first.expires + 90 * day);
 
     // Closed tab: recovered by token, with or without the webhook.
     const c = await buy("lifetime");
     const recovered = await post("/status", { token: c.order.token });
     assert.equal(recovered.expires, 0);
-    assert.ok(genuine(recovered.code, device));
+    assert.match(recovered.account, /^buyer/);
     const d = await buy("lifetime");
     payments[d.pid].status = "failed";
     assert.equal((await post("/status", { token: d.order.token })).status, 202);
@@ -365,6 +391,8 @@ async function run() {
       assert.equal((await post("/admin/grant", { ...grant, ...bad }, auth)).status, 400);
     assert.equal((await post("/admin/list", { search: "hana" }, auth)).grants.length, 1);
     assert.equal((await post("/admin/list", {})).status, 401);
+    const checkout = await (await fetch(origin + "/")).text();
+    assert.doesNotMatch(checkout, /installation id|activation code|copy/i);
     for (const page of ["/admin", "/?utm_source=instagram"])
       assert.match(await (await fetch(origin + page)).text(), /<!doctype html>/);
     console.log("Checkout, Google accounts, webhook, recovery, refund and activation checks passed");
@@ -387,7 +415,7 @@ async function abroad() {
   const store = openStore({ key, mode: "test", db });
   assert.equal(store.orderByToken("old").currency, "INR");
   const server = site({
-    id: "rzp_test_123", secret, key, store, regional: true,
+    id: "rzp_test_123", secret, key, store, regional: true, ...signIn,
     request: async (endpoint, data) =>
       data ? { id: "order_r" + ++count, ...data } : payments[endpoint.split("/")[1]],
   });
@@ -398,7 +426,7 @@ async function abroad() {
     const post = async (route, data, country) => {
       const r = await fetch(origin + route, {
         method: "POST",
-        headers: { origin, "Content-Type": "application/json", ...from(country) },
+        headers: { origin, "Content-Type": "application/json", cookie: session("abroad@example.com"), ...from(country) },
         body: JSON.stringify(data),
       });
       return { status: r.status, ...(await r.json()) };
@@ -409,7 +437,7 @@ async function abroad() {
     ]) {
       const shown = (await (await fetch(origin + "/config", { headers: from(country) })).json()).plans.pass;
       // Whatever the page sends, the server sets the price.
-      const order = await post("/order", { device, plan: "pass", amount: 1, currency: "INR", country: "IN" }, country);
+      const order = await post("/order", { plan: "pass", amount: 1, currency: "INR", country: "IN" }, country);
       for (const p of [shown, order]) assert.deepEqual([p.amount, p.currency], [amount, currency], country);
     }
     const verify = (order, payment) => {
@@ -420,7 +448,7 @@ async function abroad() {
         razorpay_signature: hmac(secret, order.order_id + "|" + id),
       });
     };
-    const order = await post("/order", { device, plan: "pass" }, "AE");
+    const order = await post("/order", { plan: "pass" }, "AE");
     assert.equal((await verify(order, { amount: 2499, currency: "INR" })).status, 409);
     assert.equal((await verify(order, { amount: 2499, currency: "AED" })).status, 200);
     assert.equal((await verify({ token: "old", order_id: "order_old" }, { amount: 19900, currency: "INR" })).status, 200);

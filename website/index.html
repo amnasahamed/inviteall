@@ -14,7 +14,12 @@
       <p>
         Open unlimited wedding invitations in WhatsApp or WhatsApp Business.
       </p>
-      <form id="checkout">
+      <section id="soon" hidden>
+        <h2>Opening soon</h2>
+        <p>Plans aren’t on sale yet. Please check back shortly.</p>
+        <a class="google primary" href="https://inviteall.app/">See how InviteAll works</a>
+      </section>
+      <form id="checkout" hidden>
         <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
         <p id="who" hidden>
           <span id="email"></span><br /><a href="#" id="signout"
@@ -24,18 +29,6 @@
         <a class="google" id="google" href="/signin" hidden
           >Sign in with Google to continue</a
         >
-        <label id="paste"
-          >Installation ID<input
-            id="device"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            required
-            maxlength="24"
-            pattern="[a-f0-9]{24}"
-            title="24 letters and numbers, copied from the app"
-            placeholder="Settings → Your plan → Enter a code"
-        /></label>
         <button id="pay" disabled>Pay</button>
         <small
           ><b class="note" id="android">For the Android app only. Not for iPhone.</b><br />One
@@ -44,19 +37,13 @@
       </form>
       <section id="done" hidden>
         <p id="summary"></p>
-        <p id="next" hidden>
+        <p>
           <a class="google primary" id="open" hidden>Open InviteAll to activate</a>
           <span id="steps"
             >On your phone, open InviteAll → Settings → Your plan → Sign
             in with Google.</span
           >
           Your plan is saved to <span id="owner"></span>.
-        </p>
-        <textarea id="code" readonly aria-label="Activation code"></textarea>
-        <button id="copy">Copy code</button>
-        <p id="howto">
-          In InviteAll, open Settings → Your plan → Enter an activation code and
-          paste it. It works only on that phone.
         </p>
         <small id="reference"></small>
         <button id="another">Buy another plan</button>
@@ -65,9 +52,9 @@
     </article>
     <small
       >Your guest list stays on your phone.<br />Reinstalled or changed phones?
-      <span id="moved"
-        ><a href="mailto:hello@moregoodthings.in">Contact us</a> with your
-        payment ID.</span
+      Sign in with the same Google account.<br /><a
+        href="mailto:hello@moregoodthings.in"
+        >Contact us</a
       ></small
     >
   </main>
@@ -102,8 +89,6 @@
     function show(result) {
       get("checkout").hidden = true;
       get("done").hidden = false;
-      get("code").value = result.code;
-      get("next").hidden = !result.account;
       get("owner").textContent = result.account;
       // Chrome opens the app, or its Play Store page if it is not installed.
       get("open").href =
@@ -112,8 +97,6 @@
       if (apple) get("open").href = "app.inviteall.mobile://signin";
       get("open").hidden = !apple && !/Android/.test(navigator.userAgent);
       get("steps").hidden = !get("open").hidden;
-      for (const id of ["code", "copy", "howto"])
-        get(id).hidden = !!result.account;
       get("summary").textContent =
         "Paid. " +
         plans[result.plan].name +
@@ -172,19 +155,14 @@
           e.style.fontSize = Math.min(38, 250 / longest) + "px";
         get("plans").onchange = label;
         label();
-        if (!config.enabled) {
-          feedback.textContent = "Payments aren’t open yet.";
-          return;
-        }
-        if (config.google) {
-          get("paste").hidden = get("device").disabled = true;
-          get("google").hidden = !!config.account;
-          get("who").hidden = pay.hidden = !config.account;
-          get("email").textContent = "Signed in as " + config.account;
-          get("moved").textContent = "Sign in with the same Google account.";
-          if (new URLSearchParams(location.search).has("error"))
-            feedback.textContent = "Google sign-in didn’t finish. Please try again.";
-        }
+        get("soon").hidden = config.enabled;
+        get("checkout").hidden = !config.enabled;
+        if (!config.enabled) return;
+        get("google").hidden = !!config.account;
+        get("who").hidden = pay.hidden = !config.account;
+        get("email").textContent = "Signed in as " + config.account;
+        if (new URLSearchParams(location.search).has("error"))
+          feedback.textContent = "Google sign-in didn’t finish. Please try again.";
         await resume();
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -197,15 +175,6 @@
       .catch(
         () => (feedback.textContent = "Couldn’t load plans. Please reload."),
       );
-    get("copy").onclick = async () => {
-      get("code").select();
-      try {
-        await navigator.clipboard.writeText(get("code").value);
-        get("copy").textContent = "Copied";
-      } catch {
-        feedback.textContent = "Press and hold the code to copy it.";
-      }
-    };
     get("signout").onclick = async (e) => {
       e.preventDefault();
       await api("/signout", {});
@@ -223,7 +192,6 @@
       try {
         const plan = chosen();
         const { token, status, ...order } = await api("/order", {
-          device: get("device").value,
           plan,
         });
         localStorage.setItem(saved, token);
@@ -240,7 +208,7 @@
           },
           handler: (result) => {
             retry = { ...result, token };
-            get("device").disabled = get("plans").disabled = true;
+            get("plans").disabled = true;
             verify();
           },
         }).open();
