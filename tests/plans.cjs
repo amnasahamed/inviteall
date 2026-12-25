@@ -113,6 +113,7 @@ async function run() {
       // Pasted out of a chat with a line break in the middle.
       await enter(" " + pass.slice(0, 40) + "\n" + pass.slice(40) + " ");
       assert.equal(await ev("unlimited()"), true);
+      await new Promise((resolve) => setTimeout(resolve, 700));
       if (process.env.SHOT_PASS)
         await p.screenshot({ path: process.env.SHOT_PASS });
       await ev("closeSheet();state.usage.count=10;handoff(1,0,true)");

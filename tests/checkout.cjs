@@ -178,7 +178,14 @@ async function run() {
     payments[c.pid] = { ...payments[c.pid], status: "refunded", amount_refunded: 49900 };
     assert.equal((await hook(payments[c.pid])).status, 200);
     assert.equal((await post("/status", { token: c.order.token })).status, 409);
-    assert.equal((await hook({ id: "pay_other", order_id: "order_other" })).status, 200);
+    payments.pay_other = { id: "pay_other", order_id: "order_other" };
+    assert.equal((await hook(payments.pay_other)).status, 200);
+    // A refund event that carries only the refund itself.
+    payments[a.pid] = { ...payments[a.pid], status: "refunded", amount_refunded: 19900 };
+    const raw = JSON.stringify({ payload: { refund: { entity: { payment_id: a.pid } } } });
+    const signature = { "x-razorpay-signature": hmac(webhookSecret, raw) };
+    assert.equal((await post("/webhook", raw, signature)).status, 200);
+    assert.equal(store.list(a.pid)[0].refunded, 1);
 
     // Manual activation.
     const auth = { authorization: "Bearer " + adminToken };
@@ -195,7 +202,8 @@ async function run() {
       assert.equal((await post("/admin/grant", { ...grant, ...bad }, auth)).status, 400);
     assert.equal((await post("/admin/list", { search: "hana" }, auth)).grants.length, 1);
     assert.equal((await post("/admin/list", {})).status, 401);
-    assert.equal((await fetch(origin + "/admin")).status, 200);
+    for (const page of ["/admin", "/?utm_source=instagram"])
+      assert.match(await (await fetch(origin + page)).text(), /<!doctype html>/);
     console.log("Checkout, webhook, recovery, refund and activation checks passed");
   } finally {
     server.close();

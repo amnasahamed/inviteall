@@ -54,12 +54,12 @@ Use Node 22.13 or newer.
 
 1. Run `node website/key.cjs --test`, then rebuild the app. `scripts/play.sh` and `scripts/upload-ios.sh` refuse a test key.
 2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to Razorpay **test** keys and run `npm run checkout`. Visit http://127.0.0.1:4899. Without keys it is a preview.
-3. Run `node website/key.cjs` to turn activation off again before committing.
+3. Before committing, run `git checkout web/activation.js` to put back the released setting.
 
 ### Go live
 
-1. On your own computer run `node website/key.cjs --live`. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes.
-2. Host `node website/server.cjs` behind HTTPS on its own address, as one process with a persistent disk. Set:
+1. On your own computer run `node website/key.cjs --live`. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes. Commit the updated `web/activation.js`: the public half is not secret, and a release built without it drops every buyer to the free plan.
+2. Host `node website/server.cjs` behind HTTPS on its own address, as one process with a persistent disk. A reverse proxy must pass on the original `Host` header (`proxy_set_header Host $host;` in nginx). Set:
 
    | Variable | Value |
    | --- | --- |

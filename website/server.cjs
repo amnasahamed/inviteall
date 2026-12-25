@@ -97,11 +97,13 @@ function server({
     if (!webhookSecret || !enabled) return 403;
     if (!same(hmac(webhookSecret, raw), signature || "")) return 403;
     const event = JSON.parse(raw);
-    const pid = event.payload?.payment?.entity?.id;
+    const pid =
+      event.payload?.payment?.entity?.id ??
+      event.payload?.refund?.entity?.payment_id;
     if (!/^pay_[a-zA-Z0-9]+$/.test(pid)) return 200;
-    const order = store.orderById(event.payload.payment.entity.order_id);
-    if (!order) return 200;
     const payment = await request("payments/" + pid);
+    const order = store.orderById(payment.order_id);
+    if (!order) return 200;
     if (payment.status === "refunded" || payment.amount_refunded >= order.amount)
       store.refund(pid);
     else settle(order, payment);
@@ -119,9 +121,11 @@ function server({
     };
     const origin = publicOrigin || "http://127.0.0.1:" + req.socket.localPort;
     if (req.headers.host !== new URL(origin).host) return json(403);
-    if (req.method === "GET" && Object.hasOwn(assets, req.url)) {
-      if (req.url === "/admin" && !admin) return json(404);
-      const name = assets[req.url];
+    // Shared links and ads add query strings such as ?utm_source=.
+    const page = req.url.split("?")[0];
+    if (req.method === "GET" && Object.hasOwn(assets, page)) {
+      if (page === "/admin" && !admin) return json(404);
+      const name = assets[page];
       res.setHeader("Content-Type", types[name.split(".").pop()]);
       return res.end(fs.readFileSync(path.join(__dirname, name)));
     }

@@ -22,10 +22,19 @@ if (require.main === module) {
     : process.argv.includes("--test")
       ? "test"
       : null;
+  const output = path.join(__dirname, "../web/activation.js");
   let config = null;
   if (mode) {
     const file = keyFile(mode);
     if (!fs.existsSync(file)) {
+      // A replacement key would reject every code already sold.
+      if (
+        mode === "live" &&
+        fs.readFileSync(output, "utf8").includes('"mode":"live"')
+      )
+        throw Error(
+          `The app already has a live key. Restore ${file} from your backup.`,
+        );
       fs.writeFileSync(
         file,
         crypto
@@ -48,7 +57,7 @@ if (require.main === module) {
     );
   }
   fs.writeFileSync(
-    path.join(__dirname, "../web/activation.js"),
+    output,
     "const activation = " + JSON.stringify(config) + ";\n",
   );
   console.log("Activation: " + (mode || "off"));
