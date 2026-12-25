@@ -33,7 +33,7 @@ There are three ways to get a plan:
 | --- | --- | --- |
 | Bought in the app | Google Play | App Store |
 | Bought on the website, then Google sign-in | Yes | Built, off until Sign in with Apple is added |
-| Given by you from `/admin` | By Google email or installation ID | By Google email, once sign-in is on |
+| Given by you | From `/admin`, by Google email or installation ID | [App Store offer code](#give-an-iphone-user-a-plan) |
 
 Store purchases stay with the buyer’s Apple or Google Play account. The store reports them to the app at every start, and they do not reach the website’s database or the other platform.
 
@@ -63,11 +63,22 @@ Limits of an offline check: changing the phone clock can reset the free allowanc
 
 ### Activate a user yourself
 
-Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, enter the user’s Google email or installation ID and choose a plan. With an email, they only need to sign in from the app, even if they have never signed in before. With an ID, send them the code. **Reset phones** frees all three slots. Or, on the machine that holds the key and database:
+This is for Android. Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, enter the user’s Google email or installation ID and choose a plan. With an email, they only need to sign in from the app, even if they have never signed in before. With an ID, send them the code. **Reset phones** frees all three slots. Or, on the machine that holds the key and database:
 
 ```bash
 PLAN_MODE=live npm run activate -- <email or installation ID> pass --days 30 --note "Name"
 ```
+
+### Give an iPhone user a plan
+
+Use a free [offer code](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-offer-codes-for-in-app-purchases) from App Store Connect. Apple treats it as a purchase, so the app unlocks at once and restores it like any other. It needs no server or sign-in, and it is Apple’s own route, so the ban on typed license keys does not apply.
+
+1. The app must be live and both products approved.
+2. Open the product in App Store Connect, find **Offer Codes** and create a **free** offer that every customer can use, in all countries.
+3. Create **one-time use** codes. The smallest batch is 500, and codes last up to six months. They can take an hour to start working.
+4. Send each user one unused code or its redemption link, and note who got it. The user needs iOS 16.3 or later and can also enter it in the App Store under their account → **Redeem Gift Card or Code**.
+
+A customer can redeem one code per offer, so a second free Wedding Pass needs a new offer. An offer cannot be edited, and an app can have 10 active ones. These plans do not appear in `/admin`. Test with sandbox codes before the first real one.
 
 ### Store rules
 
