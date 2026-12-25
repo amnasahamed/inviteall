@@ -1,10 +1,28 @@
 const dailyLimit = 10;
-let paidSnapshot = null;
+// Set only after a signature check, so editing saved data cannot unlock a plan.
+let access = null;
+const isIphone = () => !!window.webkit?.messageHandlers?.invite;
+const canActivate = () => !!activation && (!isIphone() || activation.ios);
 function localDay(d = new Date()) {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 }
-function lifetime() {
-  return !!pilotKey && paidSnapshot === state;
+function unlimited() {
+  return (
+    canActivate() &&
+    access?.snapshot === state &&
+    (!access.expires || Date.now() < access.expires * 1000)
+  );
+}
+function planName() {
+  return access.plan === "lifetime"
+    ? t("Lifetime", "مدى الحياة")
+    : t("Wedding Pass", "باقة الزفاف");
+}
+function expiryDate() {
+  return new Date(access.expires * 1000).toLocaleDateString(
+    ar ? "ar" : "en-GB",
+    { day: "numeric", month: "short", year: "numeric" },
+  );
 }
 function remaining() {
   return state.usage?.day === localDay()
@@ -12,7 +30,7 @@ function remaining() {
     : dailyLimit;
 }
 function countReturn(day) {
-  if (lifetime() || day !== localDay()) return null;
+  if (unlimited() || day !== localDay()) return null;
   state.usage = { day, count: dailyLimit - remaining() + 1 };
   return { day, until: Date.now() + 5000 };
 }
@@ -26,9 +44,13 @@ function refundReturn(ticket) {
     state.usage.count--;
 }
 function planLabel() {
-  return lifetime()
-    ? t("Unlimited · Test", "غير محدود · اختبار")
-    : t(remaining() + " free today", "المتبقي اليوم " + remaining());
+  if (!unlimited())
+    return t(remaining() + " free today", "المتبقي اليوم " + remaining());
+  return (
+    planName() +
+    (access.expires ? t(" · until ", " · حتى ") + expiryDate() : "") +
+    (activation.mode === "test" ? t(" · Test", " · اختبار") : "")
+  );
 }
 function planRow() {
   return row(
@@ -57,62 +79,74 @@ function schedulePlan() {
 }
 schedulePlan();
 function showPlan() {
-  const paid = lifetime(),
+  const paid = unlimited(),
     n = remaining();
   const title = paid
-    ? t("Lifetime access", "وصول مدى الحياة")
+    ? planName()
     : n
       ? t("Free plan", "الخطة المجانية")
       : t("Daily limit reached", "بلغت الحد اليومي");
   const caption = paid
-    ? t(
-        "Unlimited invitations on this test device.",
-        "دعوات غير محدودة على جهاز الاختبار هذا.",
-      )
+    ? access.expires
+      ? t("Unlimited until ", "غير محدود حتى ") + expiryDate()
+      : t("Unlimited invitations, for good.", "دعوات غير محدودة مدى الحياة.")
     : n
       ? t("Free invitations left today", "دعوات مجانية متبقية اليوم")
       : t(
           "You’ll have 10 more at midnight.",
           "ستحصل على 10 دعوات أخرى عند منتصف الليل.",
         );
+  const expired = !paid && access?.snapshot === state && access.expires;
   sheet(
     title,
-    `<div id="planMeter" data-day="${localDay()}"><img src="art/icon.png" width=64 height=64 alt=""><h2 dir=ltr>${paid ? "∞" : n + " / 10"}</h2><b>${caption}</b>${paid ? "" : "<div class=dotsPlan>" + Array.from({ length: 10 }, (_, i) => (i < n ? "<i></i>" : "<i class=used></i>")).join("") + "</div>"}</div><p>${paid ? t("Test purchase only. No payment was taken.", "عملية تجريبية فقط. لم يتم تحصيل أي مبلغ.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
+    `<div id="planMeter" data-day="${localDay()}"><img src="art/icon.png" width=64 height=64 alt=""><h2 dir=ltr>${paid ? "∞" : n + " / 10"}</h2><b>${caption}</b>${paid ? "" : "<div class=dotsPlan>" + Array.from({ length: 10 }, (_, i) => (i < n ? "<i></i>" : "<i class=used></i>")).join("") + "</div>"}</div>` +
+      (expired
+        ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
+        : "") +
+      `<p>${paid ? t("Your plan works on this phone, without an account.", "تعمل خطتك على هذا الهاتف دون حساب.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
       btn(t("Got it", "حسنًا"), "closeSheet()", "cta") +
-      (!paid && pilotKey
+      (canActivate() && !(paid && !access.expires)
         ? btn(
-            t("Test lifetime access", "اختبار الوصول مدى الحياة"),
-            "pilotSheet()",
+            t("Enter an activation code", "إدخال رمز التفعيل"),
+            "activationSheet()",
             "plain",
           )
         : ""),
   );
 }
-function pilotSheet() {
-  if (!pilotKey) return;
-  state.pilotId ||= Array.from(
+// Store rules: keep this screen free of prices, links and mentions of where to buy.
+function activationSheet() {
+  if (!canActivate()) return;
+  state.installId ||= Array.from(
     crypto.getRandomValues(new Uint8Array(12)),
     (x) => x.toString(16).padStart(2, "0"),
   ).join("");
   save();
   sheet(
-    t("Test lifetime access", "اختبار الوصول مدى الحياة"),
-    `<p>${t("India · ₹499 once. Copy this installation ID into the test checkout, then paste the test receipt below.", "الهند · ٤٩٩ روبية لمرة واحدة. انسخ معرّف التثبيت للدفع التجريبي ثم ألصق الإيصال أدناه.")}</p>` +
+    t("Activation code", "رمز التفعيل"),
+    `<p>${t("A code works only with this installation ID. Tap to copy it.", "يعمل الرمز مع معرّف التثبيت هذا فقط. اضغط لنسخه.")}</p>` +
       btn(
-        "<bdi>" + state.pilotId + "</bdi> " + I("Copy"),
-        "native('copy',{text:state.pilotId})",
+        "<bdi>" + state.installId + "</bdi> " + I("Copy"),
+        "native('copy',{text:state.installId})",
         "plain",
       ) +
-      `<input id=pilotProof dir=ltr maxlength=88 placeholder="${t("Test receipt", "إيصال الاختبار")}"><p id=pilotError role=alert></p>` +
-      btn(t("Verify receipt", "تحقق من الإيصال"), "applyPilot()", "cta"),
+      `<input id=planCode dir=ltr maxlength=300 autocomplete=off autocapitalize=off spellcheck=false aria-label="${t("Activation code", "رمز التفعيل")}" placeholder="${t("Paste your code", "ألصق الرمز")}"><p id=planError role=alert></p>` +
+      btn(t("Activate", "تفعيل"), "applyCode()", "cta"),
   );
 }
-async function verifyPilot(snapshot, proof) {
-  if (!pilotKey || !proof || !snapshot.pilotId) return false;
+async function readCode(snapshot, code) {
+  if (!canActivate() || !snapshot.installId || typeof code !== "string")
+    return null;
+  // Messaging apps can wrap a long code, so ignore whitespace.
+  const parts = /^(pass|lifetime)\.(\d{1,12})\.([A-Za-z0-9+/]{86}==)$/.exec(
+    code.replace(/\s/g, ""),
+  );
+  if (!parts || (parts[1] === "lifetime") !== (parts[2] === "0")) return null;
+  const [clean, plan, expires, sig] = parts;
   try {
     const key = await crypto.subtle.importKey(
       "jwk",
-      pilotKey,
+      activation.key,
       { name: "ECDSA", namedCurve: "P-256" },
       false,
       ["verify"],
@@ -120,32 +154,57 @@ async function verifyPilot(snapshot, proof) {
     const ok = await crypto.subtle.verify(
       { name: "ECDSA", hash: "SHA-256" },
       key,
-      Uint8Array.from(atob(proof), (c) => c.charCodeAt(0)),
-      new TextEncoder().encode("InviteAll:test:v1:" + snapshot.pilotId),
+      Uint8Array.from(atob(sig), (c) => c.charCodeAt(0)),
+      new TextEncoder().encode(
+        ["InviteAll", activation.mode, "v2", snapshot.installId, plan, expires].join(":"),
+      ),
     );
-    if (ok && state === snapshot) {
-      paidSnapshot = snapshot;
-      snapshot.pilotProof = proof;
-      return true;
-    }
-  } catch {}
-  return false;
+    return ok ? { snapshot, plan, expires: +expires, code: clean } : null;
+  } catch {
+    return null;
+  }
 }
-async function applyPilot() {
-  if (await verifyPilot(state, el("pilotProof").value.trim())) {
-    save();
-    render();
-    showPlan();
-  } else if (el("pilotError"))
-    el("pilotError").textContent = t(
-      "Couldn’t verify this receipt on this device.",
-      "تعذر التحقق من الإيصال على هذا الجهاز.",
+async function restorePlan() {
+  const snapshot = state;
+  access = null;
+  const found = await readCode(snapshot, snapshot.planCode);
+  if (found && state === snapshot && !access) {
+    access = found;
+    refreshPlan();
+  }
+}
+async function applyCode() {
+  const snapshot = state,
+    fail = (text) => {
+      if (el("planError")) el("planError").textContent = text;
+    };
+  const found = await readCode(snapshot, el("planCode").value);
+  if (state !== snapshot) return;
+  if (!found)
+    return fail(
+      t(
+        "This code doesn’t match this phone. Check that you copied all of it.",
+        "الرمز لا يطابق هذا الهاتف. تأكد من نسخه كاملًا.",
+      ),
     );
+  if (found.expires && Date.now() >= found.expires * 1000)
+    return fail(t("This code has expired.", "انتهت صلاحية هذا الرمز."));
+  // An older code never shortens the current plan.
+  if (
+    !unlimited() ||
+    (access.expires && (!found.expires || found.expires > access.expires))
+  ) {
+    access = found;
+    snapshot.planCode = found.code;
+  }
+  save();
+  render();
+  showPlan();
 }
 
 function privacyPolicy() {
   sheet(t("Privacy policy","سياسة الخصوصية"),
-    "<b>InviteAll · "+(window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things")+"</b><p>"+t(
+    "<b>InviteAll · "+(isIphone() ? "Amnas Ahamed" : "More Good Things")+"</b><p>"+t(
     "With your permission, InviteAll reads contact names, numbers and identifiers to group numbers and let you choose guests. You can enter guests manually instead. We never upload your address book or use advertising or analytics services.",
     "بإذنك، يقرأ التطبيق أسماء جهات الاتصال وأرقامها ومعرّفاتها لتجميع الأرقام واختيار الضيوف. يمكنك إدخال الضيوف يدويًا. لا نرفع جهات اتصالك ولا نستخدم خدمات الإعلانات أو التحليلات."
     )+"</p><p>"+t(
@@ -157,5 +216,8 @@ function privacyPolicy() {
     )+"</p><p>"+t(
     "You can revoke Contacts access in phone settings. Imported details remain until removed. Use Delete all local data in InviteAll settings to clear saved information. Original contacts and messages in other apps are unaffected.",
     "يمكنك إلغاء إذن جهات الاتصال من إعدادات الهاتف. تبقى التفاصيل المستوردة حتى حذفها. اختر حذف جميع البيانات من إعدادات التطبيق. لا تتأثر جهات الاتصال الأصلية أو الرسائل في التطبيقات الأخرى."
-    )+"</p><p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
+    )+"</p>"+(canActivate() ? "<p>"+t(
+    "If you use an activation code, it is tied to a random installation ID that you choose to share. The ID contains no contact or guest details. The app checks the code on your device. Your plan and ID stay on this phone if you delete your other data.",
+    "إذا استخدمت رمز تفعيل، فهو مرتبط بمعرّف تثبيت عشوائي تختار مشاركته. لا يحتوي المعرّف على بيانات جهات الاتصال أو الضيوف. يتحقق التطبيق من الرمز على جهازك. تبقى خطتك ومعرّفك على هذا الهاتف إذا حذفت بياناتك الأخرى."
+    )+"</p>" : "")+"<p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
 }

@@ -9,7 +9,8 @@ tool="${BUNDLETOOL:-$PWD/../work/play/bundletool.jar}"
 key="$HOME/.android/inviteall-upload"
 mkdir -p "$key" build
 chmod 700 "$key"
-grep -Fxq 'const pilotKey = null;' web/pilot.js
+# Ship activation off or live. A test key would accept codes from unpaid test orders.
+grep -Eq '^const activation = (null|\{"mode":"live",.*\});$' web/activation.js || { echo "Run node website/key.cjs --live (or without flags) first." >&2; exit 1; }
 if [[ ! -e "$key/upload.p12" && ! -e "$key/password" ]]; then
  openssl rand -hex 32 > "$key/password"
  keytool -genkeypair -storetype PKCS12 -keystore "$key/upload.p12" -storepass:file "$key/password" -alias inviteall -dname 'CN=InviteAll Upload' -keyalg RSA -keysize 3072 -validity 10000

@@ -2,19 +2,41 @@ const http = require("node:http"),
   fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
-const amount = 49900,
-  currency = "INR";
+const { plans, currency } = require("./plans.cjs");
+const { openStore, validDevice } = require("./store.cjs");
 const assets = {
   "/": "index.html",
+  "/admin": "admin.html",
+  "/site.css": "site.css",
   "/icon.png": "../web/art/icon.png",
   "/logo.svg": "../web/art/Signature.svg",
   "/sans.woff2": "../web/fonts/nunito-latin-700-normal.woff2",
   "/serif.woff2": "../web/fonts/cormorant-garamond-latin-600-normal.woff2",
 };
+const types = {
+  html: "text/html; charset=utf-8",
+  css: "text/css",
+  svg: "image/svg+xml",
+  png: "image/png",
+  woff2: "font/woff2",
+};
+const same = (a, b) =>
+  crypto.timingSafeEqual(
+    crypto.createHash("sha256").update(String(a)).digest(),
+    crypto.createHash("sha256").update(String(b)).digest(),
+  );
+const hmac = (secret, text) =>
+  crypto.createHmac("sha256", secret).update(text).digest("hex");
 function server({
   id,
   secret,
+  webhookSecret,
+  adminToken,
+  origin: publicOrigin,
   key,
+  mode = "test",
+  file,
+  store = openStore({ file, key, mode }),
   request = async (endpoint, data) => {
     const res = await fetch("https://api.razorpay.com/v1/" + endpoint, {
       method: data ? "POST" : "GET",
@@ -26,56 +48,135 @@ function server({
       body: data ? JSON.stringify(data) : undefined,
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) throw Error();
+    if (!res.ok) throw Error("Razorpay " + res.status);
     return res.json();
   },
 }) {
-  if (id && !/^rzp_test_[a-zA-Z0-9]+$/.test(id))
-    throw Error("Only Razorpay test credentials are supported.");
-  const enabled = !!(id && secret && key);
-  const orders = new Map();
+  // A test payment must never produce a code that a store build accepts.
+  if (id && !new RegExp(`^rzp_${mode}_[a-zA-Z0-9]+$`).test(id))
+    throw Error(`PLAN_MODE is ${mode} but the Razorpay key is not.`);
+  if (publicOrigin && new URL(publicOrigin).origin !== publicOrigin)
+    throw Error("PUBLIC_ORIGIN must look like https://pay.example.com");
+  if (mode === "live" && !publicOrigin?.startsWith("https://"))
+    throw Error("Live mode needs an https PUBLIC_ORIGIN.");
+  if (mode === "live" && id && !webhookSecret)
+    throw Error("Live payments need RAZORPAY_WEBHOOK_SECRET.");
+  if (adminToken && adminToken.length < 24)
+    throw Error("ADMIN_TOKEN must have at least 24 characters.");
+  const enabled = !!(id && secret && key),
+    admin = !!(adminToken && key);
+
+  // Every paid route ends here. Only Razorpay's own record can issue a code.
+  function settle(order, payment) {
+    if (
+      !/^pay_[a-zA-Z0-9]+$/.test(payment.id) ||
+      payment.order_id !== order.order_id ||
+      payment.amount !== order.amount ||
+      payment.currency !== currency ||
+      payment.status !== "captured" ||
+      payment.amount_refunded !== 0
+    )
+      return null;
+    const grant = store.grant({
+      device: order.device,
+      plan: order.plan,
+      source: "payment",
+      orderId: order.order_id,
+      paymentId: payment.id,
+    });
+    return grant.refunded ? null : grant;
+  }
+  const receipt = (g) => ({
+    code: g.code,
+    plan: g.plan,
+    expires: g.expires,
+    payment: g.payment_id,
+  });
+
+  async function webhook(raw, signature) {
+    if (!webhookSecret || !enabled) return 403;
+    if (!same(hmac(webhookSecret, raw), signature || "")) return 403;
+    const event = JSON.parse(raw);
+    const pid = event.payload?.payment?.entity?.id;
+    if (!/^pay_[a-zA-Z0-9]+$/.test(pid)) return 200;
+    const order = store.orderById(event.payload.payment.entity.order_id);
+    if (!order) return 200;
+    const payment = await request("payments/" + pid);
+    if (payment.status === "refunded" || payment.amount_refunded >= order.amount)
+      store.refund(pid);
+    else settle(order, payment);
+    return 200;
+  }
+
   return http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     const json = (status, obj = {}) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(obj));
     };
-    const origin = "http://127.0.0.1:" + req.socket.localPort;
-    if ("http://" + req.headers.host !== origin) return json(403);
+    const origin = publicOrigin || "http://127.0.0.1:" + req.socket.localPort;
+    if (req.headers.host !== new URL(origin).host) return json(403);
     if (req.method === "GET" && Object.hasOwn(assets, req.url)) {
-      const file = assets[req.url];
-      res.setHeader(
-        "Content-Type",
-        {
-          html: "text/html; charset=utf-8",
-          svg: "image/svg+xml",
-          png: "image/png",
-          woff2: "font/woff2",
-        }[file.split(".").pop()],
-      );
-      return res.end(fs.readFileSync(path.join(__dirname, file)));
+      if (req.url === "/admin" && !admin) return json(404);
+      const name = assets[req.url];
+      res.setHeader("Content-Type", types[name.split(".").pop()]);
+      return res.end(fs.readFileSync(path.join(__dirname, name)));
     }
-    if (req.url === "/config") return json(200, { enabled });
-    if (
-      !enabled ||
-      req.method !== "POST" ||
-      req.headers.origin !== origin ||
-      req.headers["content-type"] !== "application/json"
-    )
-      return json(403);
+    if (req.method === "GET" && req.url === "/config")
+      return json(200, { enabled, test: mode === "test", plans });
+    if (req.method !== "POST") return json(404);
     try {
-      let raw = "";
+      const limit = req.url === "/webhook" ? 262144 : 2048;
+      const chunks = [];
+      let size = 0;
       for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > 2048) return json(413);
+        size += chunk.length;
+        if (size > limit) return json(413);
+        chunks.push(chunk);
       }
-      const data = JSON.parse(raw);
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (req.url === "/webhook")
+        return json(await webhook(raw, req.headers["x-razorpay-signature"]));
+      if (
+        req.headers.origin !== origin ||
+        req.headers["content-type"] !== "application/json"
+      )
+        return json(403);
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch {}
+      if (!data || typeof data !== "object") return json(400);
+
+      if (req.url.startsWith("/admin/")) {
+        const [, token] = (req.headers.authorization || "").split("Bearer ");
+        if (!admin || !token || !same(token, adminToken)) return json(401);
+        if (req.url === "/admin/list")
+          return json(200, { grants: store.list(data.search ?? "") });
+        if (req.url !== "/admin/grant") return json(404);
+        try {
+          return json(200, {
+            grant: store.grant({
+              device: data.device,
+              plan: data.plan,
+              days: data.days,
+              note: data.note,
+              source: "admin",
+            }),
+          });
+        } catch (e) {
+          return json(400, { error: e.message });
+        }
+      }
+
+      if (!enabled) return json(403);
       if (req.url === "/order") {
-        if (
-          !/^[a-f0-9]{24}$/.test(data.device) ||
-          typeof data.device !== "string"
-        )
+        if (!validDevice(data.device) || !Object.hasOwn(plans, data.plan))
           return json(400);
+        const { amount } = plans[data.plan];
         const token = crypto.randomUUID();
         const order = await request("orders", {
           amount,
@@ -87,12 +188,13 @@ function server({
           order.amount !== amount ||
           order.currency !== currency
         )
-          throw Error();
-        for (const [k, v] of orders) if (v.until < Date.now()) orders.delete(k);
-        orders.set(token, {
-          order: order.id,
+          throw Error("Unexpected order");
+        store.addOrder({
+          token,
+          orderId: order.id,
           device: data.device,
-          until: Date.now() + 3600000,
+          plan: data.plan,
+          amount,
         });
         return json(200, {
           token,
@@ -102,61 +204,52 @@ function server({
           currency,
         });
       }
-      if (req.url !== "/verify") return json(404);
-      const {
-        token,
-        razorpay_order_id,
-        razorpay_payment_id: pid,
-        razorpay_signature: sig,
-      } = data;
-      const pending = orders.get(token);
-      if (
-        !pending ||
-        pending.until < Date.now() ||
-        pending.order !== razorpay_order_id ||
-        typeof pid !== "string" ||
-        !/^pay_[a-zA-Z0-9]+$/.test(pid) ||
-        typeof sig !== "string" ||
-        !/^[a-f0-9]{64}$/i.test(sig)
-      )
-        return json(400);
-      const expected = crypto
-        .createHmac("sha256", secret)
-        .update(pending.order + "|" + pid)
-        .digest();
-      if (!crypto.timingSafeEqual(expected, Buffer.from(sig, "hex")))
-        return json(403);
-      const payment = await request("payments/" + pid);
-      if (
-        payment.id !== pid ||
-        payment.order_id !== pending.order ||
-        payment.amount !== amount ||
-        payment.currency !== currency ||
-        payment.status !== "captured" ||
-        payment.amount_refunded !== 0
-      )
-        return json(409);
-      const proof = crypto
-        .sign("sha256", Buffer.from("InviteAll:test:v1:" + pending.device), {
-          key,
-          dsaEncoding: "ieee-p1363",
-        })
-        .toString("base64");
-      return json(200, { proof });
-    } catch {
+
+      const order = store.orderByToken(data.token);
+      if (req.url === "/verify") {
+        const {
+          razorpay_order_id,
+          razorpay_payment_id: pid,
+          razorpay_signature: sig,
+        } = data;
+        if (
+          !order ||
+          order.order_id !== razorpay_order_id ||
+          !/^pay_[a-zA-Z0-9]+$/.test(pid)
+        )
+          return json(400);
+        if (!same(hmac(secret, order.order_id + "|" + pid), sig))
+          return json(403);
+        const grant = settle(order, await request("payments/" + pid));
+        return grant ? json(200, receipt(grant)) : json(409);
+      }
+      // Recovers a payment when the page closed before Razorpay returned.
+      if (req.url === "/status") {
+        if (!order) return json(400);
+        const done = store.byOrder(order.order_id);
+        if (done) return done.refunded ? json(409) : json(200, receipt(done));
+        const { items } = await request(`orders/${order.order_id}/payments`);
+        for (const payment of items) {
+          const grant = settle(order, payment);
+          if (grant) return json(200, receipt(grant));
+        }
+        return json(202);
+      }
+      return json(404);
+    } catch (e) {
+      console.error(req.url, e.message);
       return json(502);
     }
   });
 }
 module.exports = server;
 if (require.main === module) {
-  const file = require("./key.cjs");
-  const site = server({
-    id: process.env.RAZORPAY_KEY_ID,
-    secret: process.env.RAZORPAY_KEY_SECRET,
-    key: fs.existsSync(file) ? fs.readFileSync(file) : null,
-  });
-  site.listen(4899, "127.0.0.1", () =>
-    console.log("InviteAll test checkout http://127.0.0.1:4899"),
+  const config = require("./settings.cjs").settings();
+  const port = Number(process.env.PORT || 4899),
+    host = process.env.HOST || "127.0.0.1";
+  server(config).listen(port, host, () =>
+    console.log(
+      `InviteAll ${config.mode} checkout ${config.origin || `http://127.0.0.1:${port}`}`,
+    ),
   );
 }

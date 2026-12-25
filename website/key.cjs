@@ -1,14 +1,31 @@
+// Creates the signing key and writes the matching public key into the app.
+//   node website/key.cjs --live        store builds, activation on Android only
+//   node website/key.cjs --live --ios  also enable activation on iPhone (see README)
+//   node website/key.cjs --test        private testing with Razorpay test keys
+//   node website/key.cjs               turn activation off
 const fs = require("node:fs"),
   crypto = require("node:crypto"),
+  os = require("node:os"),
   path = require("node:path");
-const file = path.join(
-  require("node:os").homedir(),
-  ".inviteall-razorpay-test.pem",
-);
+const keyFile = (mode) => path.join(os.homedir(), `.inviteall-plan-${mode}.pem`);
+function loadKey(mode) {
+  if (process.env.PLAN_SIGNING_KEY)
+    return process.env.PLAN_SIGNING_KEY.replaceAll("\\n", "\n");
+  return fs.existsSync(keyFile(mode))
+    ? fs.readFileSync(keyFile(mode), "utf8")
+    : null;
+}
+module.exports = { keyFile, loadKey };
 if (require.main === module) {
-  let key = null;
-  if (process.argv.includes("--pilot")) {
-    if (!fs.existsSync(file))
+  const mode = process.argv.includes("--live")
+    ? "live"
+    : process.argv.includes("--test")
+      ? "test"
+      : null;
+  let config = null;
+  if (mode) {
+    const file = keyFile(mode);
+    if (!fs.existsSync(file)) {
       fs.writeFileSync(
         file,
         crypto
@@ -16,13 +33,23 @@ if (require.main === module) {
           .privateKey.export({ format: "pem", type: "pkcs8" }),
         { flag: "wx", mode: 0o600 },
       );
-    key = crypto
+      console.log("Created " + file);
+    }
+    const { kty, crv, x, y } = crypto
       .createPublicKey(fs.readFileSync(file))
       .export({ format: "jwk" });
+    config = {
+      mode,
+      ios: process.argv.includes("--ios"),
+      key: { kty, crv, x, y },
+    };
+    console.log(
+      "Back up " + file + ". Without it, no new codes will work in this build.",
+    );
   }
   fs.writeFileSync(
-    path.join(__dirname, "../web/pilot.js"),
-    "const pilotKey = " + JSON.stringify(key) + ";\n",
+    path.join(__dirname, "../web/activation.js"),
+    "const activation = " + JSON.stringify(config) + ";\n",
   );
+  console.log("Activation: " + (mode || "off"));
 }
-module.exports = file;

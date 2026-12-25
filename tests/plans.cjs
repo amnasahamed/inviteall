@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
 const puppeteer = require("puppeteer-core");
+const { openStore } = require("../website/store.cjs");
 async function run() {
   const browser = await puppeteer.launch({
     executablePath:
@@ -37,12 +38,16 @@ async function run() {
       });
     await p.setRequestInterception(true);
     p.on("request", (r) =>
-      r.url().endsWith("/pilot.js")
+      r.url().endsWith("/activation.js")
         ? r.respond({
             contentType: "application/javascript",
             body:
-              "const pilotKey=" +
-              JSON.stringify(publicKey.export({ format: "jwk" })),
+              "const activation=" +
+              JSON.stringify({
+                mode: "live",
+                ios: false,
+                key: publicKey.export({ format: "jwk" }),
+              }),
           })
         : r.continue(),
     );
@@ -79,19 +84,72 @@ async function run() {
     assert.equal(await ev("remaining()"), 9);
     await ev("handoff(1,0,true);pending.day='yesterday';receive('foreground')");
     assert.equal(await ev("remaining()"), 9);
-    assert.equal(await ev("!!pilotKey"), true);
     {
-      await ev("pilotSheet()");
-      const id = await ev("state.pilotId");
-      const proof = await require("./checkout.cjs")(id, privateKey);
-      await ev("state.pilotId='other'");
-      assert.equal(await ev("verifyPilot(state,'" + proof + "')"), false);
-      await ev("state.pilotId='" + id + "'");
-      assert.equal(await ev("verifyPilot(state,'bad')"), false);
-      await ev("el('pilotProof').value='" + proof + "';applyPilot()");
-      assert.equal(await ev("lifetime()"), true);
+      await ev("activationSheet()");
+      const id = await ev("state.installId");
+      assert.match(id, /^[a-f0-9]{24}$/);
+      const live = openStore({ key: privateKey, mode: "live" }),
+        test = openStore({ key: privateKey, mode: "test" });
+      const code = (store, plan, device = id, days) =>
+        store.grant({ device, plan, days, source: "admin" }).code;
+      const enter = async (value) => {
+        await ev("activationSheet()");
+        await p.$eval("#planCode", (x, v) => (x.value = v), value);
+        await ev("applyCode()");
+      };
+      const pass = code(live, "pass");
+      for (const bad of [
+        "",
+        "bad",
+        code(test, "lifetime"),
+        code(live, "lifetime", "a".repeat(24)),
+        pass.replace(/^pass\.\d+/, "pass.99999999999"),
+        pass.replace(/^pass\.\d+/, "lifetime.0"),
+      ]) {
+        await enter(bad);
+        assert.equal(await ev("unlimited()"), false, bad);
+        assert.notEqual(await ev("el('planError').textContent"), "");
+      }
+      // Pasted out of a chat with a line break in the middle.
+      await enter(" " + pass.slice(0, 40) + "\n" + pass.slice(40) + " ");
+      assert.equal(await ev("unlimited()"), true);
+      if (process.env.SHOT_PASS)
+        await p.screenshot({ path: process.env.SHOT_PASS });
       await ev("closeSheet();state.usage.count=10;handoff(1,0,true)");
       assert.equal(await ev("!!pending"), true);
+      await ev("receive('foreground')");
+      assert.equal(await ev("state.usage.count"), 10);
+      const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
+      await ev("save();receive('loaded',lastSave)");
+      await settled();
+      assert.equal(await ev("unlimited()"), true, "survives a restart");
+      // The pass stops on its own, without a restart.
+      await ev("window.realNow=Date.now;Date.now=()=>realNow()+91*86400000");
+      assert.equal(await ev("unlimited()"), false);
+      await ev("showPlan()");
+      assert.match(await ev("el('modal').textContent"), /Wedding Pass ended/);
+      await ev("Date.now=realNow");
+      await enter(code(live, "lifetime"));
+      assert.equal(await ev("access.plan"), "lifetime");
+      await enter(pass);
+      assert.equal(await ev("access.plan"), "lifetime", "never downgrades");
+      await ev("resetAll()");
+      await settled();
+      assert.equal(await ev("state.guests.length"), 0);
+      assert.equal(await ev("unlimited()"), true, "survives a data reset");
+      // Store rules: nothing in the app may mention a price or where to buy.
+      await ev("activationSheet()");
+      assert.doesNotMatch(
+        await ev("el('modal').textContent"),
+        /₹|\$|https?:|\.in\b|buy|pay|price|website/i,
+      );
+      await ev(
+        "window.webkit={messageHandlers:{invite:{postMessage(){}}}};showPlan()",
+      );
+      assert.equal(await ev("unlimited()"), false, "off on iPhone by default");
+      assert.doesNotMatch(await ev("el('modal').textContent"), /code/i);
+      await ev("activation.ios=true");
+      assert.equal(await ev("unlimited()"), true);
     }
     assert.deepEqual(errors, []);
     console.log("Daily limit, recovery, rollover and plan checks passed");

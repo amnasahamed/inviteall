@@ -1,211 +1,185 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  />
-  <title>InviteAll · Lifetime</title
-  ><link rel="icon" href="/icon.png" />
-  <style>
-    @font-face {
-      font-family: Nunito;
-      src: url(/sans.woff2);
-    }
-    @font-face {
-      font-family: Cormorant;
-      src: url(/serif.woff2);
-    }
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(ellipse at top left, #ece7ff, transparent 60%),
-        radial-gradient(ellipse at top right, #ffd7dc, transparent 72%), #fff9f5;
-      color: #331e26;
-      text-align: center;
-      font:
-        16px/1.5 Nunito,
-        sans-serif;
-      display: grid;
-      place-items: center;
-      min-height: 100svh;
-      padding: 24px 16px;
-    }
-    main {
-      width: min(100%, 430px);
-    }
-    article {
-      position: relative;
-      margin: 56px auto 18px;
-      padding: 58px 24px 26px;
-      background: #ffffffd9;
-      border-radius: 36px;
-      border: 1px solid white;
-      box-shadow: 0 20px 70px #6b173617;
-    }
-    article img {
-      position: absolute;
-      top: -38px;
-      left: calc(50% - 39px);
-      transform: rotate(-9deg);
-      border-radius: 23%;
-      box-shadow: 0 8px 18px #81163220;
-    }
-    h1 {
-      font: 40px/1 Cormorant;
-      margin: 10px 0 14px;
-      letter-spacing: -1px;
-    }
-    small {
-      color: #795a65;
-      font-size: 14px;
-    }
-    b {
-      color: #8d1639;
-      letter-spacing: 2px;
-      font-size: 11px;
-    }
-    strong {
-      font: 48px Cormorant;
-    }
-    input,
-    button,
-    textarea {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      border-radius: 16px;
-      font: inherit;
-      margin: 10px auto;
-      border: 1px solid #e5d5db;
-      background: white;
-      color: inherit;
-    }
-    label {
-      display: block;
-      text-align: start;
-      font-size: 14px;
-      margin-top: 22px;
-    }
-    button {
-      color: white;
-      background: #35242b;
-      border: none;
-      border-radius: 50px;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
-    p {
-      margin: 10px auto;
-      color: #654753;
-      max-width: 320px;
-    }
-    [hidden] {
-      display: none;
-    }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>InviteAll · Plans</title>
+  <link rel="icon" href="/icon.png" />
+  <link rel="stylesheet" href="/site.css" />
   <main>
     <img src="/logo.svg" width="155" alt="InviteAll" />
     <article>
       <img src="/icon.png" width="78" alt="" />
-      <b>INDIA · TEST CHECKOUT</b>
+      <b id="testing" hidden>TEST CHECKOUT · NO REAL PAYMENT</b>
       <h1>Invite everyone<br />on your list.</h1>
       <p>
-        Send unlimited wedding invitations with WhatsApp or WhatsApp Business.
+        Open unlimited wedding invitations in WhatsApp or WhatsApp Business.
       </p>
-      <strong>₹499</strong> <small>once, for life</small>
       <form id="checkout">
+        <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
         <label
-          >Test installation ID<input
+          >Installation ID<input
             id="device"
             autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
             required
             maxlength="24"
             pattern="[a-f0-9]{24}"
-            placeholder="Paste the ID from Settings"
+            title="24 letters and numbers, copied from the app"
+            placeholder="Settings → Your plan → Enter a code"
         /></label>
-        <button id="pay" disabled>Test payment · ₹499</button>
-        <small>UPI or card via Razorpay · No renewal</small>
+        <button id="pay" disabled>Pay</button>
+        <small>One payment by UPI or card via Razorpay. No renewal.</small>
       </form>
-      <textarea
-        id="receipt"
-        readonly
-        hidden
-        aria-label="Test receipt"
-      ></textarea>
+      <section id="done" hidden>
+        <p id="summary"></p>
+        <textarea id="code" readonly aria-label="Activation code"></textarea>
+        <button id="copy">Copy code</button>
+        <p>
+          In InviteAll, open Settings → Your plan → Enter an activation code and
+          paste it. It works only on that phone.
+        </p>
+        <small id="reference"></small>
+        <button id="another">Buy another plan</button>
+      </section>
       <p role="status" id="feedback"></p>
     </article>
-    <small>Your guest list stays on your phone.</small>
+    <small
+      >Your guest list stays on your phone.<br />Reinstalled or changed phones?
+      <a href="mailto:hello@moregoodthings.in">Contact us</a> with your payment
+      ID.</small
+    >
   </main>
   <script>
     const get = (id) => document.getElementById(id),
       feedback = get("feedback"),
-      pay = get("pay");
-    let retry;
+      pay = get("pay"),
+      saved = "inviteall-order";
+    let plans, retry;
+    const price = (p) => "₹" + p.amount / 100;
+    const chosen = () => document.querySelector("[name=plan]:checked").value;
     async function api(route, data) {
       const r = await fetch(
         route,
-        data
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(data),
-            }
-          : {},
+        data && {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
       );
-      if (!r.ok) throw Error();
-      return r.json();
+      if (!r.ok) throw Error(r.status);
+      return { status: r.status, ...(await r.json()) };
+    }
+    function show(result) {
+      get("checkout").hidden = true;
+      get("done").hidden = false;
+      get("code").value = result.code;
+      get("summary").textContent =
+        "Paid. " +
+        plans[result.plan].name +
+        (result.expires
+          ? " is valid until " +
+            new Date(result.expires * 1000).toLocaleDateString("en-IN", {
+              dateStyle: "long",
+            })
+          : " never expires") +
+        ".";
+      get("reference").textContent =
+        "Keep your payment ID for support: " + result.payment;
+      feedback.textContent = "";
     }
     async function verify() {
+      feedback.textContent = "Confirming your payment…";
       try {
-        const { proof } = await api("/verify", retry);
-        get("checkout").hidden = true;
-        get("receipt").hidden = false;
-        get("receipt").value = proof;
-        feedback.textContent =
-          "Paste this test receipt into InviteAll on the same device.";
+        show(await api("/verify", retry));
       } catch {
         feedback.textContent =
-          "Payment unverified. Check test capture status, then retry verification.";
-        pay.textContent = "Retry verification";
+          "We couldn’t confirm the payment yet. You won’t be charged again for checking.";
+        pay.textContent = "Check again";
         pay.disabled = false;
       }
     }
-    api("/config").then(({ enabled }) => {
-      if (!enabled) {
-        feedback.textContent = "Preview only. Test payments are disabled.";
-        return;
+    // Finish a payment made before this page was closed or reloaded.
+    async function resume() {
+      const token = localStorage.getItem(saved);
+      if (!token) return;
+      try {
+        const result = await api("/status", { token });
+        if (result.code) show(result);
+      } catch (e) {
+        if (/^4/.test(e.message)) localStorage.removeItem(saved);
       }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => (pay.disabled = false);
-      script.onerror = () =>
-        (feedback.textContent =
-          "Checkout is unavailable. Reload to try again.");
-      document.head.append(script);
-    });
+    }
+    function label() {
+      pay.textContent = "Pay " + price(plans[chosen()]);
+    }
+    api("/config")
+      .then(async (config) => {
+        plans = config.plans;
+        get("testing").hidden = !config.test;
+        get("plans").innerHTML = Object.entries(plans)
+          .map(
+            ([id, p], i) =>
+              `<label><input type="radio" name="plan" value="${id}" ${i ? "" : "checked"}><span>${p.name}</span><strong>${price(p)}</strong><small>${p.days ? p.days + " days" : "Yours for good"}</small></label>`,
+          )
+          .join("");
+        get("plans").onchange = label;
+        label();
+        if (!config.enabled) {
+          feedback.textContent = "Payments aren’t open yet.";
+          return;
+        }
+        await resume();
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.onload = () => (pay.disabled = false);
+        script.onerror = () =>
+          (feedback.textContent =
+            "Checkout is unavailable. Reload to try again.");
+        document.head.append(script);
+      })
+      .catch(
+        () => (feedback.textContent = "Couldn’t load plans. Please reload."),
+      );
+    get("copy").onclick = async () => {
+      get("code").select();
+      try {
+        await navigator.clipboard.writeText(get("code").value);
+        get("copy").textContent = "Copied";
+      } catch {
+        feedback.textContent = "Press and hold the code to copy it.";
+      }
+    };
+    get("another").onclick = () => {
+      localStorage.removeItem(saved);
+      location.reload();
+    };
     get("checkout").onsubmit = async (e) => {
       e.preventDefault();
       pay.disabled = true;
       if (retry) return verify();
+      feedback.textContent = "";
       try {
-        const { token, ...order } = await api("/order", {
+        const plan = chosen();
+        const { token, status, ...order } = await api("/order", {
           device: get("device").value,
+          plan,
         });
+        localStorage.setItem(saved, token);
         new Razorpay({
           ...order,
           name: "InviteAll",
-          description: "Lifetime access · test",
+          description: plans[plan].name,
           theme: { color: "#74152b" },
-          modal: { ondismiss: () => (pay.disabled = false) },
+          modal: {
+            ondismiss: () => {
+              pay.disabled = false;
+              resume();
+            },
+          },
           handler: (result) => {
             retry = { ...result, token };
-            get("device").disabled = true;
+            get("device").disabled = get("plans").disabled = true;
             verify();
           },
         }).open();

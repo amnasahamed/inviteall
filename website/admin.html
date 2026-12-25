@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>InviteAll · Activate a user</title>
+  <link rel="icon" href="/icon.png" />
+  <link rel="stylesheet" href="/site.css" />
+  <style>
+    #rows {
+      text-align: start;
+      list-style: none;
+      padding: 0;
+      font-size: 14px;
+    }
+    #rows li {
+      padding: 12px 0;
+      border-top: 1px solid #eadde2;
+      overflow-wrap: anywhere;
+    }
+    #rows button {
+      width: auto;
+      padding: 6px 16px;
+      margin: 8px 0 0;
+    }
+  </style>
+  <main>
+    <article>
+      <img src="/icon.png" width="78" alt="" />
+      <h1>Activate a user</h1>
+      <form id="login">
+        <label
+          >Admin token<input
+            id="token"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button>Sign in</button>
+      </form>
+      <div id="panel" hidden>
+        <form id="grant">
+          <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
+          <label
+            >Installation ID from the user<input
+              id="device"
+              autocomplete="off"
+              autocapitalize="off"
+              required
+              maxlength="24"
+              pattern="[a-f0-9]{24}"
+              title="24 letters and numbers, copied from the app"
+          /></label>
+          <label id="length"
+            >Days<input id="days" type="number" min="1" max="3650" required
+          /></label>
+          <label
+            >Note (optional)<input
+              id="note"
+              maxlength="200"
+              placeholder="Name, or the old payment ID"
+          /></label>
+          <button>Create code</button>
+        </form>
+        <textarea id="code" readonly hidden aria-label="Activation code"></textarea>
+        <form id="find">
+          <label
+            >Recent activations<input
+              id="search"
+              placeholder="Search by ID, payment ID or note"
+          /></label>
+          <button>Search</button>
+        </form>
+        <ul id="rows"></ul>
+      </div>
+      <p role="status" id="feedback"></p>
+    </article>
+  </main>
+  <script>
+    const get = (id) => document.getElementById(id),
+      feedback = get("feedback");
+    let plans, token;
+    const day = (s) =>
+      new Date(s * 1000).toLocaleDateString("en-IN", { dateStyle: "medium" });
+    async function api(route, data) {
+      const r = await fetch("/admin/" + route, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(data),
+      });
+      const body = await r.json();
+      if (!r.ok)
+        throw Error(
+          r.status === 401 ? "Wrong admin token." : body.error || "Try again.",
+        );
+      return body;
+    }
+    async function copy(code) {
+      get("code").hidden = false;
+      get("code").value = code;
+      get("code").select();
+      try {
+        await navigator.clipboard.writeText(code);
+        feedback.textContent = "Code copied. Send it to the user.";
+      } catch {
+        feedback.textContent = "Copy the code above and send it to the user.";
+      }
+    }
+    async function list() {
+      const { grants } = await api("list", { search: get("search").value });
+      get("rows").replaceChildren(
+        ...grants.map((g) => {
+          const li = document.createElement("li"),
+            again = document.createElement("button");
+          li.textContent = [
+            plans[g.plan].name,
+            g.expires ? "until " + day(g.expires) : "no expiry",
+            g.source === "admin" ? "activated by you" : g.payment_id,
+            g.refunded ? "REFUNDED" : "",
+            day(g.created_at),
+            g.device,
+            g.note,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          again.textContent = "Copy code";
+          again.onclick = () => copy(g.code);
+          li.append(document.createElement("br"), again);
+          return li;
+        }),
+      );
+      if (!grants.length) get("rows").textContent = "Nothing found.";
+    }
+    const chosen = () => document.querySelector("[name=plan]:checked").value;
+    const guard = (work) => async (e) => {
+      e.preventDefault();
+      const button = e.target.querySelector("button");
+      button.disabled = true;
+      feedback.textContent = "";
+      try {
+        await work();
+      } catch (e) {
+        feedback.textContent = e.message;
+      }
+      button.disabled = false;
+    };
+    get("login").onsubmit = guard(async () => {
+      token = get("token").value.trim();
+      plans = (await (await fetch("/config")).json()).plans;
+      await list();
+      get("plans").innerHTML = Object.entries(plans)
+        .map(
+          ([id, p], i) =>
+            `<label><input type="radio" name="plan" value="${id}" ${i ? "" : "checked"}><span>${p.name}</span><small>${p.days ? p.days + " days" : "No expiry"}</small></label>`,
+        )
+        .join("");
+      get("plans").onchange = () => {
+        const { days } = plans[chosen()];
+        get("length").hidden = get("days").disabled = !days;
+        get("days").value = days || "";
+      };
+      get("plans").onchange();
+      get("login").hidden = true;
+      get("panel").hidden = false;
+    });
+    get("find").onsubmit = guard(list);
+    get("grant").onsubmit = guard(async () => {
+      const { grant } = await api("grant", {
+        device: get("device").value,
+        plan: chosen(),
+        days: get("days").disabled ? undefined : Number(get("days").value),
+        note: get("note").value,
+      });
+      get("device").value = get("note").value = "";
+      await list();
+      await copy(grant.code);
+    });
+  </script>
+</html>

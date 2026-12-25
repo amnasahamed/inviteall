@@ -170,8 +170,7 @@ function receive(action, payload) {
           lastSave = payload;
         }
         migrate();
-        paidSnapshot = null;
-        if (state.pilotProof) verifyPilot(state,state.pilotProof).then(ok=>{if(ok) refreshPlan()});
+        restorePlan();
         page = state.onboarded ? "home" : "welcome";
         ready = true;
         blocked = state.lock;
@@ -1087,6 +1086,9 @@ function resetAsk() {
         "Permanently remove all events, contacts and settings from InviteAll. Your phone contacts are unchanged.",
         "ستُحذف بيانات التطبيق نهائيًا دون تعديل دليل الهاتف.",
       ) +
+      (state.planCode && canActivate()
+        ? " " + t("Your plan stays on this phone.", "تبقى خطتك على هذا الهاتف.")
+        : "") +
       "</p>" +
       space +
       btn(t("Delete everything", "حذف الكل"), "resetAll()", "danger"),
@@ -1094,8 +1096,11 @@ function resetAsk() {
 }
 function resetAll() {
   if (waiting) return;
-  paidSnapshot = null;
-  state = fresh();
+  // Erasing guests must not cost someone the plan they paid for, and a code
+  // they have not pasted yet still needs this ID.
+  const { installId, planCode } = state;
+  state = Object.assign(fresh(), installId ? { installId, planCode } : {});
+  restorePlan();
   permissionDenied = false;
   bulkUndo = null;
   importPlan = null;

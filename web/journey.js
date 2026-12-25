@@ -322,7 +322,7 @@ function setNumber(id, index, send) {
 function handoff(id, alt, confirmed = false) {
   if (pending || blocked || !ev()?.ids.includes(id)) return;
   if (state.interrupted) return recover();
-  if(!lifetime() && !remaining()) return showPlan();
+  if(!unlimited() && !remaining()) return showPlan();
   const g = guest(id),
     e = ev(),
     l = language(g),

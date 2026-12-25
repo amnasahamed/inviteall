@@ -1,0 +1,150 @@
+@font-face {
+  font-family: Nunito;
+  src: url(/sans.woff2);
+}
+@font-face {
+  font-family: Cormorant;
+  src: url(/serif.woff2);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top left, #ece7ff, transparent 60%),
+    radial-gradient(ellipse at top right, #ffd7dc, transparent 72%), #fff9f5;
+  color: #331e26;
+  text-align: center;
+  font:
+    16px/1.5 Nunito,
+    sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px 16px;
+}
+main {
+  width: min(100%, 430px);
+}
+article {
+  position: relative;
+  margin: 56px auto 18px;
+  padding: 58px 24px 26px;
+  background: #ffffffd9;
+  border-radius: 36px;
+  border: 1px solid white;
+  box-shadow: 0 20px 70px #6b173617;
+}
+article img {
+  position: absolute;
+  top: -38px;
+  left: calc(50% - 39px);
+  transform: rotate(-9deg);
+  border-radius: 23%;
+  box-shadow: 0 8px 18px #81163220;
+}
+h1 {
+  font: 40px/1 Cormorant;
+  margin: 10px 0 14px;
+  letter-spacing: -1px;
+}
+small {
+  color: #795a65;
+  font-size: 14px;
+}
+b {
+  color: #8d1639;
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+strong {
+  font: 48px Cormorant;
+}
+input,
+button,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  font: inherit;
+  margin: 10px auto;
+  border: 1px solid #e5d5db;
+  background: white;
+  color: inherit;
+}
+label {
+  display: block;
+  text-align: start;
+  font-size: 14px;
+  margin-top: 22px;
+}
+button {
+  color: white;
+  background: #35242b;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+p {
+  margin: 10px auto;
+  color: #654753;
+  max-width: 320px;
+}
+[hidden] {
+  display: none;
+}
+.plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 22px 0 0;
+}
+.plans label {
+  position: relative;
+  margin: 0;
+  padding: 16px 8px;
+  text-align: center;
+  background: white;
+  border: 2px solid #eadde2;
+  border-radius: 22px;
+  cursor: pointer;
+}
+.plans label:has(:checked) {
+  border-color: #8d1639;
+  background: #fff4f5;
+}
+.plans label:has(:focus-visible) {
+  outline: 3px solid #35242b;
+  outline-offset: 2px;
+}
+.plans input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+.plans span,
+.plans strong,
+.plans small {
+  display: block;
+}
+.plans strong {
+  font-size: 38px;
+  line-height: 1.15;
+}
+textarea {
+  height: 130px;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+a {
+  color: #8d1639;
+}

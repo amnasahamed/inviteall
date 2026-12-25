@@ -1,6 +1,6 @@
 # InviteAll
 
-A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. No development server, account or API keys are needed.
+A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. The app itself needs no server, account or API keys.
 
 See [the 50-item implementation guide](Changes.md) for the full walkthrough and test coverage.
 
@@ -8,7 +8,7 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 
 - [iOS](ios/) and [Android](android/) wrap the [shared offline interface](web/). Run `npm ci` and `npm test` on a Mac with Google Chrome to exercise the browser tests.
 - [Public landing page](public/inviteall/) and [privacy policy](public/inviteall/privacy/) mirror the More Good Things site. Run `python3 -m http.server 8080 -d public` and open [the local page](http://localhost:8080/inviteall/). Production is deployed from [moregoodthings](https://github.com/amnasahamed/moregoodthings).
-- [Checkout](website/) contains the test server and regional pricing. The store builds have the payment pilot disabled.
+- [Checkout](website/) contains the payment site, manual activation and regional pricing. See [Plans and activation](#plans-and-activation).
 - [Signature kit](branding/InviteAll-Signature/) contains the selected identity. [Earlier concepts](branding/archive/), [interactive prototypes](design/prototypes/) and [version previews](design/history/) document the design process.
 - [Store assets](store/) include listing screenshots and Play artwork. Run `node scripts/ios-listing.cjs` or `node scripts/android-listing.cjs` from the repository root to regenerate screenshots with sample guests.
 - The first nine commits import the saved source snapshots from 0.1 through 0.6. Use the current branch for development.
@@ -17,27 +17,70 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 
 Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For an existing Play listing, restore the registered upload key and password under `~/.android/inviteall-upload/` first. The script generates a new key if both are missing. For iOS, `scripts/upload-ios.sh` archives **and uploads** to App Store Connect using the configured Xcode team. Check signing and increment build numbers before a new upload. Keep account credentials and signing keys outside Git.
 
-## Free beta and private payment pilot
+## Plans and activation
 
-The default build is free and has no purchase link or test receipt form. Each installation gets ten WhatsApp drafts per local calendar day, shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
+| Plan | Price | Gives |
+| --- | --- | --- |
+| Free | ₹0 | 10 WhatsApp drafts per local calendar day |
+| Wedding Pass | ₹199 once | Unlimited drafts for 90 days. Buying again adds 90 days |
+| Lifetime | ₹499 once | Unlimited drafts, no expiry |
 
-The local counter is for beta testing. Clock changes, data deletion or reinstalling can reset it. No sign-in, cross-device purchase recovery or live payments are enabled.
+Prices and durations live only in [plans.cjs](website/plans.cjs). Neither plan renews.
 
-### Local India checkout
+The app stays offline. A plan is a signed code tied to one installation ID, which the app checks on the device. The user copies the ID from Settings → Your plan → Enter an activation code. A code is issued after a verified Razorpay payment on the website, or by you. Activation is **off** in the committed source (`web/activation.js` is `null`), so the default build is the free app.
 
-Use Node 22 or newer. Run `npm run checkout` and visit http://127.0.0.1:4899 for a preview. The website runs separately from the bundled app.
+The free allowance is shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
 
-1. For private testing only, run `node website/key.cjs --pilot` before rebuilding both apps. It creates a local test key at `~/.inviteall-razorpay-test.pem` and puts only the public key into the app. The prebuilt Private-pilot apps use the original development machine’s key.
-2. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server process environment using a Razorpay test account. Restart the checkout. It rejects live keys. Enable automatic capture and check UPI and card availability in the test account.
-3. In the pilot app open Settings → Your plan → Test lifetime access. Copy the random installation ID into the site. Complete the ₹499 one-time test checkout using Razorpay test details. Paste the receipt back on the same installation. No contact list, phone number or invitation is sent by the app to the website.
-4. Keep the server running until verification completes. Pending orders expire in an hour or on restart. The server checks the checkout signature, payment ID, order, captured amount, refund amount and currency. It signs a device-specific test receipt. After activation, offline verification cannot detect subsequent refunds. This is a sandbox demonstration only.
-5. Run `node website/key.cjs` without flags and rebuild for a free beta. Verify `web/pilot.js` sets pilotKey to null. Keep the private key outside version control. Never distribute a pilot build through the stores.
+Limits of an offline check: changing the phone clock can reset the free allowance or stretch a pass, and a refund cannot switch off a code already in the app. Reinstalling or changing phones creates a new ID, so issue a new code after checking the payment ID.
 
-Before selling, implement durable account-based lifetime access and restore, verified payment webhooks, refund handling, store billing and any applicable regional program requirements. Follow [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/#business) and [Google Play payments policies](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN).
+### Activate a user yourself
+
+Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, paste the user’s installation ID, choose a plan and send them the code. Or, on the machine that holds the key and database:
+
+```bash
+PLAN_MODE=live npm run activate -- <installation ID> pass --days 30 --note "Name"
+```
+
+### Store rules
+
+Read this before you ship a build with activation on. Checked December 2026.
+
+- **Android:** Google Play lets an app unlock something [paid for elsewhere](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN), but the app may not lead users to that payment. The activation screen therefore has no price, link or mention of the website, and `tests/plans.cjs` checks this. Keep it that way in the Play listing too.
+- **iPhone:** [Guideline 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) says apps may not unlock features with their own mechanisms “such as license keys”. 3.1.3(b) allows plans bought on a website only if they are also sold as in-app purchases. Activation is off on iPhone unless you pass `--ios`, which risks rejection or removal.
+
+### Try it locally
+
+Use Node 22.13 or newer.
+
+1. Run `node website/key.cjs --test`, then rebuild the app. `scripts/play.sh` and `scripts/upload-ios.sh` refuse a test key.
+2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to Razorpay **test** keys and run `npm run checkout`. Visit http://127.0.0.1:4899. Without keys it is a preview.
+3. Run `node website/key.cjs` to turn activation off again before committing.
+
+### Go live
+
+1. On your own computer run `node website/key.cjs --live`. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes.
+2. Host `node website/server.cjs` behind HTTPS on its own address, as one process with a persistent disk. Set:
+
+   | Variable | Value |
+   | --- | --- |
+   | `PLAN_MODE` | `live` |
+   | `PUBLIC_ORIGIN` | The exact address, such as `https://pay.example.com` |
+   | `PLAN_SIGNING_KEY` | Contents of the live PEM file (or keep the file in the server user’s home) |
+   | `PLAN_DB` | Path to the database on the persistent disk |
+   | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Live keys, with automatic capture on |
+   | `RAZORPAY_WEBHOOK_SECRET` | The secret you chose for the webhook |
+   | `ADMIN_TOKEN` | A random string of 24 or more characters |
+   | `HOST`, `PORT` | `0.0.0.0` and the host’s port, if it needs them |
+
+3. In Razorpay, add a webhook to `/webhook` for `payment.captured` and `refund.processed`.
+4. Make one real purchase and refund it, then build the app with `scripts/play.sh`.
+5. Back up the database. It holds installation IDs, plans, payment IDs and your notes, and no guest data.
+
+The server charges its own prices, checks every payment against Razorpay before issuing a code, and issues one code per order. If a buyer closes the page early, reopening it in the same browser recovers the code. See [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).
 
 ### Regional pricing
 
-[Price worksheet](website/regional-pricing.csv) uses ₹499 multiplied by the market’s 2025 [World Bank household consumption PPP](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) divided by India’s. These are reference values in local currency. Only India is configured for sandbox payments. Review local taxes, rounding, storefront tiers and billing country verification before expanding. The contact country selector has no effect on prices.
+[Price worksheet](website/regional-pricing.csv) uses ₹499 multiplied by the market’s 2025 [World Bank household consumption PPP](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) divided by India’s. These are reference values in local currency. The checkout charges in INR only. Review local taxes, rounding, storefront tiers and billing country verification before expanding. The contact country selector has no effect on prices.
 
 ## First run
 
