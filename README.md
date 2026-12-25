@@ -7,8 +7,8 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 ## Repository guide
 
 - [iOS](ios/) and [Android](android/) wrap the [shared offline interface](web/). Run `npm ci` and `npm test` on a Mac with Google Chrome to exercise the browser tests.
-- [Public landing page](public/inviteall/) and [privacy policy](public/inviteall/privacy/) mirror the More Good Things site. Run `python3 -m http.server 8080 -d public` and open [the local page](http://localhost:8080/inviteall/). Production is deployed from [moregoodthings](https://github.com/amnasahamed/moregoodthings).
-- [Checkout](website/) contains the payment site, manual activation and regional pricing. See [Plans and activation](#plans-and-activation).
+- [Public landing page](public/inviteall/) and [privacy policy](public/inviteall/privacy/) are for https://inviteall.app. Run `python3 -m http.server 8080 -d public` and open [the local page](http://localhost:8080/inviteall/). The older copy at moregoodthings.in/inviteall is deployed from [moregoodthings](https://github.com/amnasahamed/moregoodthings). Keep it online while store listings link to it.
+- [Checkout](website/) contains the payment site, manual activation and regional pricing. [Cloudflare](cloudflare/) runs it at https://pay.inviteall.app. See [Plans and activation](#plans-and-activation).
 - [Signature kit](branding/InviteAll-Signature/) contains the selected identity. [Earlier concepts](branding/archive/), [interactive prototypes](design/prototypes/) and [version previews](design/history/) document the design process.
 - [Store assets](store/) include listing screenshots and Play artwork. Run `node scripts/ios-listing.cjs` or `node scripts/android-listing.cjs` from the repository root to regenerate screenshots with sample guests.
 - The first nine commits import the saved source snapshots from 0.1 through 0.6. Use the current branch for development.
@@ -25,7 +25,7 @@ Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For a
 | Wedding Pass | ₹199 once | Unlimited drafts for 90 days. Buying again adds 90 days |
 | Lifetime | ₹499 once | Unlimited drafts, no expiry |
 
-Prices and durations live only in [plans.cjs](website/plans.cjs). Neither plan renews.
+Rupee prices and durations live only in [plans.cjs](website/plans.cjs); other countries are [worked out from them](#regional-pricing). Neither plan renews.
 
 There are three ways to get a plan:
 
@@ -86,33 +86,43 @@ Use Node 22.13 or newer.
 2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to Razorpay **test** keys and run `npm run checkout`. Visit http://127.0.0.1:4899. Without keys it is a preview.
 3. Before committing, run `git checkout web/activation.js` to put back the released setting.
 
-### Go live
+### Go live on Cloudflare
 
-1. On your own computer run `node website/key.cjs --live --site https://pay.example.com` with your real payment address. The app has this address built in. Leave out `--site` to skip Google sign-in. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes. Commit the updated `web/activation.js`: the public half is not secret, and a release built without it drops every buyer to the free plan.
-2. Host `node website/server.cjs` behind HTTPS on its own address, as one process with a persistent disk. A reverse proxy must pass on the original `Host` header (`proxy_set_header Host $host;` in nginx). Set:
+`inviteall.app` serves the public page and `pay.inviteall.app` serves payments, sign-in, activation and `/admin`. The payment site is the same `website/server.cjs`, running in one Durable Object with its own SQLite database. Run these on your own computer, in the repository:
 
-   | Variable | Value |
-   | --- | --- |
-   | `PLAN_MODE` | `live` |
-   | `PUBLIC_ORIGIN` | The exact address, such as `https://pay.example.com` |
-   | `PLAN_SIGNING_KEY` | Contents of the live PEM file (or keep the file in the server user’s home) |
-   | `PLAN_DB` | Path to the database on the persistent disk |
-   | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Live keys, with automatic capture on |
-   | `RAZORPAY_WEBHOOK_SECRET` | The secret you chose for the webhook |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the next step |
-   | `ADMIN_TOKEN` | A random string of 24 or more characters |
-   | `HOST`, `PORT` | `0.0.0.0` and the host’s port, if it needs them |
+1. Sign in with `npx wrangler login`, then run `npm run deploy:site` and `npm run deploy:pay`. Cloudflare creates the DNS records and certificates. The payment site loads but sells nothing until step 5.
+2. Run `node website/key.cjs --live --site https://pay.inviteall.app`. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes. Commit the updated `web/activation.js`: the public half is not secret, and a release built without it drops every buyer to the free plan.
+3. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), set up the consent screen with the `openid` and `email` scopes and publish it. Create an OAuth client of type **Web application** with the redirect URI `https://pay.inviteall.app/auth/callback`. No Android client is needed.
+4. In Razorpay, turn on automatic capture and add the webhook `https://pay.inviteall.app/webhook` for `payment.captured` and `refund.processed`.
+5. Store each secret. The command asks for the value and Cloudflare never shows it again:
 
-3. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), set up the consent screen with the `openid` and `email` scopes and publish it. Create an OAuth client of type **Web application** with the redirect URI `https://pay.example.com/auth/callback`. No Android client is needed.
-4. In Razorpay, add a webhook to `/webhook` for `payment.captured` and `refund.processed`.
-5. Make one real purchase, sign in from a phone, then refund it. Build the app with `scripts/play.sh`.
-6. Back up the database. It holds emails, Google account IDs, installation IDs, plans, payment IDs and your notes, and no guest data.
+   ```bash
+   npx wrangler secret put PLAN_SIGNING_KEY -c cloudflare/pay.jsonc < ~/.inviteall-plan-live.pem
+   ```
+
+   Do the same, without the `<` part, for `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_KEY_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ADMIN_TOKEN` (24 or more random characters). The site shows errors while a pair is half set.
+6. Make one real purchase, sign in from a phone, then refund it. Build the app with `scripts/play.sh`.
+
+The database holds emails, Google account IDs, installation IDs, plans, payment IDs and your notes, and no guest data. Cloudflare can restore it to any point in the last 30 days. Deleting the `inviteall-pay` Worker deletes it. Give plans from `/admin`: the `npm run activate` command reaches only a self-hosted database.
+
+To host it elsewhere, run `node website/server.cjs` behind HTTPS as one process with a persistent disk, pass on the original `Host` header, and set the same names as environment variables plus `PLAN_MODE=live`, `PUBLIC_ORIGIN`, `PLAN_DB`, `HOST` and `PORT`. Leave local prices off there unless Cloudflare is in front, because the country comes from its `CF-IPCountry` header.
 
 The server charges its own prices, checks every payment against Razorpay before issuing a code, and issues one code per order. If a buyer closes the page early, reopening it in the same browser recovers the code. See [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).
 
 ### Regional pricing
 
-[Price worksheet](website/regional-pricing.csv) uses ₹499 multiplied by the market’s 2025 [World Bank household consumption PPP](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) divided by India’s. These are reference values in local currency. The checkout charges in INR only. Review local taxes, rounding, storefront tiers and billing country verification before expanding. The contact country selector has no effect on prices.
+[The price list](website/regional-pricing.csv) covers 218 countries. `npm run prices` rebuilds it, and `website/prices.json` for the checkout, from the rupee prices. Run it about twice a year, review the change, then deploy. Each country uses the first of these that gives a believable price:
+
+1. **App prices**, in high-income countries only: the US price moved by what popular apps charge there, from the [Global App Store Price Index](https://opentherank.com/app-price-index/) by OpenTheRank ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It covers nine such countries.
+2. **Household PPP**: the rupee price × the country’s [World Bank household PPP](https://data.worldbank.org/indicator/PA.NUS.PRVT.PP) ÷ India’s.
+3. **GDP PPP**, in the same way.
+4. **Income group**: the middle dollar price of countries with similar incomes.
+
+Prices are rounded to familiar amounts. Currencies Razorpay does not list are charged in US dollars. The files do not include sales tax or VAT.
+
+**Website:** local prices are **off** (`REGIONAL_PRICES` is `0` in [pay.jsonc](cloudflare/pay.jsonc)), so everyone pays in rupees. To switch them on, activate [international payments](https://razorpay.com/docs/payments/international-payments/) in Razorpay, set it to `1`, deploy, and make one payment from abroad before you advertise. Check that the plan is given even if the card converts the currency, and that an Indian card works for someone living abroad. The country is where Cloudflare sees the visitor, so a VPN can get another country’s price. Unknown countries pay the US price.
+
+**App stores:** enter the prices per country in [Play Console](https://support.google.com/googleplay/android-developer/answer/6334373) and [App Store Connect](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/set-a-price-for-an-in-app-purchase/), choosing the nearest price offered. The app shows whatever the store charges.
 
 ## First run
 

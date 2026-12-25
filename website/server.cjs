@@ -3,6 +3,8 @@ const http = require("node:http"),
   path = require("node:path"),
   crypto = require("node:crypto");
 const { plans, currency } = require("./plans.cjs");
+const prices = require("./prices.json"),
+  currencies = require("./currencies.json");
 const { openStore, validDevice } = require("./store.cjs");
 const { google, same } = require("./google.cjs");
 const assets = {
@@ -33,6 +35,8 @@ function server({
   googleId,
   googleSecret,
   iphone = false,
+  regional = false,
+  read = (name) => fs.readFileSync(path.join(__dirname, name)),
   exchange,
   origin: publicOrigin,
   key,
@@ -75,13 +79,22 @@ function server({
   const enabled = !!(id && secret && key),
     admin = !!(adminToken && key);
 
+  // Cloudflare says which country the visitor is in. Never take it from the page.
+  // An unknown country pays the US price, so hiding it is not a discount.
+  function price(req, plan) {
+    const country = req.headers["cf-ipcountry"];
+    if (!regional || country === "IN") return { amount: plans[plan].amount, currency };
+    const local = Object.hasOwn(prices, country) ? prices[country] : prices.US;
+    return { amount: local[plan], currency: local.currency };
+  }
+
   // Every paid route ends here. Only Razorpay's own record can issue a code.
   function settle(order, payment) {
     if (
       !/^pay_[a-zA-Z0-9]+$/.test(payment.id) ||
       payment.order_id !== order.order_id ||
       payment.amount !== order.amount ||
-      payment.currency !== currency ||
+      payment.currency !== order.currency ||
       payment.status !== "captured" ||
       payment.amount_refunded !== 0
     )
@@ -139,13 +152,18 @@ function server({
       if (page === "/admin" && !admin) return json(404);
       const name = assets[page];
       res.setHeader("Content-Type", types[name.split(".").pop()]);
-      return res.end(fs.readFileSync(path.join(__dirname, name)));
+      return res.end(read(name));
     }
     if (req.method === "GET" && req.url === "/config")
       return json(200, {
         enabled,
         test: mode === "test",
-        plans,
+        plans: Object.fromEntries(
+          Object.entries(plans).map(([id, plan]) => {
+            const local = price(req, id);
+            return [id, { ...plan, ...local, digits: currencies[local.currency] }];
+          }),
+        ),
         google: !!accounts,
         iphone,
         account: accounts?.account(req),
@@ -265,7 +283,7 @@ function server({
           return json(400);
         if (account && store.current(account)?.plan === "lifetime")
           return json(409);
-        const { amount } = plans[data.plan];
+        const { amount, currency } = price(req, data.plan);
         const token = crypto.randomUUID();
         const order = await request("orders", {
           amount,
@@ -285,6 +303,7 @@ function server({
           account,
           plan: data.plan,
           amount,
+          currency,
         });
         return json(200, {
           token,

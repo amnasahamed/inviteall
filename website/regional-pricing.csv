@@ -1,19 +1,219 @@
-Market,Currency,2025 consumption PPP,Lifetime reference,Stage
-IND,INR,19.8389160640447,499.0,Approved for testing
-ARE,AED,2.52698744753984,63.56,Proposal only
-SAU,SAR,1.87073473450826,47.05,Proposal only
-EGY,EGP,7.72184322430442,194.22,Proposal only
-GBR,GBP,0.701529,17.65,Proposal only
-USA,USD,1.0,25.15,Proposal only
-PAK,PKR,65.3961460407031,1644.88,Proposal only
-CAN,CAD,1.260483,31.7,Proposal only
-AUS,AUD,1.464593,36.84,Proposal only
-KWT,KWD,0.183187259430518,4.61,Proposal only
-BHR,BHD,0.183461312143218,4.61,Proposal only
-OMN,OMR,0.18186478314875,4.57,Proposal only
-BGD,BDT,34.9406280714449,878.85,Proposal only
-IDN,IDR,5065.96899445827,127422.21,Proposal only
-MYS,MYR,1.43063372521877,35.98,Proposal only
-SGP,SGD,1.02381459225381,25.75,Proposal only
-DEU,EUR,0.718883,18.08,Proposal only
-FRA,EUR,0.732501,18.42,Proposal only
+Country,Name,Local currency,Charged in,Wedding Pass,Lifetime,Basis
+AD,Andorra,EUR,EUR,5.99,14.99,GDP PPP 2025
+AE,United Arab Emirates,AED,AED,24.99,63.99,Household PPP 2025
+AF,Afghanistan,AFN,USD,3.49,9.49,Income group
+AG,Antigua and Barbuda,XCD,XCD,21.99,54.99,Household PPP 2025
+AL,Albania,ALL,ALL,469.00,1199.00,Household PPP 2025
+AM,Armenia,AMD,AMD,1599.00,3999.00,Household PPP 2025
+AO,Angola,AOA,USD,3.99,9.99,Household PPP 2025
+AR,Argentina,ARS,USD,4.49,10.99,GDP PPP 2025
+AS,American Samoa,USD,USD,7.49,18.99,Income group
+AT,Austria,EUR,EUR,7.49,18.99,Household PPP 2025
+AU,Australia,AUD,AUD,15.99,40.99,App prices
+AW,Aruba,AWG,AWG,12.99,32.99,GDP PPP 2025
+AZ,Azerbaijan,AZN,AZN,5.49,13.99,Household PPP 2025
+BA,Bosnia and Herzegovina,BAM,BAM,7.49,18.99,Household PPP 2025
+BB,Barbados,BBD,BBD,21.99,54.99,GDP PPP 2025
+BD,Bangladesh,BDT,BDT,349.00,879.00,Household PPP 2025
+BE,Belgium,EUR,EUR,7.49,18.99,Household PPP 2025
+BF,Burkina Faso,XOF,XOF,1899,4899,Household PPP 2025
+BG,Bulgaria,EUR,EUR,3.99,9.99,Household PPP 2025
+BH,Bahrain,BHD,BHD,1.990,4.490,Household PPP 2025
+BI,Burundi,BIF,BIF,13000,34000,Household PPP 2025
+BJ,Benin,XOF,XOF,1999,4899,Household PPP 2025
+BM,Bermuda,BMD,BMD,11.99,29.99,GDP PPP 2025
+BN,Brunei Darussalam,BND,BND,5.49,12.99,Household PPP 2025
+BO,Bolivia,BOB,BOB,26.99,67.99,Household PPP 2025
+BR,Brazil,BRL,BRL,25.99,64.99,Household PPP 2025
+BS,"Bahamas, The",BSD,BSD,10.99,26.99,Household PPP 2025
+BT,Bhutan,BTN,BTN,209.00,529.00,Household PPP 2025
+BW,Botswana,BWP,BWP,52.99,129.00,Household PPP 2025
+BY,Belarus,BYN,USD,2.99,6.99,Household PPP 2025
+BZ,Belize,BZD,BZD,10.99,26.99,Household PPP 2025
+CA,Canada,CAD,CAD,12.99,30.99,App prices
+CD,"Congo, Dem. Rep.",CDF,USD,4.49,10.99,GDP PPP 2025
+CF,Central African Republic,XAF,XAF,2599,6499,Household PPP 2025
+CG,"Congo, Rep.",XAF,XAF,2299,5799,Household PPP 2025
+CH,Switzerland,CHF,CHF,9.99,24.99,App prices
+CI,Cote d'Ivoire,XOF,XOF,2299,5699,Household PPP 2025
+CL,Chile,CLP,CLP,4899,12000,Household PPP 2025
+CM,Cameroon,XAF,XAF,2099,5299,Household PPP 2025
+CN,China,CNY,CNY,34.99,86.99,Household PPP 2025
+CO,Colombia,COP,COP,17000.00,42000.00,Household PPP 2025
+CR,Costa Rica,CRC,CRC,3199.00,7899.00,Household PPP 2025
+CU,Cuba,CUP,USD,4.49,10.99,Income group
+CV,Cabo Verde,CVE,CVE,529.00,1299.00,Household PPP 2025
+CW,Curacao,XCG,USD,6.99,16.99,GDP PPP 2025
+CY,Cyprus,EUR,EUR,5.99,14.99,Household PPP 2025
+CZ,Czechia,CZK,CZK,149.00,369.00,Household PPP 2025
+DE,Germany,EUR,EUR,9.99,24.99,App prices
+DJ,Djibouti,DJF,DJF,889,2199,Household PPP 2025
+DK,Denmark,DKK,DKK,82.99,209.00,App prices
+DM,Dominica,XCD,XCD,15.99,38.99,Household PPP 2025
+DO,Dominican Republic,DOP,DOP,239.00,599.00,Household PPP 2025
+DZ,Algeria,DZD,DZD,419.00,999.00,Household PPP 2025
+EC,Ecuador,USD,USD,4.49,10.99,Household PPP 2025
+EE,Estonia,EUR,EUR,6.49,16.99,Household PPP 2025
+EG,"Egypt, Arab Rep.",EGP,EGP,76.99,189.00,Household PPP 2025
+ER,Eritrea,ERN,USD,3.49,9.49,Income group
+ES,Spain,EUR,EUR,5.99,14.99,Household PPP 2025
+ET,Ethiopia,ETB,ETB,269.00,679.00,Household PPP 2025
+FI,Finland,EUR,EUR,7.99,19.99,Household PPP 2025
+FJ,Fiji,FJD,FJD,8.99,21.99,Household PPP 2025
+FM,"Micronesia, Fed. Sts.",USD,USD,9.49,23.99,Household PPP 2022
+FO,Faroe Islands,DKK,DKK,62.99,159.00,GDP PPP 2025
+FR,France,EUR,EUR,9.99,24.99,App prices
+GA,Gabon,XAF,XAF,2799,7099,Household PPP 2025
+GB,United Kingdom,GBP,GBP,9.49,23.99,App prices
+GD,Grenada,XCD,XCD,16.99,41.99,Household PPP 2025
+GE,Georgia,GEL,USD,3.99,9.99,Household PPP 2025
+GH,Ghana,GHS,GHS,52.99,129.00,Household PPP 2025
+GI,Gibraltar,GIP,USD,7.49,18.99,Income group
+GL,Greenland,DKK,DKK,49.99,119.00,GDP PPP 2023
+GM,"Gambia, The",GMD,GMD,189.00,489.00,Household PPP 2024
+GN,Guinea,GNF,USD,3.49,9.49,Income group
+GQ,Equatorial Guinea,XAF,XAF,2699,6699,Household PPP 2025
+GR,Greece,EUR,EUR,5.99,14.99,Household PPP 2025
+GT,Guatemala,GTQ,GTQ,33.99,85.99,Household PPP 2025
+GU,Guam,USD,USD,7.49,18.99,Income group
+GW,Guinea-Bissau,XOF,XOF,2299,5699,Household PPP 2025
+GY,Guyana,GYD,GYD,979.00,2499.00,Household PPP 2025
+HK,"Hong Kong SAR, China",HKD,HKD,57.99,149.00,Household PPP 2025
+HN,Honduras,HNL,HNL,129.00,319.00,Household PPP 2025
+HR,Croatia,EUR,EUR,4.99,12.99,Household PPP 2025
+HT,Haiti,HTG,HTG,1299.00,3399.00,Household PPP 2025
+HU,Hungary,HUF,HUF,2099.00,5099.00,Household PPP 2025
+ID,Indonesia,IDR,IDR,51000.00,130000.00,Household PPP 2025
+IE,Ireland,EUR,EUR,8.99,22.99,Household PPP 2025
+IL,Israel,ILS,ILS,36.99,91.99,Household PPP 2025
+IM,Isle of Man,GBP,USD,7.49,18.99,Income group
+IN,India,INR,INR,199.00,499.00,Household PPP 2025
+IQ,Iraq,IQD,IQD,5499.000,14000.000,Household PPP 2025
+IR,"Iran, Islamic Rep.",IRR,USD,4.49,10.99,Income group
+IS,Iceland,ISK,ISK,1699,4199,Household PPP 2025
+IT,Italy,EUR,EUR,6.49,15.99,Household PPP 2025
+JE,Channel Islands,GBP,USD,7.49,18.99,Income group
+JM,Jamaica,JMD,JMD,989.00,2499.00,Household PPP 2025
+JO,Jordan,JOD,JOD,2.990,7.990,Household PPP 2025
+JP,Japan,JPY,JPY,1299,3199,App prices
+KE,Kenya,KES,KES,449.00,1099.00,Household PPP 2025
+KG,Kyrgyz Republic,KGS,KGS,289.00,739.00,Household PPP 2025
+KH,Cambodia,KHR,KHR,15000.00,37000.00,Household PPP 2025
+KI,Kiribati,AUD,AUD,9.49,23.99,Household PPP 2025
+KM,Comoros,KMF,KMF,2499,6399,Household PPP 2025
+KN,St. Kitts and Nevis,XCD,XCD,21.99,54.99,Household PPP 2023
+KP,"Korea, Dem. People's Rep.",KPW,USD,3.49,9.49,Income group
+KR,"Korea, Rep.",KRW,KRW,14000,34000,App prices
+KW,Kuwait,KWD,KWD,1.990,4.490,Household PPP 2025
+KY,Cayman Islands,KYD,KYD,9.49,22.99,GDP PPP 2025
+KZ,Kazakhstan,KZT,KZT,1899.00,4799.00,Household PPP 2025
+LA,Lao PDR,LAK,LAK,59000.00,150000.00,Household PPP 2025
+LB,Lebanon,LBP,USD,6.49,15.99,Household PPP 2025
+LC,St. Lucia,XCD,XCD,15.99,39.99,Household PPP 2025
+LI,Liechtenstein,CHF,USD,7.49,18.99,Income group
+LK,Sri Lanka,LKR,LKR,809.00,1999.00,Household PPP 2025
+LR,Liberia,LRD,USD,3.49,9.49,Income group
+LS,Lesotho,ZAR,ZAR,62.99,159.00,Household PPP 2025
+LT,Lithuania,EUR,EUR,5.49,13.99,Household PPP 2025
+LU,Luxembourg,EUR,EUR,8.99,21.99,Household PPP 2025
+LV,Latvia,EUR,EUR,5.49,13.99,Household PPP 2025
+LY,Libya,LYD,USD,3.49,9.49,Household PPP 2024
+MA,Morocco,MAD,MAD,39.99,99.99,Household PPP 2025
+MC,Monaco,EUR,USD,7.49,18.99,Income group
+MD,Moldova,MDL,MDL,87.99,219.00,Household PPP 2025
+ME,Montenegro,EUR,EUR,4.49,10.99,Household PPP 2025
+MF,St. Martin (French part),EUR,USD,7.49,18.99,Income group
+MG,Madagascar,MGA,MGA,13000.00,33000.00,Household PPP 2025
+MH,Marshall Islands,USD,USD,9.49,23.99,GDP PPP 2025
+MK,North Macedonia,MKD,MKD,219.00,559.00,Household PPP 2025
+ML,Mali,XOF,XOF,1899,4899,Household PPP 2025
+MM,Myanmar,MMK,USD,3.49,9.49,Income group
+MN,Mongolia,MNT,MNT,12000.00,30000.00,Household PPP 2025
+MO,"Macao SAR, China",MOP,MOP,49.99,119.00,Household PPP 2025
+MP,Northern Mariana Islands,USD,USD,7.49,18.99,Income group
+MR,Mauritania,MRU,USD,3.49,9.49,Income group
+MT,Malta,EUR,EUR,5.99,14.99,Household PPP 2025
+MU,Mauritius,MUR,MUR,199.00,509.00,Household PPP 2025
+MV,Maldives,MVR,MVR,95.99,239.00,Household PPP 2025
+MW,Malawi,MWK,USD,3.49,9.49,Income group
+MX,Mexico,MXN,MXN,109.00,279.00,Household PPP 2025
+MY,Malaysia,MYR,MYR,13.99,35.99,Household PPP 2025
+MZ,Mozambique,MZN,MZN,259.00,639.00,Household PPP 2025
+NA,Namibia,ZAR,ZAR,73.99,189.00,Household PPP 2025
+NC,New Caledonia,XPF,USD,7.49,18.99,Income group
+NE,Niger,XOF,XOF,1999,4999,Household PPP 2025
+NG,Nigeria,NGN,NGN,3199.00,7999.00,Household PPP 2025
+NI,Nicaragua,NIO,NIO,139.00,339.00,Household PPP 2025
+NL,Netherlands,EUR,EUR,7.49,18.99,Household PPP 2025
+NO,Norway,NOK,NOK,99.00,249.00,Household PPP 2025
+NP,Nepal,NPR,NPR,339.00,849.00,GDP PPP 2025
+NR,Naoero,AUD,AUD,15.99,39.99,GDP PPP 2025
+NZ,New Zealand,NZD,NZD,14.99,37.99,Household PPP 2025
+OM,Oman,OMR,OMR,1.990,4.490,Household PPP 2025
+PA,Panama,PAB,USD,4.99,11.99,Household PPP 2025
+PE,Peru,PEN,PEN,18.99,47.99,Household PPP 2025
+PF,French Polynesia,XPF,USD,7.49,18.99,Income group
+PG,Papua New Guinea,PGK,PGK,27.99,68.99,Household PPP 2025
+PH,Philippines,PHP,PHP,209.00,519.00,Household PPP 2025
+PK,Pakistan,PKR,PKR,659.00,1599.00,Household PPP 2025
+PL,Poland,PLN,PLN,20.99,51.99,Household PPP 2025
+PR,Puerto Rico (US),USD,USD,7.99,18.99,GDP PPP 2025
+PS,West Bank and Gaza,ILS,USD,3.49,9.49,Income group
+PT,Portugal,EUR,EUR,5.99,13.99,Household PPP 2025
+PW,Palau,USD,USD,9.49,23.99,Household PPP 2025
+PY,Paraguay,PYG,PYG,29000,72000,Household PPP 2025
+QA,Qatar,QAR,QAR,27.99,68.99,Household PPP 2024
+RO,Romania,RON,RON,21.99,54.99,Household PPP 2025
+RS,Serbia,RSD,RSD,529.00,1299.00,Household PPP 2025
+RU,Russian Federation,RUB,USD,3.49,8.99,Household PPP 2025
+RW,Rwanda,RWF,RWF,3699,9399,Household PPP 2025
+SA,Saudi Arabia,SAR,SAR,18.99,46.99,Household PPP 2025
+SB,Solomon Islands,SBD,USD,8.99,22.99,Household PPP 2025
+SC,Seychelles,SCR,SCR,84.99,209.00,Household PPP 2025
+SD,Sudan,SDG,USD,3.99,10.99,Household PPP 2022
+SE,Sweden,SEK,SEK,88.99,219.00,Household PPP 2025
+SG,Singapore,SGD,SGD,9.99,25.99,Household PPP 2025
+SI,Slovenia,EUR,EUR,5.99,14.99,Household PPP 2025
+SK,Slovak Republic,EUR,EUR,5.49,13.99,Household PPP 2025
+SL,Sierra Leone,SLE,USD,3.49,9.49,Income group
+SM,San Marino,EUR,EUR,7.49,18.99,Household PPP 2025
+SN,Senegal,XOF,XOF,2299,5699,Household PPP 2025
+SO,"Somalia, Fed. Rep.",SOS,USD,3.49,9.49,Income group
+SR,Suriname,SRD,USD,3.99,10.99,Household PPP 2025
+SS,South Sudan,SSP,USD,3.49,9.49,Income group
+ST,Sao Tome and Principe,STN,USD,6.99,16.99,Household PPP 2025
+SV,El Salvador,USD,USD,4.49,11.99,Household PPP 2025
+SX,Sint Maarten (Dutch part),XCG,USD,7.49,18.99,GDP PPP 2025
+SY,Syrian Arab Republic,SYP,USD,3.49,9.49,Income group
+SZ,Eswatini,SZL,SZL,60.99,149.00,GDP PPP 2025
+TC,Turks and Caicos Islands,USD,USD,9.49,23.99,GDP PPP 2025
+TD,Chad,XAF,XAF,2199,5599,Household PPP 2025
+TG,Togo,XOF,XOF,2199,5499,Household PPP 2025
+TH,Thailand,THB,THB,109.00,269.00,Household PPP 2025
+TJ,Tajikistan,TJS,USD,2.99,7.99,Household PPP 2025
+TL,Timor-Leste,USD,USD,4.49,10.99,Household PPP 2025
+TM,Turkmenistan,TMT,USD,4.49,10.99,Income group
+TN,Tunisia,TND,TND,9.990,24.990,Household PPP 2025
+TO,Tonga,TOP,USD,7.99,19.99,Household PPP 2025
+TR,Turkiye,TRY,TRY,179.00,449.00,Household PPP 2025
+TT,Trinidad and Tobago,TTD,TTD,38.99,96.99,Household PPP 2025
+TV,Tuvalu,AUD,AUD,15.99,39.99,GDP PPP 2025
+TW,Taiwan,TWD,USD,7.49,18.99,Income group
+TZ,Tanzania,TZS,TZS,6599.00,17000.00,Household PPP 2025
+UA,Ukraine,UAH,UAH,119.00,299.00,Household PPP 2025
+UG,Uganda,UGX,UGX,13000,34000,Household PPP 2025
+US,United States,USD,USD,9.99,24.99,App prices
+UY,Uruguay,UYU,UYU,299.00,749.00,Household PPP 2025
+UZ,Uzbekistan,UZS,UZS,36000.00,90000.00,Household PPP 2025
+VC,St. Vincent and the Grenadines,XCD,XCD,16.99,41.99,Household PPP 2025
+VE,"Venezuela, RB",VES,USD,3.49,9.49,Income group
+VG,British Virgin Islands,USD,USD,7.49,18.99,Income group
+VI,Virgin Islands (U.S.),USD,USD,8.49,21.99,GDP PPP 2022
+VN,Viet Nam,VND,VND,72000,180000,Household PPP 2025
+VU,Vanuatu,VUV,VUV,1199,3099,Household PPP 2025
+WS,Samoa,WST,USD,6.99,16.99,Household PPP 2025
+XK,Kosovo,EUR,EUR,3.99,9.99,Household PPP 2022
+YE,"Yemen, Rep.",YER,USD,3.49,9.49,Income group
+ZA,South Africa,ZAR,ZAR,77.99,189.00,Household PPP 2025
+ZM,Zambia,ZMW,ZMW,83.99,209.00,Household PPP 2025
+ZW,Zimbabwe,USD,USD,3.49,9.49,Income group

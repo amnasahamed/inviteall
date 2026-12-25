@@ -6,8 +6,8 @@ const same = (a, b) =>
     crypto.createHash("sha256").update(String(b)).digest(),
   );
 function google({ id, secret, origin, exchange }) {
-  // Sessions last an hour and end when the server restarts.
-  const key = crypto.randomBytes(32),
+  // Sessions last an hour. The key outlives restarts, which Cloudflare does often.
+  const key = crypto.createHmac("sha256", secret).update("InviteAll sessions").digest(),
     secure = origin().startsWith("https:") ? "; Secure" : "";
   const mac = (text) =>
     crypto.createHmac("sha256", key).update(text).digest("base64url");

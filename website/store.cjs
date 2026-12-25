@@ -1,6 +1,5 @@
 // Durable orders and grants, plus the one function that issues codes.
-const { DatabaseSync } = require("node:sqlite"),
-  crypto = require("node:crypto");
+const crypto = require("node:crypto");
 const { plans } = require("./plans.cjs");
 const maxPhones = 3;
 const cleanEmail = (email) => {
@@ -8,10 +7,15 @@ const cleanEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254 ? e : null;
 };
 const validDevice = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
-function openStore({ file = ":memory:", key, mode }) {
+// Loaded on use, because Cloudflare supplies its own database instead.
+function openFile(file) {
+  const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
   const db = new DatabaseSync(file);
+  db.exec("PRAGMA busy_timeout = 5000");
+  return db;
+}
+function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
   db.exec(`
-    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS orders (
       token TEXT PRIMARY KEY, order_id TEXT UNIQUE NOT NULL, mode TEXT NOT NULL,
       device TEXT NOT NULL, plan TEXT NOT NULL, amount INTEGER NOT NULL,
@@ -32,6 +36,8 @@ function openStore({ file = ":memory:", key, mode }) {
   for (const table of ["orders", "grants"])
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === "account"))
       db.exec(`ALTER TABLE ${table} ADD COLUMN account TEXT NOT NULL DEFAULT ''`);
+  if (!db.prepare("PRAGMA table_info(orders)").all().some((c) => c.name === "currency"))
+    db.exec("ALTER TABLE orders ADD COLUMN currency TEXT NOT NULL DEFAULT 'INR'");
   const now = () => Math.floor(Date.now() / 1000);
   function sign(device, plan, expires) {
     const sig = crypto
@@ -92,8 +98,8 @@ function openStore({ file = ":memory:", key, mode }) {
     addOrder: (o) =>
       db
         .prepare(
-          `INSERT INTO orders (token, order_id, mode, device, account, plan, amount, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO orders (token, order_id, mode, device, account, plan, amount, currency, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           o.token,
@@ -103,6 +109,7 @@ function openStore({ file = ":memory:", key, mode }) {
           o.account || "",
           o.plan,
           o.amount,
+          o.currency,
           now(),
         ),
     orderByToken: (token) =>
@@ -136,12 +143,12 @@ function openStore({ file = ":memory:", key, mode }) {
       const expires = length
         ? Math.max(now(), latest || 0) + length * 86400
         : 0;
-      const { lastInsertRowid } = db
+      return db
         .prepare(
           `INSERT INTO grants (mode, device, account, plan, expires, code, source, order_id, payment_id, note, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
         )
-        .run(
+        .get(
           mode,
           device,
           account,
@@ -154,7 +161,6 @@ function openStore({ file = ":memory:", key, mode }) {
           note ? String(note).slice(0, 200) : null,
           now(),
         );
-      return db.prepare("SELECT * FROM grants WHERE id = ?").get(lastInsertRowid);
     },
     refund: (paymentId) =>
       db

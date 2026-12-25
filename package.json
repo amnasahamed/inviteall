@@ -6,13 +6,17 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs && node tests/interactions.cjs && node tests/plans.cjs && node tests/checkout.cjs && node tests/contacts.cjs",
+    "test": "node tests/flows.cjs && node tests/upgrade.cjs && node tests/locale.cjs && node tests/interactions.cjs && node tests/plans.cjs && node tests/checkout.cjs && node tests/contacts.cjs && node tests/pricing.cjs && node tests/cloudflare.cjs",
     "checkout": "node website/server.cjs",
     "activate": "node website/admin.cjs grant",
     "android": "bash scripts/android.sh",
-    "ios": "bash scripts/ios.sh"
+    "ios": "bash scripts/ios.sh",
+    "prices": "node website/pricing.cjs",
+    "deploy:site": "wrangler deploy -c cloudflare/site.jsonc",
+    "deploy:pay": "wrangler deploy -c cloudflare/pay.jsonc"
   },
   "devDependencies": {
-    "puppeteer-core": "26.3.0"
+    "puppeteer-core": "26.3.0",
+    "wrangler": "4.177.0"
   }
 }

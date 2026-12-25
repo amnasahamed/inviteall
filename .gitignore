@@ -23,3 +23,5 @@ local.properties
 *.apks
 *.log
 Private-pilot/
+.wrangler/
+.dev.vars*

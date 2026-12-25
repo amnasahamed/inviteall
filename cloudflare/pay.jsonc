@@ -1,0 +1,23 @@
+// pay.inviteall.app: checkout, sign-in, activation and /admin.
+{
+  "name": "inviteall-pay",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "pay.inviteall.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "PLANS", "class_name": "Plans" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plans"] }],
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.svg"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/*.png", "**/*.woff2"], "fallthrough": false }
+  ],
+  "vars": {
+    "PLAN_MODE": "live",
+    "PUBLIC_ORIGIN": "https://pay.inviteall.app",
+    // "1" charges local prices. Needs Razorpay international payments: see README.
+    "REGIONAL_PRICES": "0"
+  }
+}

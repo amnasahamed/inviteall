@@ -374,7 +374,63 @@ async function run() {
     server.closeAllConnections();
   }
 }
-run().catch((e) => {
+// Local prices: each order keeps the currency it was sold in.
+async function abroad() {
+  const payments = {};
+  let count = 0;
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  // A database from before local prices, with one rupee order in it.
+  db.exec(`CREATE TABLE orders (token TEXT PRIMARY KEY, order_id TEXT UNIQUE NOT NULL, mode TEXT NOT NULL,
+    device TEXT NOT NULL, plan TEXT NOT NULL, amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
+    INSERT INTO orders VALUES ('old', 'order_old', 'test', '${device}', 'pass', 19900, 1)`);
+  const store = openStore({ key, mode: "test", db });
+  assert.equal(store.orderByToken("old").currency, "INR");
+  const server = site({
+    id: "rzp_test_123", secret, key, store, regional: true,
+    request: async (endpoint, data) =>
+      data ? { id: "order_r" + ++count, ...data } : payments[endpoint.split("/")[1]],
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const origin = "http://127.0.0.1:" + server.address().port;
+    const from = (country) => (country ? { "cf-ipcountry": country } : {});
+    const post = async (route, data, country) => {
+      const r = await fetch(origin + route, {
+        method: "POST",
+        headers: { origin, "Content-Type": "application/json", ...from(country) },
+        body: JSON.stringify(data),
+      });
+      return { status: r.status, ...(await r.json()) };
+    };
+    for (const [country, amount, currency] of [
+      ["IN", 19900, "INR"], ["AE", 2499, "AED"], ["KW", 1990, "KWD"], ["US", 999, "USD"],
+      ["XX", 999, "USD"], ["T1", 999, "USD"], ["constructor", 999, "USD"], [undefined, 999, "USD"],
+    ]) {
+      const shown = (await (await fetch(origin + "/config", { headers: from(country) })).json()).plans.pass;
+      // Whatever the page sends, the server sets the price.
+      const order = await post("/order", { device, plan: "pass", amount: 1, currency: "INR", country: "IN" }, country);
+      for (const p of [shown, order]) assert.deepEqual([p.amount, p.currency], [amount, currency], country);
+    }
+    const verify = (order, payment) => {
+      const id = "pay_" + order.order_id.slice(6);
+      payments[id] = { id, order_id: order.order_id, status: "captured", amount_refunded: 0, ...payment };
+      return post("/verify", {
+        token: order.token, razorpay_order_id: order.order_id, razorpay_payment_id: id,
+        razorpay_signature: hmac(secret, order.order_id + "|" + id),
+      });
+    };
+    const order = await post("/order", { device, plan: "pass" }, "AE");
+    assert.equal((await verify(order, { amount: 2499, currency: "INR" })).status, 409);
+    assert.equal((await verify(order, { amount: 2499, currency: "AED" })).status, 200);
+    assert.equal((await verify({ token: "old", order_id: "order_old" }, { amount: 19900, currency: "INR" })).status, 200);
+    console.log("Local price checks passed");
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+}
+run().then(abroad).catch((e) => {
   console.error(e);
   process.exit(1);
 });
