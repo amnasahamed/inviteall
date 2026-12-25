@@ -29,8 +29,8 @@ Prices and durations live only in [plans.cjs](website/plans.cjs). Neither plan r
 
 The app stays offline. A plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
 
-- **Google sign-in (Android):** the plan belongs to a Google account. The buyer signs in on the website and pays. In the app, Settings → Your plan → Sign in with Google opens the browser, and the site returns the code through an `app.inviteall.mobile://activate` link. Works on up to three phones per account. Reinstalling uses a new slot.
-- **Pasted code:** the user copies the ID from Settings → Your plan → Enter an activation code. Buyers use this only when Google sign-in is not configured. You can always use it from `/admin`.
+- **Google sign-in (Android):** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
+- **Pasted code:** the user copies the ID from Settings → Your plan → Enter an activation code. Buyers face this only when Google sign-in is not configured, so set it up before selling. You can always use it from `/admin`.
 
 An account is the email at first sign-in, pinned to Google’s permanent ID. Activation is **off** in the committed source (`web/activation.js` is `null`), so the default build is the free app.
 

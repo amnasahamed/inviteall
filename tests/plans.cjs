@@ -147,10 +147,22 @@ async function run() {
         action: "signin",
         url: "https://pay.example.com/connect?device=" + id,
       });
+      // The paid page's "Open InviteAll" button goes straight to the last step.
+      await ev("outbox.length=0;receive('activation','signin')");
+      assert.equal(await ev("outbox.at(-1).action"), "signin");
       await ev("access=null;state.planCode=null;closeSheet();receive('activation','bad')");
       await settled();
       assert.equal(await ev("unlimited()"), false);
       const lifetime = code(live, "lifetime");
+      await ev("showPlan()");
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (process.env.SHOT_FREE)
+        await p.screenshot({ path: process.env.SHOT_FREE });
+      await ev("ar=true;render();showPlan()");
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (process.env.SHOT_FREE)
+        await p.screenshot({ path: process.env.SHOT_FREE.replace(".png", "-ar.png") });
+      await ev("ar=false;render();closeSheet()");
       await ev("state.lock=true;receive('background')");
       await ev("receive('activation'," + JSON.stringify(lifetime) + ")");
       await settled();

@@ -157,6 +157,9 @@ function server({
       if (page === "/connect" || page === "/signin") {
         const device = query.get("device");
         if (page === "/connect" && !validDevice(device)) return json(400);
+        // Someone who just paid is already signed in, so skip straight to the last tap.
+        if (page === "/connect" && accounts.account(req) && !query.has("switch"))
+          return go("/connected?device=" + device, []);
         const { location, cookies } = accounts.start(
           page === "/connect"
             ? "/connected?device=" + device
@@ -179,48 +182,6 @@ function server({
         const to = person?.to || "/account";
         return go(
           to + (to.includes("?") ? "&" : "?") + "error=signin",
-          accounts.clear(),
-        );
-      }
-    }
-    if (req.method === "GET" && Object.hasOwn(assets, page)) {
-      if (page === "/admin" && !admin) return json(404);
-      const name = assets[page];
-      res.setHeader("Content-Type", types[name.split(".").pop()]);
-      return res.end(fs.readFileSync(path.join(__dirname, name)));
-    }
-    if (req.method === "GET" && req.url === "/config")
-      return json(200, {
-        enabled,
-        test: mode === "test",
-        plans,
-        google: !!accounts,
-        account: accounts?.account(req),
-      });
-    if (req.method === "GET" && accounts) {
-      const go = (location, cookies) => {
-        res.writeHead(302, { Location: location, "Set-Cookie": cookies });
-        res.end();
-      };
-      // The app opens /connect. The checkout opens /signin.
-      if (page === "/connect" || page === "/signin") {
-        const device = page === "/connect" ? query.get("device") : null;
-        if (page === "/connect" && !validDevice(device)) return json(400);
-        const { location, cookies } = accounts.start(device);
-        return go(location, cookies);
-      }
-      if (page === "/auth/callback") {
-        let person;
-        try {
-          person = await accounts.finish(req, query);
-        } catch (e) {
-          console.error(page, e.message);
-        }
-        const account = person?.sub && store.signIn(person.sub, person.email);
-        const to = person?.device ? "/connected?device=" + person.device : "/";
-        if (account) return go(to, accounts.session(account));
-        return go(
-          to + (to === "/" ? "?" : "&") + "error=signin",
           accounts.clear(),
         );
       }

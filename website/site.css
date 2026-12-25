@@ -169,3 +169,19 @@ label[hidden],
 textarea[hidden] {
   display: none;
 }
+.google.primary {
+  color: white;
+  background: #35242b;
+  border-color: #35242b;
+}
+b.note {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+details {
+  margin: 18px 0;
+}
+summary {
+  color: #654753;
+  cursor: pointer;
+}

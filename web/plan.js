@@ -106,10 +106,17 @@ function showPlan() {
         ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
         : "") +
       `<p>${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
-      btn(t("Got it", "حسنًا"), "closeSheet()", "cta") +
-      (canSignIn() && !(paid && !access.expires)
+      (canSignIn() && !paid
         ? btn(
             t("Sign in with Google", "تسجيل الدخول عبر Google"),
+            "googleSignIn()",
+            "cta",
+          )
+        : btn(t("Got it", "حسنًا"), "closeSheet()", "cta")) +
+      // A renewed pass is picked up the same way.
+      (canSignIn() && paid && access.expires
+        ? btn(
+            t("Refresh my plan", "تحديث خطتي"),
             "googleSignIn()",
             "plain",
           )
@@ -121,7 +128,7 @@ function showPlan() {
             "plain",
           )
         : "") +
-      (canActivate() && !(paid && !access.expires)
+      (canActivate() && !(paid && (canSignIn() || !access.expires))
         ? btn(
             t("Enter an activation code", "إدخال رمز التفعيل"),
             "activationSheet()",
@@ -150,6 +157,11 @@ let returnedCode = null;
 async function receiveCode(code) {
   if (code) returnedCode = code;
   if (!returnedCode || !ready || blocked) return;
+  // The paid page opens the app with this, so the buyer never handles a code.
+  if (returnedCode === "signin") {
+    returnedCode = null;
+    return googleSignIn();
+  }
   const problem = await acceptCode(returnedCode);
   returnedCode = null;
   if (problem) return toast(problem);

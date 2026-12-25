@@ -73,9 +73,10 @@ public class MainActivity extends Activity {
     // Any app or page can open this link. The interface accepts only a code signed for this phone.
     private void receiveLink(Intent intent){
         Uri uri=intent==null?null:intent.getData();
-        if(uri==null||!uri.isHierarchical()||!"app.inviteall.mobile".equals(uri.getScheme())||!"activate".equals(uri.getHost()))return;
+        if(uri==null||!uri.isHierarchical()||!"app.inviteall.mobile".equals(uri.getScheme()))return;
         if((intent.getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0)return;
-        String code=uri.getQueryParameter("code");
+        // "signin" asks the interface to start sign-in. "activate" returns with a code.
+        String code="signin".equals(uri.getHost())?"signin":"activate".equals(uri.getHost())?uri.getQueryParameter("code"):null;
         if(code==null||code.length()>300)return;
         returnedCode=code;
         deliverCode();

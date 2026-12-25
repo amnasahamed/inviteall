@@ -15,10 +15,16 @@
       <p id="email"></p>
       <button id="activate" hidden>Activate this phone</button>
       <div id="done" hidden>
-        <a class="google" id="back">Return to InviteAll</a>
-        <p>Didn’t open? Copy the code and paste it in the app.</p>
-        <textarea id="code" readonly aria-label="Activation code"></textarea>
-        <button class="quiet" id="copy">Copy code</button>
+        <a class="google primary" id="back">Return to InviteAll</a>
+        <details>
+          <summary>InviteAll didn’t open?</summary>
+          <p>
+            Copy this code. In the app, open Settings → Your plan → Enter an
+            activation code.
+          </p>
+          <textarea id="code" readonly aria-label="Activation code"></textarea>
+          <button class="quiet" id="copy">Copy code</button>
+        </details>
       </div>
       <p role="status" id="feedback"></p>
       <a class="google" id="again" hidden>Use another Google account</a>
@@ -44,7 +50,7 @@
     };
     const say = (text) => (get("feedback").textContent = text);
     get("again").href = device
-      ? "/connect?device=" + encodeURIComponent(device)
+      ? "/connect?switch=1&device=" + encodeURIComponent(device)
       : "/signin?to=account";
     fetch("/config")
       .then((r) => r.json())

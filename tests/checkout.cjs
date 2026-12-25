@@ -157,6 +157,14 @@ async function accounts() {
     assert.equal((await post("/activate", { device: phone(5) }, ali.cookie)).plan, "lifetime");
     assert.equal((await post("/order", { plan: "pass" }, ali.cookie)).status, 409);
 
+    // Already signed in after paying: no second trip to Google, unless asked.
+    assert.equal((await get(connect, hana.cookie)).headers.get("location"), "/connected?device=" + phone(1));
+    assert.match((await get(connect + "&switch=1", hana.cookie)).headers.get("location"), /^https:\/\/accounts\.google\.com/);
+    // Reloading the paid page finds the order again.
+    const again = await post("/status", { token: order.token });
+    assert.equal(again.status, 200);
+    assert.equal(again.account, "hana@example.com");
+
     // A refunded plan is not restored.
     store.refund("pay_g1");
     assert.equal((await post("/activate", { device: phone(4) }, hana.cookie)).error, "none");

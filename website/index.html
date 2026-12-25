@@ -37,13 +37,20 @@
             placeholder="Settings → Your plan → Enter a code"
         /></label>
         <button id="pay" disabled>Pay</button>
-        <small>One payment by UPI or card via Razorpay. No renewal.</small>
+        <small
+          ><b class="note">For the Android app only. Not for iPhone.</b><br />One
+          payment by UPI or card via Razorpay. No renewal.</small
+        >
       </form>
       <section id="done" hidden>
         <p id="summary"></p>
         <p id="next" hidden>
-          In InviteAll on your phone, open Settings → Your plan → Sign in with
-          Google. Choose <span id="owner"></span>.
+          <a class="google primary" id="open" hidden>Open InviteAll to activate</a>
+          <span id="steps"
+            >On your Android phone, open InviteAll → Settings → Your plan → Sign
+            in with Google.</span
+          >
+          Your plan is saved to <span id="owner"></span>.
         </p>
         <textarea id="code" readonly aria-label="Activation code"></textarea>
         <button id="copy">Copy code</button>
@@ -90,6 +97,11 @@
       get("code").value = result.code;
       get("next").hidden = !result.account;
       get("owner").textContent = result.account;
+      // Chrome opens the app, or its Play Store page if it is not installed.
+      get("open").href =
+        "intent://signin#Intent;scheme=app.inviteall.mobile;package=app.inviteall.mobile;end";
+      get("open").hidden = !/Android/.test(navigator.userAgent);
+      get("steps").hidden = !get("open").hidden;
       for (const id of ["code", "copy", "howto"])
         get(id).hidden = !!result.account;
       get("summary").textContent =
@@ -123,7 +135,7 @@
       if (!token) return;
       try {
         const result = await api("/status", { token });
-        if (result.code) show(result);
+        if (result.status === 200) show(result);
       } catch (e) {
         if (/^4/.test(e.message)) localStorage.removeItem(saved);
       }
