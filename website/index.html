@@ -16,7 +16,15 @@
       </p>
       <form id="checkout">
         <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
-        <label
+        <p id="who" hidden>
+          <span id="email"></span><br /><a href="#" id="signout"
+            >Use another account</a
+          >
+        </p>
+        <a class="google" id="google" href="/signin" hidden
+          >Sign in with Google to continue</a
+        >
+        <label id="paste"
           >Installation ID<input
             id="device"
             autocomplete="off"
@@ -33,9 +41,13 @@
       </form>
       <section id="done" hidden>
         <p id="summary"></p>
+        <p id="next" hidden>
+          In InviteAll on your phone, open Settings → Your plan → Sign in with
+          Google. Choose <span id="owner"></span>.
+        </p>
         <textarea id="code" readonly aria-label="Activation code"></textarea>
         <button id="copy">Copy code</button>
-        <p>
+        <p id="howto">
           In InviteAll, open Settings → Your plan → Enter an activation code and
           paste it. It works only on that phone.
         </p>
@@ -46,8 +58,10 @@
     </article>
     <small
       >Your guest list stays on your phone.<br />Reinstalled or changed phones?
-      <a href="mailto:hello@moregoodthings.in">Contact us</a> with your payment
-      ID.</small
+      <span id="moved"
+        ><a href="mailto:hello@moregoodthings.in">Contact us</a> with your
+        payment ID.</span
+      ></small
     >
   </main>
   <script>
@@ -74,6 +88,10 @@
       get("checkout").hidden = true;
       get("done").hidden = false;
       get("code").value = result.code;
+      get("next").hidden = !result.account;
+      get("owner").textContent = result.account;
+      for (const id of ["code", "copy", "howto"])
+        get(id).hidden = !!result.account;
       get("summary").textContent =
         "Paid. " +
         plans[result.plan].name +
@@ -129,6 +147,15 @@
           feedback.textContent = "Payments aren’t open yet.";
           return;
         }
+        if (config.google) {
+          get("paste").hidden = get("device").disabled = true;
+          get("google").hidden = !!config.account;
+          get("who").hidden = pay.hidden = !config.account;
+          get("email").textContent = "Signed in as " + config.account;
+          get("moved").textContent = "Sign in with the same Google account.";
+          if (new URLSearchParams(location.search).has("error"))
+            feedback.textContent = "Google sign-in didn’t finish. Please try again.";
+        }
         await resume();
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -149,6 +176,11 @@
       } catch {
         feedback.textContent = "Press and hold the code to copy it.";
       }
+    };
+    get("signout").onclick = async (e) => {
+      e.preventDefault();
+      await api("/signout", {});
+      location.reload();
     };
     get("another").onclick = () => {
       localStorage.removeItem(saved);
@@ -183,8 +215,12 @@
             verify();
           },
         }).open();
-      } catch {
-        feedback.textContent = "Couldn’t start checkout. Please try again.";
+      } catch (e) {
+        feedback.textContent =
+          {
+            401: "Your sign-in expired. Reload and sign in again.",
+            409: "This Google account already has Lifetime. Sign in from the app to use it.",
+          }[e.message] || "Couldn’t start checkout. Please try again.";
         pay.disabled = false;
       }
     };

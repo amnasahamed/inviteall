@@ -6,6 +6,8 @@ const canActivate = () => !!activation && (!isIphone() || activation.ios);
 function localDay(d = new Date()) {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 }
+// iPhone has no sign-in: Apple would still require in-app purchase.
+const canSignIn = () => canActivate() && !isIphone() && !!activation.site;
 function unlimited() {
   return (
     canActivate() &&
@@ -103,8 +105,22 @@ function showPlan() {
       (expired
         ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
         : "") +
-      `<p>${paid ? t("Your plan works on this phone, without an account.", "تعمل خطتك على هذا الهاتف دون حساب.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
+      `<p>${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
       btn(t("Got it", "حسنًا"), "closeSheet()", "cta") +
+      (canSignIn() && !(paid && !access.expires)
+        ? btn(
+            t("Sign in with Google", "تسجيل الدخول عبر Google"),
+            "googleSignIn()",
+            "plain",
+          )
+        : "") +
+      (canSignIn()
+        ? btn(
+            t("Manage or delete account", "إدارة الحساب أو حذفه"),
+            "native('signin',{url:activation.site+'/account'})",
+            "plain",
+          )
+        : "") +
       (canActivate() && !(paid && !access.expires)
         ? btn(
             t("Enter an activation code", "إدخال رمز التفعيل"),
@@ -115,13 +131,35 @@ function showPlan() {
   );
 }
 // Store rules: keep this screen free of prices, links and mentions of where to buy.
-function activationSheet() {
-  if (!canActivate()) return;
+function installId() {
   state.installId ||= Array.from(
     crypto.getRandomValues(new Uint8Array(12)),
     (x) => x.toString(16).padStart(2, "0"),
   ).join("");
   save();
+  return state.installId;
+}
+// Opens the phone's browser. The plan comes back as a signed code for this ID.
+function googleSignIn() {
+  if (!canSignIn()) return;
+  native("signin", {
+    url: activation.site + "/connect?device=" + installId(),
+  });
+}
+let returnedCode = null;
+async function receiveCode(code) {
+  if (code) returnedCode = code;
+  if (!returnedCode || !ready || blocked) return;
+  const problem = await acceptCode(returnedCode);
+  returnedCode = null;
+  if (problem) return toast(problem);
+  // An interrupted invitation asks its own question first.
+  if (state.interrupted) return toast(planLabel());
+  showPlan();
+}
+function activationSheet() {
+  if (!canActivate()) return;
+  installId();
   sheet(
     t("Activation code", "رمز التفعيل"),
     `<p>${t("A code works only with this installation ID. Tap to copy it.", "يعمل الرمز مع معرّف التثبيت هذا فقط. اضغط لنسخه.")}</p>` +
@@ -174,21 +212,21 @@ async function restorePlan() {
   }
 }
 async function applyCode() {
-  const snapshot = state,
-    fail = (text) => {
-      if (el("planError")) el("planError").textContent = text;
-    };
-  const found = await readCode(snapshot, el("planCode").value);
-  if (state !== snapshot) return;
-  if (!found)
-    return fail(
-      t(
-        "This code doesn’t match this phone. Check that you copied all of it.",
-        "الرمز لا يطابق هذا الهاتف. تأكد من نسخه كاملًا.",
-      ),
+  const problem = await acceptCode(el("planCode").value);
+  if (!problem) showPlan();
+  else if (el("planError")) el("planError").textContent = problem;
+}
+// Returns what went wrong, or an empty string.
+async function acceptCode(code) {
+  const snapshot = state;
+  const found = await readCode(snapshot, code);
+  if (!found || state !== snapshot)
+    return t(
+      "This code doesn’t match this phone. Check that you copied all of it.",
+      "الرمز لا يطابق هذا الهاتف. تأكد من نسخه كاملًا.",
     );
   if (found.expires && Date.now() >= found.expires * 1000)
-    return fail(t("This code has expired.", "انتهت صلاحية هذا الرمز."));
+    return t("This code has expired.", "انتهت صلاحية هذا الرمز.");
   // An older code never shortens the current plan.
   if (
     !unlimited() ||
@@ -198,8 +236,8 @@ async function applyCode() {
     snapshot.planCode = found.code;
   }
   save();
-  render();
-  showPlan();
+  if (!blocked) render();
+  return "";
 }
 
 function privacyPolicy() {
@@ -219,5 +257,8 @@ function privacyPolicy() {
     )+"</p>"+(canActivate() ? "<p>"+t(
     "If you use an activation code, it is tied to a random installation ID that you choose to share. The ID contains no contact or guest details. The app checks the code on your device. Your plan and ID stay on this phone if you delete your other data.",
     "إذا استخدمت رمز تفعيل، فهو مرتبط بمعرّف تثبيت عشوائي تختار مشاركته. لا يحتوي المعرّف على بيانات جهات الاتصال أو الضيوف. يتحقق التطبيق من الرمز على جهازك. تبقى خطتك ومعرّفك على هذا الهاتف إذا حذفت بياناتك الأخرى."
+    )+"</p>" : "")+(canSignIn() ? "<p>"+t(
+    "Signing in with Google is optional and happens in your browser. We keep your email address, a Google account ID and up to three installation IDs to restore your plan. To delete the account, open Your plan and choose Manage or delete account.",
+    "تسجيل الدخول عبر Google اختياري ويتم في المتصفح. نحتفظ ببريدك الإلكتروني ومعرّف حساب Google وما يصل إلى ثلاثة معرّفات تثبيت لاستعادة خطتك. لحذف الحساب، افتح خطتك واختر إدارة الحساب أو حذفه."
     )+"</p>" : "")+"<p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
 }

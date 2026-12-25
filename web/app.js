@@ -176,7 +176,10 @@ function receive(action, payload) {
         blocked = state.lock;
         render();
         if (blocked) authenticate("unlock");
-        else recover();
+        else {
+          recover();
+          receiveCode();
+        }
       } catch {
         ready = false;
         receive("loadError");
@@ -239,9 +242,15 @@ function receive(action, payload) {
       else if (permissionDenied) {
         permissionDenied = false;
         denied();
-      }
+      } else receiveCode();
       break;
     }
+    case "activation":
+      receiveCode(payload);
+      break;
+    case "signinFailed":
+      toast(t("Couldn’t open your browser", "تعذّر فتح المتصفح"));
+      break;
     case "contacts":
       waiting = false;
       el("phone").classList.remove("syncing");

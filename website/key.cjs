@@ -1,6 +1,7 @@
 // Creates the signing key and writes the matching public key into the app.
 //   node website/key.cjs --live        store builds, activation on Android only
 //   node website/key.cjs --live --ios  also enable activation on iPhone (see README)
+//   add --site https://pay.example.com to offer Google sign-in in the Android app
 //   node website/key.cjs --test        private testing with Razorpay test keys
 //   node website/key.cjs               turn activation off
 const fs = require("node:fs"),
@@ -23,15 +24,16 @@ if (require.main === module) {
       ? "test"
       : null;
   const output = path.join(__dirname, "../web/activation.js");
+  const before = /^const activation = (.*);$/m.exec(
+    fs.readFileSync(output, "utf8"),
+  );
+  const previous = before && JSON.parse(before[1]);
   let config = null;
   if (mode) {
     const file = keyFile(mode);
     if (!fs.existsSync(file)) {
       // A replacement key would reject every code already sold.
-      if (
-        mode === "live" &&
-        fs.readFileSync(output, "utf8").includes('"mode":"live"')
-      )
+      if (mode === "live" && previous?.mode === "live")
         throw Error(
           `The app already has a live key. Restore ${file} from your backup.`,
         );
@@ -47,11 +49,19 @@ if (require.main === module) {
     const { kty, crv, x, y } = crypto
       .createPublicKey(fs.readFileSync(file))
       .export({ format: "jwk" });
+    const at = process.argv.indexOf("--site");
+    const site =
+      at > 0 ? process.argv[at + 1] : previous?.mode === mode && previous.site;
+    if (site && (!site.startsWith("https://") || new URL(site).origin !== site))
+      throw Error("--site must look like https://pay.example.com");
+    // scripts/play.sh expects mode first.
     config = {
       mode,
       ios: process.argv.includes("--ios"),
+      ...(site ? { site } : {}),
       key: { kty, crv, x, y },
     };
+    console.log("Google sign-in in the app: " + (site || "off"));
     console.log(
       "Back up " + file + ". Without it, no new codes will work in this build.",
     );

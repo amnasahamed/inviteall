@@ -148,3 +148,24 @@ textarea {
 a {
   color: #8d1639;
 }
+.google {
+  display: block;
+  margin: 18px auto 10px;
+  padding: 13px;
+  color: #1f1f1f;
+  background: white;
+  border: 1px solid #747775;
+  border-radius: 50px;
+  text-decoration: none;
+}
+button.quiet {
+  color: #8d1639;
+  background: none;
+  padding: 8px;
+}
+button[hidden],
+.google[hidden],
+label[hidden],
+textarea[hidden] {
+  display: none;
+}

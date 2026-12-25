@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>InviteAll</title>
+  <link rel="icon" href="/icon.png" />
+  <link rel="stylesheet" href="/site.css" />
+  <!-- The Android app opens this page. Store rules: no prices, and no link or
+       mention that leads to the checkout. tests/checkout.cjs checks this. -->
+  <main>
+    <article>
+      <img src="/icon.png" width="78" alt="" />
+      <h1 id="title">One moment…</h1>
+      <p id="email"></p>
+      <button id="activate" hidden>Activate this phone</button>
+      <div id="done" hidden>
+        <a class="google" id="back">Return to InviteAll</a>
+        <p>Didn’t open? Copy the code and paste it in the app.</p>
+        <textarea id="code" readonly aria-label="Activation code"></textarea>
+        <button class="quiet" id="copy">Copy code</button>
+      </div>
+      <p role="status" id="feedback"></p>
+      <a class="google" id="again" hidden>Use another Google account</a>
+      <p id="policy" hidden>
+        Deleting removes your email, Google ID and phone list. We keep payment
+        records without them, for accounting.
+      </p>
+      <button class="quiet" id="remove" hidden>Delete my InviteAll account</button>
+    </article>
+    <small><a href="mailto:hello@moregoodthings.in">Get help</a></small>
+  </main>
+  <script>
+    const get = (id) => document.getElementById(id),
+      query = new URLSearchParams(location.search),
+      device = query.get("device") || "";
+    const post = async (route, data) => {
+      const r = await fetch(route, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      return { ok: r.ok, status: r.status, ...(await r.json()) };
+    };
+    const say = (text) => (get("feedback").textContent = text);
+    get("again").href = device
+      ? "/connect?device=" + encodeURIComponent(device)
+      : "/signin?to=account";
+    fetch("/config")
+      .then((r) => r.json())
+      .then(({ account }) => {
+        get("again").hidden = false;
+        if (!device) {
+          get("title").textContent = "Your InviteAll account";
+          get("email").textContent = account
+            ? "Signed in as " + account
+            : "Sign in to delete your account and its data.";
+          get("again").textContent = account
+            ? "Use another Google account"
+            : "Sign in with Google";
+          get("policy").hidden = false;
+          get("remove").hidden = !account;
+          if (query.has("error")) say("Sign-in didn’t finish. Please try again.");
+          return;
+        }
+        if (!account || query.has("error")) {
+          get("title").textContent = "Sign-in didn’t finish";
+          return say("Please try again.");
+        }
+        get("title").textContent = "Activate this phone?";
+        get("email").textContent = "Signed in as " + account;
+        get("activate").hidden = false;
+      })
+      .catch(() => say("Something went wrong. Please reload."));
+    get("activate").onclick = async () => {
+      get("activate").disabled = true;
+      say("");
+      try {
+        const result = await post("/activate", { device });
+        if (!result.ok) {
+          get("activate").disabled = false;
+          return say(
+            {
+              none: "This Google account has no active InviteAll plan.",
+              limit:
+                "This plan is already on three phones. Contact us to move it.",
+            }[result.error] || "Your sign-in expired. Please sign in again.",
+          );
+        }
+        get("activate").hidden = get("again").hidden = true;
+        get("title").textContent = "You’re all set";
+        get("code").value = result.code;
+        get("done").hidden = false;
+        get("back").href =
+          "app.inviteall.mobile://activate?code=" +
+          encodeURIComponent(result.code);
+        location.href = get("back").href;
+      } catch {
+        get("activate").disabled = false;
+        say("Couldn’t connect. Please try again.");
+      }
+    };
+    get("copy").onclick = async () => {
+      get("code").select();
+      try {
+        await navigator.clipboard.writeText(get("code").value);
+        get("copy").textContent = "Copied";
+      } catch {
+        say("Press and hold the code to copy it.");
+      }
+    };
+    get("remove").onclick = async () => {
+      if (
+        !confirm(
+          "Delete your InviteAll account? You won’t be able to restore your plan on a new phone. Guests saved on your phone are not affected.",
+        )
+      )
+        return;
+      const { ok } = await post("/account/delete", {});
+      if (!ok) return say("Your sign-in expired. Please sign in again.");
+      for (const id of ["activate", "remove", "done"]) get(id).hidden = true;
+      get("title").textContent = "Account deleted";
+      get("email").textContent = "";
+    };
+  </script>
+</html>

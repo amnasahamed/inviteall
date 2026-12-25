@@ -46,6 +46,7 @@ async function run() {
               JSON.stringify({
                 mode: "live",
                 ios: false,
+                site: "https://pay.example.com",
                 key: publicKey.export({ format: "jwk" }),
               }),
           })
@@ -138,6 +139,27 @@ async function run() {
       await settled();
       assert.equal(await ev("state.guests.length"), 0);
       assert.equal(await ev("unlimited()"), true, "survives a data reset");
+      // Google sign-in returns through a link, possibly while the app is locked.
+      await ev("showPlan()");
+      assert.match(await ev("el('modal').textContent"), /delete account/);
+      await ev("googleSignIn()");
+      assert.deepEqual(await ev("outbox.at(-1)"), {
+        action: "signin",
+        url: "https://pay.example.com/connect?device=" + id,
+      });
+      await ev("access=null;state.planCode=null;closeSheet();receive('activation','bad')");
+      await settled();
+      assert.equal(await ev("unlimited()"), false);
+      const lifetime = code(live, "lifetime");
+      await ev("state.lock=true;receive('background')");
+      await ev("receive('activation'," + JSON.stringify(lifetime) + ")");
+      await settled();
+      assert.equal(await ev("unlimited()"), false, "waits for the lock");
+      assert.equal(await ev("el('app').dataset.p"), "locked");
+      await ev("receive('foreground');receive('auth',true)");
+      await settled();
+      assert.equal(await ev("unlimited()"), true);
+      await ev("state.lock=false;save()");
       // Store rules: nothing in the app may mention a price or where to buy.
       await ev("activationSheet()");
       assert.doesNotMatch(
@@ -151,6 +173,7 @@ async function run() {
       assert.doesNotMatch(await ev("el('modal').textContent"), /code/i);
       await ev("activation.ios=true");
       assert.equal(await ev("unlimited()"), true);
+      assert.equal(await ev("canSignIn()"), false, "no sign-in on iPhone");
     }
     assert.deepEqual(errors, []);
     console.log("Daily limit, recovery, rollover and plan checks passed");

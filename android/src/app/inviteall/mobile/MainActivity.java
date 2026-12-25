@@ -27,7 +27,8 @@ import org.json.*;
 public class MainActivity extends Activity {
     private WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private boolean paused, authenticating;
+    private boolean paused, authenticating, loaded;
+    private String returnedCode;
     private ValueCallback<Uri[]> picker;
     private static final String START="file:///android_asset/index.html";
 
@@ -64,8 +65,25 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(),"Invite");
+        if(state==null)receiveLink(getIntent());
         web.loadUrl(START);
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->emit("back",null));
+    }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);receiveLink(intent);}
+    // Any app or page can open this link. The interface accepts only a code signed for this phone.
+    private void receiveLink(Intent intent){
+        Uri uri=intent==null?null:intent.getData();
+        if(uri==null||!uri.isHierarchical()||!"app.inviteall.mobile".equals(uri.getScheme())||!"activate".equals(uri.getHost()))return;
+        if((intent.getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0)return;
+        String code=uri.getQueryParameter("code");
+        if(code==null||code.length()>300)return;
+        returnedCode=code;
+        deliverCode();
+    }
+    private void deliverCode(){
+        if(!loaded||returnedCode==null)return;
+        emit("activation",returnedCode);
+        returnedCode=null;
     }
     @Override public void onBackPressed(){emit("back",null);}
     @Override protected void onActivityResult(int code,int result,Intent data){
@@ -112,11 +130,20 @@ public class MainActivity extends Activity {
                             web.performHapticFeedback(effect);
                             break;
                         case "exit":moveTaskToBack(true);break;
-                        case "load":worker.execute(()->store(null));break;
+                        case "load":
+                            // A link can start the app, so hold its code until the saved data is in place.
+                            worker.execute(()->{store(null);runOnUiThread(()->{loaded=true;deliverCode();});});
+                            break;
                         case "save":worker.execute(()->store(m.optString("json")));break;
                         case "auth":authenticate(m.optBoolean("ar"));break;
                         case "settings":
                             startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+                            break;
+                        case "signin":
+                            Uri site=Uri.parse(m.optString("url"));
+                            if(!"https".equals(site.getScheme())||!Arrays.asList("/connect","/account").contains(site.getPath())){emit("signinFailed",null);break;}
+                            try{startActivity(new Intent(Intent.ACTION_VIEW,site).addCategory(Intent.CATEGORY_BROWSABLE));}
+                            catch(RuntimeException e){emit("signinFailed",null);}
                             break;
                         case "copy":
                             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("InviteAll",m.optString("text")));

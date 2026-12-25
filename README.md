@@ -1,6 +1,6 @@
 # InviteAll
 
-A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. The app itself needs no server, account or API keys.
+A local wedding guest manager for iOS 16+ and Android 11+. The installed apps use a bundled HTML/CSS/JS interface in WKWebView and Android WebView. The Swift and Java hosts own permission prompts, contact access, file storage, biometrics and WhatsApp handoff. The free app needs no server, account or API keys.
 
 See [the 50-item implementation guide](Changes.md) for the full walkthrough and test coverage.
 
@@ -27,26 +27,32 @@ Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For a
 
 Prices and durations live only in [plans.cjs](website/plans.cjs). Neither plan renews.
 
-The app stays offline. A plan is a signed code tied to one installation ID, which the app checks on the device. The user copies the ID from Settings → Your plan → Enter an activation code. A code is issued after a verified Razorpay payment on the website, or by you. Activation is **off** in the committed source (`web/activation.js` is `null`), so the default build is the free app.
+The app stays offline. A plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
+
+- **Google sign-in (Android):** the plan belongs to a Google account. The buyer signs in on the website and pays. In the app, Settings → Your plan → Sign in with Google opens the browser, and the site returns the code through an `app.inviteall.mobile://activate` link. Works on up to three phones per account. Reinstalling uses a new slot.
+- **Pasted code:** the user copies the ID from Settings → Your plan → Enter an activation code. Buyers use this only when Google sign-in is not configured. You can always use it from `/admin`.
+
+An account is the email at first sign-in, pinned to Google’s permanent ID. Activation is **off** in the committed source (`web/activation.js` is `null`), so the default build is the free app.
 
 The free allowance is shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
 
-Limits of an offline check: changing the phone clock can reset the free allowance or stretch a pass, and a refund cannot switch off a code already in the app. Reinstalling or changing phones creates a new ID, so issue a new code after checking the payment ID.
+Limits of an offline check: changing the phone clock can reset the free allowance or stretch a pass, and a refund cannot switch off a code already in the app. Without Google sign-in, reinstalling or changing phones creates a new ID, so issue a new code after checking the payment ID.
 
 ### Activate a user yourself
 
-Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, paste the user’s installation ID, choose a plan and send them the code. Or, on the machine that holds the key and database:
+Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, enter the user’s Google email or installation ID and choose a plan. With an email, they only need to sign in from the app, even if they have never signed in before. With an ID, send them the code. **Reset phones** frees all three slots. Or, on the machine that holds the key and database:
 
 ```bash
-PLAN_MODE=live npm run activate -- <installation ID> pass --days 30 --note "Name"
+PLAN_MODE=live npm run activate -- <email or installation ID> pass --days 30 --note "Name"
 ```
 
 ### Store rules
 
 Read this before you ship a build with activation on. Checked December 2026.
 
-- **Android:** Google Play lets an app unlock something [paid for elsewhere](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN), but the app may not lead users to that payment. The activation screen therefore has no price, link or mention of the website, and `tests/plans.cjs` checks this. Keep it that way in the Play listing too.
-- **iPhone:** [Guideline 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) says apps may not unlock features with their own mechanisms “such as license keys”. 3.1.3(b) allows plans bought on a website only if they are also sold as in-app purchases. Activation is off on iPhone unless you pass `--ios`, which risks rejection or removal.
+- **Android:** Google Play lets an app unlock something [paid for elsewhere](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN), but the app may not lead users to that payment. The activation screen therefore has no price, link or mention of the website, and neither do the `/connected` and `/account` pages the app opens. The tests check this. Keep it that way in the Play listing too.
+- **Account deletion:** Play requires [an in-app path and a public web page](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en). The app links to `/account` from Your plan. Enter that address in Play Console, and update the Data safety form to declare email address, user IDs and purchase history.
+- **iPhone:** [Guideline 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) says apps may not unlock features with their own mechanisms “such as license keys”. 3.1.3(b) allows plans bought on a website only if they are also sold as in-app purchases. Activation is off on iPhone unless you pass `--ios`, which risks rejection or removal. Google sign-in does not change this rule, so it is not offered on iPhone.
 
 ### Try it locally
 
@@ -58,7 +64,7 @@ Use Node 22.13 or newer.
 
 ### Go live
 
-1. On your own computer run `node website/key.cjs --live`. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes. Commit the updated `web/activation.js`: the public half is not secret, and a release built without it drops every buyer to the free plan.
+1. On your own computer run `node website/key.cjs --live --site https://pay.example.com` with your real payment address. The app has this address built in. Leave out `--site` to skip Google sign-in. It creates `~/.inviteall-plan-live.pem` and puts the public half in the app. Back the file up privately and never commit it. If you lose it, new codes need a new app release. If it leaks, anyone can make codes. Commit the updated `web/activation.js`: the public half is not secret, and a release built without it drops every buyer to the free plan.
 2. Host `node website/server.cjs` behind HTTPS on its own address, as one process with a persistent disk. A reverse proxy must pass on the original `Host` header (`proxy_set_header Host $host;` in nginx). Set:
 
    | Variable | Value |
@@ -69,12 +75,14 @@ Use Node 22.13 or newer.
    | `PLAN_DB` | Path to the database on the persistent disk |
    | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Live keys, with automatic capture on |
    | `RAZORPAY_WEBHOOK_SECRET` | The secret you chose for the webhook |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the next step |
    | `ADMIN_TOKEN` | A random string of 24 or more characters |
    | `HOST`, `PORT` | `0.0.0.0` and the host’s port, if it needs them |
 
-3. In Razorpay, add a webhook to `/webhook` for `payment.captured` and `refund.processed`.
-4. Make one real purchase and refund it, then build the app with `scripts/play.sh`.
-5. Back up the database. It holds installation IDs, plans, payment IDs and your notes, and no guest data.
+3. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), set up the consent screen with the `openid` and `email` scopes and publish it. Create an OAuth client of type **Web application** with the redirect URI `https://pay.example.com/auth/callback`. No Android client is needed.
+4. In Razorpay, add a webhook to `/webhook` for `payment.captured` and `refund.processed`.
+5. Make one real purchase, sign in from a phone, then refund it. Build the app with `scripts/play.sh`.
+6. Back up the database. It holds emails, Google account IDs, installation IDs, plans, payment IDs and your notes, and no guest data.
 
 The server charges its own prices, checks every payment against Razorpay before issuing a code, and issues one code per order. If a buyer closes the page early, reopening it in the same browser recovers the code. See [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).
 

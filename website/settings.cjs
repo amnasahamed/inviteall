@@ -13,6 +13,8 @@ function settings(env = process.env) {
     secret: env.RAZORPAY_KEY_SECRET,
     webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
     adminToken: env.ADMIN_TOKEN,
+    googleId: env.GOOGLE_CLIENT_ID,
+    googleSecret: env.GOOGLE_CLIENT_SECRET,
     origin: env.PUBLIC_ORIGIN,
   };
 }

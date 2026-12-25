@@ -42,14 +42,13 @@
         <form id="grant">
           <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
           <label
-            >Installation ID from the user<input
-              id="device"
+            >Google email or installation ID<input
+              id="owner"
               autocomplete="off"
               autocapitalize="off"
+              spellcheck="false"
               required
-              maxlength="24"
-              pattern="[a-f0-9]{24}"
-              title="24 letters and numbers, copied from the app"
+              maxlength="254"
           /></label>
           <label id="length"
             >Days<input id="days" type="number" min="1" max="3650" required
@@ -60,7 +59,7 @@
               maxlength="200"
               placeholder="Name, or the old payment ID"
           /></label>
-          <button>Create code</button>
+          <button>Activate</button>
         </form>
         <textarea id="code" readonly hidden aria-label="Activation code"></textarea>
         <form id="find">
@@ -121,13 +120,22 @@
             g.source === "admin" ? "activated by you" : g.payment_id,
             g.refunded ? "REFUNDED" : "",
             day(g.created_at),
-            g.device,
+            g.account || g.device,
             g.note,
           ]
             .filter(Boolean)
             .join(" · ");
-          again.textContent = "Copy code";
-          again.onclick = () => copy(g.code);
+          again.textContent = g.account ? "Reset phones" : "Copy code";
+          again.onclick = async () => {
+            if (!g.account) return copy(g.code);
+            if (!confirm(`Let ${g.account} activate three new phones?`)) return;
+            try {
+              await api("reset-phones", { account: g.account });
+              feedback.textContent = "Phones reset.";
+            } catch (e) {
+              feedback.textContent = e.message;
+            }
+          };
           li.append(document.createElement("br"), again);
           return li;
         }),
@@ -168,15 +176,18 @@
     });
     get("find").onsubmit = guard(list);
     get("grant").onsubmit = guard(async () => {
+      const owner = get("owner").value.trim();
       const { grant } = await api("grant", {
-        device: get("device").value,
+        [owner.includes("@") ? "account" : "device"]: owner,
         plan: chosen(),
         days: get("days").disabled ? undefined : Number(get("days").value),
         note: get("note").value,
       });
-      get("device").value = get("note").value = "";
+      get("owner").value = get("note").value = "";
       await list();
-      await copy(grant.code);
+      get("code").hidden = true;
+      if (grant.code) return copy(grant.code);
+      feedback.textContent = `Activated. Ask ${grant.account} to open Settings → Your plan → Sign in with Google.`;
     });
   </script>
 </html>

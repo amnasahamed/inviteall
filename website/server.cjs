@@ -4,9 +4,12 @@ const http = require("node:http"),
   crypto = require("node:crypto");
 const { plans, currency } = require("./plans.cjs");
 const { openStore, validDevice } = require("./store.cjs");
+const { google, same } = require("./google.cjs");
 const assets = {
   "/": "index.html",
   "/admin": "admin.html",
+  "/connected": "connected.html",
+  "/account": "connected.html",
   "/site.css": "site.css",
   "/icon.png": "../web/art/icon.png",
   "/logo.svg": "../web/art/Signature.svg",
@@ -20,11 +23,6 @@ const types = {
   png: "image/png",
   woff2: "font/woff2",
 };
-const same = (a, b) =>
-  crypto.timingSafeEqual(
-    crypto.createHash("sha256").update(String(a)).digest(),
-    crypto.createHash("sha256").update(String(b)).digest(),
-  );
 const hmac = (secret, text) =>
   crypto.createHmac("sha256", secret).update(text).digest("hex");
 function server({
@@ -32,6 +30,9 @@ function server({
   secret,
   webhookSecret,
   adminToken,
+  googleId,
+  googleSecret,
+  exchange,
   origin: publicOrigin,
   key,
   mode = "test",
@@ -63,6 +64,13 @@ function server({
     throw Error("Live payments need RAZORPAY_WEBHOOK_SECRET.");
   if (adminToken && adminToken.length < 24)
     throw Error("ADMIN_TOKEN must have at least 24 characters.");
+  if (!!googleId !== !!googleSecret)
+    throw Error("Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.");
+  let origin = publicOrigin || "";
+  const accounts =
+    googleId && key
+      ? google({ id: googleId, secret: googleSecret, exchange, origin: () => origin })
+      : null;
   const enabled = !!(id && secret && key),
     admin = !!(adminToken && key);
 
@@ -79,6 +87,7 @@ function server({
       return null;
     const grant = store.grant({
       device: order.device,
+      account: order.account,
       plan: order.plan,
       source: "payment",
       orderId: order.order_id,
@@ -88,6 +97,7 @@ function server({
   }
   const receipt = (g) => ({
     code: g.code,
+    account: g.account,
     plan: g.plan,
     expires: g.expires,
     payment: g.payment_id,
@@ -119,10 +129,11 @@ function server({
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(obj));
     };
-    const origin = publicOrigin || "http://127.0.0.1:" + req.socket.localPort;
+    origin ||= "http://127.0.0.1:" + req.socket.localPort;
     if (req.headers.host !== new URL(origin).host) return json(403);
     // Shared links and ads add query strings such as ?utm_source=.
-    const page = req.url.split("?")[0];
+    const [page, search] = req.url.split("?"),
+      query = new URLSearchParams(search);
     if (req.method === "GET" && Object.hasOwn(assets, page)) {
       if (page === "/admin" && !admin) return json(404);
       const name = assets[page];
@@ -130,7 +141,90 @@ function server({
       return res.end(fs.readFileSync(path.join(__dirname, name)));
     }
     if (req.method === "GET" && req.url === "/config")
-      return json(200, { enabled, test: mode === "test", plans });
+      return json(200, {
+        enabled,
+        test: mode === "test",
+        plans,
+        google: !!accounts,
+        account: accounts?.account(req),
+      });
+    if (req.method === "GET" && accounts) {
+      const go = (location, cookies) => {
+        res.writeHead(302, { Location: location, "Set-Cookie": cookies });
+        res.end();
+      };
+      // The app opens /connect. The checkout and account page open /signin.
+      if (page === "/connect" || page === "/signin") {
+        const device = query.get("device");
+        if (page === "/connect" && !validDevice(device)) return json(400);
+        const { location, cookies } = accounts.start(
+          page === "/connect"
+            ? "/connected?device=" + device
+            : query.get("to") === "account"
+              ? "/account"
+              : "/",
+        );
+        return go(location, cookies);
+      }
+      if (page === "/auth/callback") {
+        let person;
+        try {
+          person = await accounts.finish(req, query);
+        } catch (e) {
+          console.error(page, e.message);
+        }
+        const account = person?.sub && store.signIn(person.sub, person.email);
+        if (account) return go(person.to, accounts.session(account));
+        // When unsure where this began, avoid the checkout: the app may not lead there.
+        const to = person?.to || "/account";
+        return go(
+          to + (to.includes("?") ? "&" : "?") + "error=signin",
+          accounts.clear(),
+        );
+      }
+    }
+    if (req.method === "GET" && Object.hasOwn(assets, page)) {
+      if (page === "/admin" && !admin) return json(404);
+      const name = assets[page];
+      res.setHeader("Content-Type", types[name.split(".").pop()]);
+      return res.end(fs.readFileSync(path.join(__dirname, name)));
+    }
+    if (req.method === "GET" && req.url === "/config")
+      return json(200, {
+        enabled,
+        test: mode === "test",
+        plans,
+        google: !!accounts,
+        account: accounts?.account(req),
+      });
+    if (req.method === "GET" && accounts) {
+      const go = (location, cookies) => {
+        res.writeHead(302, { Location: location, "Set-Cookie": cookies });
+        res.end();
+      };
+      // The app opens /connect. The checkout opens /signin.
+      if (page === "/connect" || page === "/signin") {
+        const device = page === "/connect" ? query.get("device") : null;
+        if (page === "/connect" && !validDevice(device)) return json(400);
+        const { location, cookies } = accounts.start(device);
+        return go(location, cookies);
+      }
+      if (page === "/auth/callback") {
+        let person;
+        try {
+          person = await accounts.finish(req, query);
+        } catch (e) {
+          console.error(page, e.message);
+        }
+        const account = person?.sub && store.signIn(person.sub, person.email);
+        const to = person?.device ? "/connected?device=" + person.device : "/";
+        if (account) return go(to, accounts.session(account));
+        return go(
+          to + (to === "/" ? "?" : "&") + "error=signin",
+          accounts.clear(),
+        );
+      }
+    }
     if (req.method !== "POST") return json(404);
     try {
       const limit = req.url === "/webhook" ? 262144 : 2048;
@@ -160,11 +254,16 @@ function server({
         if (!admin || !token || !same(token, adminToken)) return json(401);
         if (req.url === "/admin/list")
           return json(200, { grants: store.list(data.search ?? "") });
+        if (req.url === "/admin/reset-phones") {
+          store.resetPhones(data.account);
+          return json(200);
+        }
         if (req.url !== "/admin/grant") return json(404);
         try {
           return json(200, {
             grant: store.grant({
               device: data.device,
+              account: data.account,
               plan: data.plan,
               days: data.days,
               note: data.note,
@@ -176,10 +275,33 @@ function server({
         }
       }
 
+      const account = accounts?.account(req);
+      if (req.url === "/activate" || req.url === "/account/delete") {
+        if (!account) return json(401);
+        if (req.url === "/activate") {
+          const result = store.activate(account, data.device);
+          return json(result.error ? 409 : 200, result);
+        }
+        store.forget(account);
+        res.setHeader("Set-Cookie", accounts.clear());
+        return json(200);
+      }
+      if (req.url === "/signout" && accounts) {
+        res.setHeader("Set-Cookie", accounts.clear());
+        return json(200);
+      }
+
       if (!enabled) return json(403);
       if (req.url === "/order") {
-        if (!validDevice(data.device) || !Object.hasOwn(plans, data.plan))
+        // With Google sign-in on, a plan always belongs to the signed-in account.
+        if (accounts && !account) return json(401);
+        if (
+          (!accounts && !validDevice(data.device)) ||
+          !Object.hasOwn(plans, data.plan)
+        )
           return json(400);
+        if (account && store.current(account)?.plan === "lifetime")
+          return json(409);
         const { amount } = plans[data.plan];
         const token = crypto.randomUUID();
         const order = await request("orders", {
@@ -196,7 +318,8 @@ function server({
         store.addOrder({
           token,
           orderId: order.id,
-          device: data.device,
+          device: accounts ? "" : data.device,
+          account,
           plan: data.plan,
           amount,
         });

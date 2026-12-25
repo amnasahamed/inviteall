@@ -21,6 +21,161 @@ function genuine(code, id, mode = "test") {
     Buffer.from(sig, "base64"),
   );
 }
+// Google sign-in, with Google's token endpoint replaced.
+async function accounts() {
+  const people = {},
+    payments = {};
+  let count = 0,
+    nonce;
+  const store = openStore({ key, mode: "test" });
+  assert.throws(() => site({ key, store, googleId: "g" }));
+  const server = site({
+    id: "rzp_test_123",
+    secret,
+    adminToken,
+    key,
+    store,
+    googleId: "g",
+    googleSecret: "gs",
+    exchange: async (code) =>
+      "h." +
+      Buffer.from(
+        JSON.stringify({
+          iss: "https://accounts.google.com",
+          aud: "g",
+          exp: Date.now() / 1000 + 60,
+          nonce,
+          email_verified: true,
+          ...people[code],
+        }),
+      ).toString("base64url") +
+      ".s",
+    request: async (endpoint, data) =>
+      data ? { id: "order_g" + ++count, ...data } : payments[endpoint.split("/")[1]],
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const origin = "http://127.0.0.1:" + server.address().port;
+    const get = (route, cookie = "") =>
+      fetch(origin + route, { redirect: "manual", headers: { cookie } });
+    const post = async (route, data, cookie = "", headers = {}) => {
+      const r = await fetch(origin + route, {
+        method: "POST",
+        headers: { origin, cookie, "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(data),
+      });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const jar = (r) =>
+      r.headers.getSetCookie().map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
+    async function signIn(who, start = "/signin", tamper = {}) {
+      const begin = await get(start);
+      const url = new URL(begin.headers.get("location"));
+      assert.equal(url.origin, "https://accounts.google.com");
+      nonce = tamper.nonce || url.searchParams.get("nonce");
+      const end = await get(
+        "/auth/callback?code=" + who + "&state=" + (tamper.state || url.searchParams.get("state")),
+        tamper.cookie ?? jar(begin),
+      );
+      return { to: end.headers.get("location"), cookie: jar(end) };
+    }
+    people.hana = { sub: "1", email: "Hana@Example.com" };
+    const phone = (n) => String(n).padStart(24, "0");
+    const connect = "/connect?device=" + phone(1);
+
+    // Bad sign-ins get no session, and never fall through to the checkout.
+    for (const [who, start, tamper, to] of [
+      ["hana", connect, { state: "x" }, "/account?error=signin"],
+      ["hana", connect, { cookie: "" }, "/account?error=signin"],
+      ["hana", connect, { nonce: "x" }, "/connected?device=" + phone(1) + "&error=signin"],
+      ["hana", "/signin", { nonce: "x" }, "/?error=signin"],
+    ]) {
+      const r = await signIn(who, start, tamper);
+      assert.deepEqual(r, { to, cookie: "" });
+    }
+    for (const diff of [
+      { aud: "other" },
+      { iss: "https://evil.test" },
+      { exp: 1 },
+      { email_verified: false },
+      { sub: undefined },
+    ]) {
+      people.bad = { ...people.hana, ...diff };
+      assert.equal((await signIn("bad")).cookie, "", JSON.stringify(diff));
+    }
+    assert.equal((await get("/connect?device=bad")).status, 400);
+    assert.notEqual((await get("//")).status, 200);
+
+    const hana = await signIn("hana", connect);
+    assert.equal(hana.to, "/connected?device=" + phone(1));
+    assert.equal((await post("/activate", { device: phone(1) })).status, 401);
+    assert.equal((await post("/activate", { device: phone(1) }, hana.cookie + "x")).status, 401);
+    assert.equal((await post("/activate", { device: phone(1) }, hana.cookie)).error, "none");
+
+    // Buy on the website, then use the plan on up to three phones.
+    assert.equal((await post("/order", { plan: "pass" })).status, 401);
+    const order = await post("/order", { plan: "pass", device: phone(9) }, hana.cookie);
+    payments.pay_g1 = {
+      id: "pay_g1",
+      order_id: order.order_id,
+      amount: 19900,
+      currency: "INR",
+      status: "captured",
+      amount_refunded: 0,
+    };
+    const paid = await post("/verify", {
+      token: order.token,
+      razorpay_order_id: order.order_id,
+      razorpay_payment_id: "pay_g1",
+      razorpay_signature: hmac(secret, order.order_id + "|pay_g1"),
+    });
+    assert.equal(paid.account, "hana@example.com");
+    assert.equal(paid.code, "");
+    for (const n of [1, 2, 3, 1]) {
+      const r = await post("/activate", { device: phone(n) }, hana.cookie);
+      assert.equal(r.expires, paid.expires, "restoring never extends a pass");
+      assert.ok(genuine(r.code, phone(n)));
+    }
+    assert.equal((await post("/activate", { device: phone(4) }, hana.cookie)).error, "limit");
+    const auth = { authorization: "Bearer " + adminToken };
+    await post("/admin/reset-phones", { account: "hana@example.com" }, "", auth);
+    assert.equal((await post("/activate", { device: phone(4) }, hana.cookie)).status, 200);
+
+    // Changing the address keeps the account. Reusing it does not steal it.
+    people.moved = { sub: "1", email: "new@example.com" };
+    assert.equal((await post("/activate", { device: phone(4) }, (await signIn("moved")).cookie)).status, 200);
+    people.thief = { sub: "2", email: "hana@example.com" };
+    assert.equal((await signIn("thief")).cookie, "");
+
+    // Activated by email before the person ever signed in.
+    const grant = { account: " Ali@example.com", plan: "lifetime" };
+    assert.equal((await post("/admin/grant", grant, "", auth)).grant.code, "");
+    assert.equal((await post("/admin/grant", { ...grant, device: phone(5) }, "", auth)).status, 400);
+    assert.equal((await post("/admin/grant", { ...grant, account: "bad@" }, "", auth)).status, 400);
+    people.ali = { sub: "3", email: "ali@example.com" };
+    const ali = await signIn("ali");
+    assert.equal((await post("/activate", { device: phone(5) }, ali.cookie)).plan, "lifetime");
+    assert.equal((await post("/order", { plan: "pass" }, ali.cookie)).status, 409);
+
+    // A refunded plan is not restored.
+    store.refund("pay_g1");
+    assert.equal((await post("/activate", { device: phone(4) }, hana.cookie)).error, "none");
+
+    // Deleting removes the person and keeps the payment record.
+    assert.equal((await post("/account/delete", {}, hana.cookie)).status, 200);
+    assert.equal(store.list("hana@example.com").length, 0);
+    assert.equal(store.list("pay_g1").length, 1);
+
+    // Store rules: the page the app opens never leads to a payment.
+    for (const page of ["/account", "/connected"]) {
+      const html = (await (await get(page)).text()).replace(/<!--[^]*?-->/g, "");
+      assert.doesNotMatch(html, /₹|href="\/"|\bbuy\b|price|razorpay|checkout/i);
+    }
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+}
 async function run() {
   // Unsafe configurations refuse to start.
   const live = {
@@ -204,7 +359,8 @@ async function run() {
     assert.equal((await post("/admin/list", {})).status, 401);
     for (const page of ["/admin", "/?utm_source=instagram"])
       assert.match(await (await fetch(origin + page)).text(), /<!doctype html>/);
-    console.log("Checkout, webhook, recovery, refund and activation checks passed");
+    console.log("Checkout, Google accounts, webhook, recovery, refund and activation checks passed");
+    await accounts();
   } finally {
     server.close();
     server.closeAllConnections();
