@@ -27,12 +27,35 @@ Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For a
 
 Prices and durations live only in [plans.cjs](website/plans.cjs). Neither plan renews.
 
-The app stays offline. A plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
+There are three ways to get a plan:
 
-- **Google sign-in (Android):** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
-- **Pasted code:** the user copies the ID from Settings → Your plan → Enter an activation code. Buyers face this only when Google sign-in is not configured, so set it up before selling. You can always use it from `/admin`.
+| | Android | iPhone |
+| --- | --- | --- |
+| Bought in the app | Google Play | App Store |
+| Bought on the website, then Google sign-in | Yes | Built, off until Sign in with Apple is added |
+| Given by you from `/admin` | By Google email or installation ID | By Google email, once sign-in is on |
 
-An account is the email at first sign-in, pinned to Google’s permanent ID. Activation is **off** in the committed source (`web/activation.js` is `null`), so the default build is the free app.
+Store purchases stay with the buyer’s Apple or Google Play account. The store reports them to the app at every start, and they do not reach the website’s database or the other platform.
+
+### App Store and Google Play products
+
+Create both products in each console with these exact IDs. The buttons appear only once the store returns the products, with the store’s own price.
+
+| Product ID | Google Play | App Store |
+| --- | --- | --- |
+| `app.inviteall.mobile.pass` | One-time product | Non-renewing subscription |
+| `app.inviteall.mobile.lifetime` | One-time product | Non-consumable |
+
+The 90 days are also set as `passDays` in [plan.js](web/plan.js), so change both places. Android uses up an expired pass only when the user buys another one. `ios/App.swift` has not been compiled since purchases were added: build it in Xcode and test with a sandbox account before you upload it. Check there that a non-renewing pass is still reported after a restart.
+
+### Website plans
+
+The app never contacts our server. A website plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
+
+- **Google sign-in:** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
+- **Pasted code (Android):** the user copies the ID from Settings → Your plan → Enter an activation code. Buyers face this only when Google sign-in is not configured, so set it up before selling. You can always use it from `/admin`.
+
+An account is the email at first sign-in, pinned to Google’s permanent ID. Website plans are **off** in the committed source (`web/activation.js` is `null`), so the default build has only the free plan and store purchases.
 
 The free allowance is shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
 
@@ -52,7 +75,8 @@ Read this before you ship a build with activation on. Checked December 2026.
 
 - **Android:** Google Play lets an app unlock something [paid for elsewhere](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN), but the app may not lead users to that payment. The activation screen therefore has no price, link or mention of the website, and neither do the `/connected` and `/account` pages the app opens. The tests check this. Keep it that way in the Play listing too.
 - **Account deletion:** Play requires [an in-app path and a public web page](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en). The app links to `/account` from Your plan. Enter that address in Play Console, and update the Data safety form to declare email address, user IDs and purchase history.
-- **iPhone:** [Guideline 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) says apps may not unlock features with their own mechanisms “such as license keys”. 3.1.3(b) allows plans bought on a website only if they are also sold as in-app purchases. Activation is off on iPhone unless you pass `--ios`, which risks rejection or removal. Google sign-in does not change this rule, so it is not offered on iPhone.
+- **iPhone:** [Guideline 3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services) allows plans bought on a website if the same plans are also sold in the app. 3.1.1 bans typed license keys, so the iPhone app never shows the code field. 4.8 requires another private login option next to Google, such as Sign in with Apple. Add that before using `--ios`, then set `IPHONE_PLANS=1` on the server.
+- **Not a reader app:** the exception for apps that sell nothing in the app covers magazines, newspapers, books, audio, music and video. InviteAll does not qualify.
 
 ### Try it locally
 
@@ -117,7 +141,7 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 ## Building
 
 - iOS — Open ios/InviteAll.xcodeproj in Xcode. Select the InviteAll scheme and an iPhone simulator. For a phone, choose your Apple signing team, a registered bundle identifier and the device, then Run. scripts/ios.sh produces a simulator build under build/ios/Build/Products/Debug-iphonesimulator. The simulator build cannot be installed on a physical phone.
-- Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux with zip installed. The script uses the standard Android debug keystore or creates a local test key. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release.
+- Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
 - Tests — npm ci, then npm test with Chrome installed. Set CHROME if its executable is outside the macOS default path. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
 
 ## Data and platform limits

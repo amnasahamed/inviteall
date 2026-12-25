@@ -6,24 +6,96 @@ const canActivate = () => !!activation && (!isIphone() || activation.ios);
 function localDay(d = new Date()) {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 }
-// iPhone has no sign-in: Apple would still require in-app purchase.
-const canSignIn = () => canActivate() && !isIphone() && !!activation.site;
-function unlimited() {
-  return (
-    canActivate() &&
-    access?.snapshot === state &&
-    (!access.expires || Date.now() < access.expires * 1000)
+const canSignIn = () => canActivate() && !!activation.site;
+// Apple allows a plan from an account, but never a typed code.
+const canPaste = () => canActivate() && !isIphone();
+
+// App Store and Google Play. Each keeps its own record, which the phone reports
+// at every start, so nothing about it is saved here.
+const storeIds = {
+  pass: "app.inviteall.mobile.pass",
+  lifetime: "app.inviteall.mobile.lifetime",
+};
+const passDays = 90; // Same as website/plans.cjs.
+let shop = { offers: [], owned: [] };
+function storePlans() {
+  return shop.owned.flatMap(({ id, time }) =>
+    id === storeIds.lifetime
+      ? [{ plan: "lifetime", expires: 0 }]
+      : id === storeIds.pass
+        ? [{ plan: "pass", expires: Math.floor(time / 1000) + passDays * 86400 }]
+        : [],
   );
 }
+const running = (p) => !p.expires || Date.now() < p.expires * 1000;
+const better = (a, b) =>
+  !b || (b.expires && (!a.expires || a.expires > b.expires)) ? a : b;
+// The best plan from the store, an account or a code. It may have ended.
+function plan() {
+  const all = storePlans();
+  if (canActivate() && access?.snapshot === state) all.push(access);
+  return all.reduce((best, p) => better(p, best), null);
+}
+function unlimited() {
+  const p = plan();
+  return !!p && running(p);
+}
 function planName() {
-  return access.plan === "lifetime"
+  return plan().plan === "lifetime"
     ? t("Lifetime", "مدى الحياة")
     : t("Wedding Pass", "باقة الزفاف");
 }
 function expiryDate() {
-  return new Date(access.expires * 1000).toLocaleDateString(
+  return new Date(plan().expires * 1000).toLocaleDateString(
     ar ? "ar" : "en-GB",
     { day: "numeric", month: "short", year: "numeric" },
+  );
+}
+function offerButtons() {
+  const label = {
+    pass: t("Wedding Pass · 90 days", "باقة الزفاف · 90 يومًا"),
+    lifetime: t("Lifetime", "مدى الحياة"),
+  };
+  // The store supplies the price in the buyer's own currency.
+  return Object.keys(storeIds)
+    .filter((name) => name === "lifetime" || !unlimited())
+    .map((name) => {
+      const offer = shop.offers.find((o) => o.id === storeIds[name]);
+      return offer
+        ? btn(
+            label[name] + " · <bdi>" + esc(offer.price) + "</bdi>",
+            `buyPlan('${name}')`,
+            "cta offer",
+          )
+        : "";
+    })
+    .join("");
+}
+function buyPlan(name) {
+  native("buy", {
+    id: storeIds[name],
+    again: name === "pass" && !unlimited(),
+  });
+}
+function receiveStore(value) {
+  shop = value;
+  refreshPlan();
+  if (el("planMeter") && !blocked) showPlan();
+}
+function receivePurchase(result) {
+  if (blocked || result === "cancelled" || result === "done") return;
+  toast(
+    result === "pending"
+      ? t(
+          "Payment pending. Your plan starts once it’s approved.",
+          "الدفع قيد الانتظار. تبدأ خطتك عند الموافقة عليه.",
+        )
+      : result === "nothing"
+        ? t("No purchases to restore", "لا توجد مشتريات لاستعادتها")
+        : t(
+            "Purchase didn’t finish. Please try again.",
+            "لم تكتمل عملية الشراء. حاول مرة أخرى.",
+          ),
   );
 }
 function remaining() {
@@ -50,8 +122,8 @@ function planLabel() {
     return t(remaining() + " free today", "المتبقي اليوم " + remaining());
   return (
     planName() +
-    (access.expires ? t(" · until ", " · حتى ") + expiryDate() : "") +
-    (activation.mode === "test" ? t(" · Test", " · اختبار") : "")
+    (plan().expires ? t(" · until ", " · حتى ") + expiryDate() : "") +
+    (activation?.mode === "test" ? t(" · Test", " · اختبار") : "")
   );
 }
 function planRow() {
@@ -82,6 +154,8 @@ function schedulePlan() {
 schedulePlan();
 function showPlan() {
   const paid = unlimited(),
+    offers = offerButtons(),
+    ends = plan()?.expires,
     n = remaining();
   const title = paid
     ? planName()
@@ -89,7 +163,7 @@ function showPlan() {
       ? t("Free plan", "الخطة المجانية")
       : t("Daily limit reached", "بلغت الحد اليومي");
   const caption = paid
-    ? access.expires
+    ? ends
       ? t("Unlimited until ", "غير محدود حتى ") + expiryDate()
       : t("Unlimited invitations, for good.", "دعوات غير محدودة مدى الحياة.")
     : n
@@ -98,7 +172,7 @@ function showPlan() {
           "You’ll have 10 more at midnight.",
           "ستحصل على 10 دعوات أخرى عند منتصف الليل.",
         );
-  const expired = !paid && access?.snapshot === state && access.expires;
+  const expired = !paid && ends;
   sheet(
     title,
     `<div id="planMeter" data-day="${localDay()}"><img src="art/icon.png" width=64 height=64 alt=""><h2 dir=ltr>${paid ? "∞" : n + " / 10"}</h2><b>${caption}</b>${paid ? "" : "<div class=dotsPlan>" + Array.from({ length: 10 }, (_, i) => (i < n ? "<i></i>" : "<i class=used></i>")).join("") + "</div>"}</div>` +
@@ -106,18 +180,31 @@ function showPlan() {
         ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
         : "") +
       `<p>${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
-      (canSignIn() && !paid
-        ? btn(
-            t("Sign in with Google", "تسجيل الدخول عبر Google"),
-            "googleSignIn()",
-            "cta",
-          )
-        : btn(t("Got it", "حسنًا"), "closeSheet()", "cta")) +
+      offers +
+      `<div class=planLinks>` +
+      (offers && !paid
+        ? ""
+        : canSignIn() && !paid
+          ? btn(
+              t("Sign in with Google", "تسجيل الدخول عبر Google"),
+              "googleSignIn()",
+              "cta",
+            )
+          : btn(t("Got it", "حسنًا"), "closeSheet()", "cta")) +
       // A renewed pass is picked up the same way.
-      (canSignIn() && paid && access.expires
+      (canSignIn() && (paid ? ends : offers)
         ? btn(
-            t("Refresh my plan", "تحديث خطتي"),
+            paid
+              ? t("Refresh my plan", "تحديث خطتي")
+              : t("Already have a plan? Sign in", "لديك خطة؟ سجّل الدخول"),
             "googleSignIn()",
+            "plain",
+          )
+        : "") +
+      (isIphone() && offers
+        ? btn(
+            t("Restore purchases", "استعادة المشتريات"),
+            "native('restore')",
             "plain",
           )
         : "") +
@@ -128,16 +215,18 @@ function showPlan() {
             "plain",
           )
         : "") +
-      (canActivate() && !(paid && (canSignIn() || !access.expires))
+      (canPaste() && !paid
         ? btn(
             t("Enter an activation code", "إدخال رمز التفعيل"),
             "activationSheet()",
             "plain",
           )
-        : ""),
+        : "") +
+      "</div>",
   );
 }
-// Store rules: keep this screen free of prices, links and mentions of where to buy.
+// Store rules: only the store's own prices may appear in the app. Never mention
+// the website's prices or that a plan can be bought there.
 function installId() {
   state.installId ||= Array.from(
     crypto.getRandomValues(new Uint8Array(12)),
@@ -170,7 +259,7 @@ async function receiveCode(code) {
   showPlan();
 }
 function activationSheet() {
-  if (!canActivate()) return;
+  if (!canPaste()) return;
   installId();
   sheet(
     t("Activation code", "رمز التفعيل"),
@@ -272,5 +361,8 @@ function privacyPolicy() {
     )+"</p>" : "")+(canSignIn() ? "<p>"+t(
     "Signing in with Google is optional and happens in your browser. We keep your email address, a Google account ID and up to three installation IDs to restore your plan. To delete the account, open Your plan and choose Manage or delete account.",
     "تسجيل الدخول عبر Google اختياري ويتم في المتصفح. نحتفظ ببريدك الإلكتروني ومعرّف حساب Google وما يصل إلى ثلاثة معرّفات تثبيت لاستعادة خطتك. لحذف الحساب، افتح خطتك واختر إدارة الحساب أو حذفه."
-    )+"</p>" : "")+"<p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
+    )+"</p>" : "")+"<p>"+t(
+    "If you buy a plan in the app, the App Store or Google Play handles the payment. We don’t receive your payment details.",
+    "إذا اشتريت خطة داخل التطبيق، يتولى App Store أو Google Play الدفع. لا نتلقى بيانات الدفع الخاصة بك."
+    )+"</p><p>"+t("Contact us for privacy or support. Please omit guest details.","تواصل معنا للخصوصية أو الدعم دون ذكر بيانات الضيوف.")+"<br><bdi>hello@moregoodthings.in</bdi></p>")
 }

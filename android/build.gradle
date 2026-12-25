@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+// Keep every generated file in the repository's ignored build folder.
+layout.buildDirectory = file('../build/gradle')
+android {
+    namespace 'app.inviteall.mobile'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'app.inviteall.mobile'
+        minSdk 30
+        targetSdk 36
+        versionCode 10
+        versionName '0.6.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['src']
+        res.srcDirs = ['res']
+        assets.srcDirs = ['../web']
+    }
+    dependenciesInfo {
+        includeInApk = false
+    }
+}
+dependencies {
+    implementation 'com.android.billingclient:billing:9.2.1'
+    // Billing pulls in mixed Kotlin versions with duplicate classes. This aligns them.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+}

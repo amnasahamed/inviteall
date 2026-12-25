@@ -171,6 +171,7 @@ function receive(action, payload) {
         }
         migrate();
         restorePlan();
+        native("store");
         page = state.onboarded ? "home" : "welcome";
         ready = true;
         blocked = state.lock;
@@ -217,6 +218,7 @@ function receive(action, payload) {
       break;
     case "foreground":
       refreshPlan();
+      native("store");
       if (blocked) {
         authenticate("unlock");
         return;
@@ -245,6 +247,12 @@ function receive(action, payload) {
       } else receiveCode();
       break;
     }
+    case "store":
+      receiveStore(payload);
+      break;
+    case "purchase":
+      receivePurchase(payload);
+      break;
     case "activation":
       receiveCode(payload);
       break;

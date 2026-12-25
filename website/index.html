@@ -38,7 +38,7 @@
         /></label>
         <button id="pay" disabled>Pay</button>
         <small
-          ><b class="note">For the Android app only. Not for iPhone.</b><br />One
+          ><b class="note" id="android">For the Android app only. Not for iPhone.</b><br />One
           payment by UPI or card via Razorpay. No renewal.</small
         >
       </form>
@@ -47,7 +47,7 @@
         <p id="next" hidden>
           <a class="google primary" id="open" hidden>Open InviteAll to activate</a>
           <span id="steps"
-            >On your Android phone, open InviteAll → Settings → Your plan → Sign
+            >On your phone, open InviteAll → Settings → Your plan → Sign
             in with Google.</span
           >
           Your plan is saved to <span id="owner"></span>.
@@ -76,7 +76,7 @@
       feedback = get("feedback"),
       pay = get("pay"),
       saved = "inviteall-order";
-    let plans, retry;
+    let plans, retry, iphone;
     const price = (p) => "₹" + p.amount / 100;
     const chosen = () => document.querySelector("[name=plan]:checked").value;
     async function api(route, data) {
@@ -100,7 +100,9 @@
       // Chrome opens the app, or its Play Store page if it is not installed.
       get("open").href =
         "intent://signin#Intent;scheme=app.inviteall.mobile;package=app.inviteall.mobile;end";
-      get("open").hidden = !/Android/.test(navigator.userAgent);
+      const apple = iphone && /iPhone/.test(navigator.userAgent);
+      if (apple) get("open").href = "app.inviteall.mobile://signin";
+      get("open").hidden = !apple && !/Android/.test(navigator.userAgent);
       get("steps").hidden = !get("open").hidden;
       for (const id of ["code", "copy", "howto"])
         get(id).hidden = !!result.account;
@@ -146,6 +148,8 @@
     api("/config")
       .then(async (config) => {
         plans = config.plans;
+        iphone = config.iphone;
+        get("android").hidden = iphone;
         get("testing").hidden = !config.test;
         get("plans").innerHTML = Object.entries(plans)
           .map(

@@ -27,7 +27,8 @@ import org.json.*;
 public class MainActivity extends Activity {
     private WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private boolean paused, authenticating, loaded;
+    private boolean paused, authenticating, loaded, buying;
+    private Billing billing;
     private String returnedCode;
     private ValueCallback<Uri[]> picker;
     private static final String START="file:///android_asset/index.html";
@@ -64,6 +65,10 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        billing=new Billing(this,(action,value)->{
+            if("purchase".equals(action))buying=false;
+            emit(action,value);
+        });
         web.addJavascriptInterface(new Bridge(),"Invite");
         if(state==null)receiveLink(getIntent());
         web.loadUrl(START);
@@ -96,21 +101,23 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onPause(){
-        if(!authenticating){paused=true;emit("background",null);}
+        // Play's payment sheet is part of the app, so it does not lock the guest list.
+        if(!authenticating&&!buying){paused=true;emit("background",null);}
         super.onPause();
     }
     @Override protected void onResume(){
         super.onResume();
+        buying=false;
         if(paused){paused=false;emit("foreground",null);}
     }
-    @Override protected void onDestroy(){worker.shutdown();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){billing.close();worker.shutdown();web.destroy();super.onDestroy();}
     private void emit(String action,Object value){
         String js="window.receive && window.receive("+JSONObject.quote(action)+","+encode(value)+")";
         runOnUiThread(()->{if(!isDestroyed()&&START.equals(web.getUrl()))web.evaluateJavascript(js,null);});
     }
     private static String encode(Object obj){
         if(obj==null)return "null";
-        if(obj instanceof Boolean || obj instanceof JSONArray)return obj.toString();
+        if(obj instanceof Boolean || obj instanceof JSONArray || obj instanceof JSONObject)return obj.toString();
         return JSONObject.quote(obj.toString());
     }
     private class Bridge{
@@ -139,6 +146,11 @@ public class MainActivity extends Activity {
                         case "auth":authenticate(m.optBoolean("ar"));break;
                         case "settings":
                             startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+                            break;
+                        case "store":billing.refresh();break;
+                        case "buy":
+                            buying=true;
+                            billing.buy(m.optString("id"),m.optBoolean("again"));
                             break;
                         case "signin":
                             Uri site=Uri.parse(m.optString("url"));

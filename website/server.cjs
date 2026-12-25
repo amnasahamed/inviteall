@@ -32,6 +32,7 @@ function server({
   adminToken,
   googleId,
   googleSecret,
+  iphone = false,
   exchange,
   origin: publicOrigin,
   key,
@@ -146,6 +147,7 @@ function server({
         test: mode === "test",
         plans,
         google: !!accounts,
+        iphone,
         account: accounts?.account(req),
       });
     if (req.method === "GET" && accounts) {

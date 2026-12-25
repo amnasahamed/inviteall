@@ -16,16 +16,8 @@ if [[ ! -e "$key/upload.p12" && ! -e "$key/password" ]]; then
  keytool -genkeypair -storetype PKCS12 -keystore "$key/upload.p12" -storepass:file "$key/password" -alias inviteall -dname 'CN=InviteAll Upload' -keyalg RSA -keysize 3072 -validity 10000
 fi
 tmp=$(mktemp -d "$PWD/build/play-XXXXXX")
-mkdir -p "$tmp/classes" "$tmp/base/dex" "$tmp/base/manifest"
-jar="$sdk/platforms/android-36/android.jar"
-aapt2 compile --dir android/res -o "$tmp/res.zip"
-aapt2 link -I "$jar" --proto-format --manifest android/AndroidManifest.xml -A web -o "$tmp/app.apk" "$tmp/res.zip"
-unzip -q "$tmp/app.apk" -d "$tmp/base"
-mv "$tmp/base/AndroidManifest.xml" "$tmp/base/manifest/"
-javac --release 11 -cp "$jar" -d "$tmp/classes" android/src/app/inviteall/mobile/*.java
-d8 --min-api 30 --lib "$jar" --output "$tmp/base/dex" "$tmp"/classes/app/inviteall/mobile/*.class
-(cd "$tmp/base"; zip -qr "$tmp/base.zip" .)
-java -jar "$tool" build-bundle --modules="$tmp/base.zip" --output="$tmp/InviteAll.aab"
+ANDROID_HOME="$sdk" "${GRADLE:-android/gradlew}" -p android bundleRelease
+cp build/gradle/outputs/bundle/release/InviteAll-release.aab "$tmp/InviteAll.aab"
 jarsigner -keystore "$key/upload.p12" -storepass:file "$key/password" "$tmp/InviteAll.aab" inviteall
 jarsigner -verify "$tmp/InviteAll.aab"
 java -jar "$tool" validate --bundle="$tmp/InviteAll.aab"

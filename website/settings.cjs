@@ -15,6 +15,7 @@ function settings(env = process.env) {
     adminToken: env.ADMIN_TOKEN,
     googleId: env.GOOGLE_CLIENT_ID,
     googleSecret: env.GOOGLE_CLIENT_SECRET,
+    iphone: env.IPHONE_PLANS === "1",
     origin: env.PUBLIC_ORIGIN,
   };
 }

@@ -9,6 +9,7 @@
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
 <key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>app.inviteall.mobile</string><key>CFBundleURLSchemes</key><array><string>app.inviteall.mobile</string></array></dict></array>
 <key>UILaunchScreen</key><dict/>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 <key>NSContactsUsageDescription</key><string>InviteAll uses names and phone numbers to build your guest list. We store your contacts only on this device and never upload them to our servers.</string>

@@ -179,13 +179,68 @@ async function run() {
         /₹|\$|https?:|\.in\b|buy|pay|price|website/i,
       );
       await ev(
-        "window.webkit={messageHandlers:{invite:{postMessage(){}}}};showPlan()",
+        "shop={offers:[],owned:[]};window.webkit={messageHandlers:{invite:{postMessage(){}}}};showPlan()",
       );
       assert.equal(await ev("unlimited()"), false, "off on iPhone by default");
       assert.doesNotMatch(await ev("el('modal').textContent"), /code/i);
       await ev("activation.ios=true");
       assert.equal(await ev("unlimited()"), true);
-      assert.equal(await ev("canSignIn()"), false, "no sign-in on iPhone");
+      assert.equal(await ev("canPaste()"), false, "never a typed code on iPhone");
+      await ev("showPlan()");
+      assert.doesNotMatch(await ev("el('modal').textContent"), /activation code/i);
+      await ev("delete window.webkit;closeSheet()");
+
+      // Store purchases work alone, with website plans switched off.
+      await ev("access=null;state.planCode=null;activation.key=null;activation.site=null");
+      const now = Date.now();
+      const shop = (owned, offers = true) =>
+        ev(
+          "receive('store'," +
+            JSON.stringify({
+              offers: offers
+                ? [
+                    { id: "app.inviteall.mobile.pass", price: "₹199.00" },
+                    { id: "app.inviteall.mobile.lifetime", price: "₹499.00<b>" },
+                  ]
+                : [],
+              owned: owned.map(([name, time]) => ({
+                id: "app.inviteall.mobile." + name,
+                time,
+              })),
+            }) +
+            ")",
+        );
+      const modal = () => ev("el('modal').textContent");
+      await shop([], false);
+      await ev("showPlan()");
+      assert.doesNotMatch(await modal(), /₹|Lifetime/, "hidden until the store answers");
+      await shop([]);
+      assert.match(await modal(), /90 days · ₹199\.00[^]*Lifetime · ₹499\.00<b>/);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (process.env.SHOT_SHOP)
+        await p.screenshot({ path: process.env.SHOT_SHOP });
+      await ev("buyPlan('pass')");
+      assert.deepEqual(await ev("outbox.at(-1)"), {
+        action: "buy",
+        id: "app.inviteall.mobile.pass",
+        again: true,
+      });
+      for (const result of ["cancelled", "pending", "failed", "done"])
+        await ev("receive('purchase','" + result + "')");
+      assert.equal(await ev("unlimited()"), false, "only a store record unlocks");
+      await shop([["pass", now]]);
+      assert.equal(await ev("unlimited()"), true);
+      assert.doesNotMatch(await modal(), /90 days/, "no second pass while one runs");
+      assert.match(await modal(), /Lifetime · /);
+      await shop([["pass", now - 91 * 86400000]]);
+      assert.equal(await ev("unlimited()"), false);
+      assert.match(await modal(), /Wedding Pass ended/);
+      await shop([["pass", now], ["lifetime", now], ["unknown", now]]);
+      assert.equal(await ev("plan().plan"), "lifetime");
+      await ev("save();receive('loaded',lastSave)");
+      assert.equal(await ev("outbox.some(m=>m.action==='store')"), true);
+      await shop([]);
+      assert.equal(await ev("unlimited()"), false, "a store refund takes effect");
     }
     assert.deepEqual(errors, []);
     console.log("Daily limit, recovery, rollover and plan checks passed");

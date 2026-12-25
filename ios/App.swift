@@ -1,7 +1,9 @@
+import AuthenticationServices
 import Contacts
 import CryptoKit
 import LocalAuthentication
 import Security
+import StoreKit
 import UIKit
 import WebKit
 
@@ -19,6 +21,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     w.rootViewController = screen
     window = w
     w.makeKeyAndVisible()
+    screen.receiveLink(options.urlContexts.first?.url)
+  }
+  func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+    screen.receiveLink(contexts.first?.url)
   }
   func sceneWillResignActive(_ scene: UIScene) { screen.shield.isHidden = false }
   func sceneDidEnterBackground(_ scene: UIScene) {
@@ -75,12 +81,18 @@ enum Vault {
   }
 }
 
-final class InviteController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate {
+final class InviteController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate,
+  ASWebAuthenticationPresentationContextProviding
+{
   private var web: WKWebView!
   private let queue = DispatchQueue(label: "InviteAll.storage")
   private let start = Bundle.main.url(
     forResource: "index", withExtension: "html", subdirectory: "web")!
   var backgrounded = false
+  private var loaded = false
+  private var returnedCode: String?
+  private var signIn: ASWebAuthenticationSession?
+  private var purchases: Task<Void, Never>?
   let shield = UIView()
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -108,8 +120,86 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     shield.isHidden = true
     view.addSubview(shield)
     web.loadFileURL(start, allowingReadAccessTo: start.deletingLastPathComponent())
+    // Purchases approved later, refunded, or made on another device.
+    purchases = Task { [weak self] in
+      for await update in Transaction.updates {
+        if case .verified(let transaction) = update { await transaction.finish() }
+        await self?.reportStore()
+      }
+    }
+  }
+  // Any app or page can open this link. The interface accepts only a code signed for this phone.
+  func receiveLink(_ url: URL?) {
+    guard let url, url.scheme == "app.inviteall.mobile" else { return }
+    switch url.host {
+    case "signin": returnedCode = "signin"
+    case "activate":
+      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+      guard let code = items?.first(where: { $0.name == "code" })?.value, code.count <= 300
+      else { return }
+      returnedCode = code
+    default: return
+    }
+    deliverCode()
+  }
+  private func deliverCode() {
+    guard loaded, let code = returnedCode else { return }
+    returnedCode = nil
+    emit("activation", code)
+  }
+  private static let productIDs = ["app.inviteall.mobile.pass", "app.inviteall.mobile.lifetime"]
+  @discardableResult private func reportStore() async -> Bool {
+    let products = (try? await Product.products(for: Self.productIDs)) ?? []
+    var owned: [[String: Any]] = []
+    for await entry in Transaction.currentEntitlements {
+      if case .verified(let t) = entry, t.revocationDate == nil {
+        owned.append(["id": t.productID, "time": t.purchaseDate.timeIntervalSince1970 * 1000])
+      }
+    }
+    emit(
+      "store",
+      ["offers": products.map { ["id": $0.id, "price": $0.displayPrice] }, "owned": owned])
+    return !owned.isEmpty
+  }
+  private func buy(_ id: String) async {
+    guard Self.productIDs.contains(id),
+      let product = try? await Product.products(for: [id]).first
+    else {
+      emit("purchase", "failed")
+      return
+    }
+    do {
+      switch try await product.purchase() {
+      case .success(.verified(let transaction)):
+        await transaction.finish()
+        emit("purchase", "done")
+      case .userCancelled: emit("purchase", "cancelled")
+      case .pending: emit("purchase", "pending")
+      default: emit("purchase", "failed")
+      }
+    } catch { emit("purchase", "failed") }
+    await reportStore()
+  }
+  private func openSignIn(_ text: String?) {
+    guard let text, let url = URL(string: text), url.scheme == "https",
+      ["/connect", "/account"].contains(url.path)
+    else {
+      emit("signinFailed")
+      return
+    }
+    let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "app.inviteall.mobile") {
+      [weak self] result, _ in
+      DispatchQueue.main.async { self?.receiveLink(result) }
+    }
+    session.presentationContextProvider = self
+    signIn = session
+    if !session.start() { emit("signinFailed") }
+  }
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    view.window ?? ASPresentationAnchor()
   }
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    loaded = false
     webView.loadFileURL(start, allowingReadAccessTo: start.deletingLastPathComponent())
   }
   func webView(
@@ -134,7 +224,12 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       queue.async {
         do {
           let text = try Vault.load()
-          DispatchQueue.main.async { self.emit("loaded", text) }
+          DispatchQueue.main.async {
+            self.emit("loaded", text)
+            // A link can start the app, so hold its code until the saved data is in place.
+            self.loaded = true
+            self.deliverCode()
+          }
         } catch { DispatchQueue.main.async { self.emit("loadError") } }
       }
     case "save":
@@ -161,6 +256,16 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         UIPasteboard.general.setItems([["public.utf8-plain-text":text]], options:[.localOnly:true])
         emit("copied")
       }
+    case "store": Task { await reportStore() }
+    case "buy":
+      let id = msg["id"] as? String ?? ""
+      Task { await buy(id) }
+    case "restore":
+      Task {
+        try? await AppStore.sync()
+        if await !reportStore() { emit("purchase", "nothing") }
+      }
+    case "signin": openSignIn(msg["url"] as? String)
     case "contacts": importContacts()
     case "open":
       guard let n = msg["number"] as? String,
