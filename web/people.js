@@ -273,7 +273,9 @@ function countryIndex() {
   const names = ["en", "ar"].map((l) => new Intl.DisplayNames([l], { type: "region" }));
   return (countryNames ??= new Map(libphonenumber.getCountries().map((c) => [c,
     [...names.map((n) => n.of(c)), ...(countryAliases[c] || "").split(",").filter(Boolean)]
-      .map((label) => ({ key: countryKey(label), words: label.split(/[\s\-–&(),’']+/).map(countryKey).flatMap((w) => [w, w.replace(/^ال/, "")]) }))])));
+      // Arabic names are often typed without "the".
+      .flatMap((label) => (/(^| )ال/.test(label) ? [label, label.replace(/(^| )ال/g, "$1")] : [label]))
+      .map((label) => ({ key: countryKey(label), words: label.split(/[\s\-–&(),’']+/).map(countryKey) }))])));
 }
 // Letters to change, add or remove so that `typed` starts `name`.
 function typos(typed, name) {
