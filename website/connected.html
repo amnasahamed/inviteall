@@ -99,7 +99,11 @@
               none: "This account has no active InviteAll plan.",
               limit:
                 "This plan is already on three phones. Contact us to move it.",
-            }[result.error] || "Your sign-in expired. Please sign in again.",
+              device: "Close this page and start again from the app.",
+            }[result.error] ||
+              (result.status === 401
+                ? "Your sign-in expired. Please sign in again."
+                : "We couldn’t check your plan right now. Please try again in a few minutes."),
           );
         }
         get("private").hidden = get("activate").hidden = get("again").hidden = true;
@@ -131,8 +135,13 @@
         )
       )
         return;
-      const { ok } = await post("/account/delete", {});
-      if (!ok) return say("Your sign-in expired. Please sign in again.");
+      const { ok, status } = await post("/account/delete", {}).catch(() => ({}));
+      if (!ok)
+        return say(
+          status === 401
+            ? "Your sign-in expired. Please sign in again."
+            : "Couldn’t delete the account. Please try again.",
+        );
       for (const id of ["activate", "remove", "done"]) get(id).hidden = true;
       get("title").textContent = "Account deleted";
       get("email").textContent = "";

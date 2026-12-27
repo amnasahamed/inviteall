@@ -26,6 +26,26 @@ const types = {
   png: "image/png",
   woff2: "font/woff2",
 };
+// Scripts run only from our own pages, matched by hash, and from Razorpay on the
+// checkout. Bank pages open in frames under it, so frames can be any https site.
+function contentPolicy(page, html) {
+  const scripts = [...String(html).matchAll(/<script>([^]*?)<\/script>/g)].map(
+      ([, code]) => `'sha256-${crypto.createHash("sha256").update(code).digest("base64")}'`,
+    ),
+    razorpay = page === "/" ? " https://*.razorpay.com" : "";
+  return [
+    "default-src 'none'",
+    `script-src ${scripts.join(" ")}${razorpay}`,
+    "style-src 'self' 'unsafe-inline'" + razorpay,
+    "font-src 'self'" + razorpay,
+    "img-src 'self' data:" + razorpay,
+    "connect-src 'self'" + razorpay,
+    razorpay ? "frame-src https:" : "frame-src 'none'",
+    "form-action 'self'" + razorpay,
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
 const hmac = (secret, text) =>
   crypto.createHmac("sha256", secret).update(text).digest("hex");
 function server({
@@ -55,7 +75,7 @@ function server({
       body: data ? JSON.stringify(data) : undefined,
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) throw Error("Razorpay " + res.status);
+    if (!res.ok) throw Object.assign(Error("Razorpay " + res.status), { status: res.status });
     return res.json();
   },
 }) {
@@ -122,8 +142,17 @@ function server({
   // The buyer can switch phones or close Checkout before the payment callback.
   // Reconcile against Razorpay itself even when delivery of webhooks is delayed.
   async function reconcile(account) {
+    const lookUp = async (endpoint) => {
+      try {
+        return await request(endpoint);
+      } catch (e) {
+        // No answer, too many requests or a fault at Razorpay, not a verdict on the payment.
+        if (!e.status || e.status === 429 || e.status >= 500) e.outage = true;
+        throw e;
+      }
+    };
     for (const pending of store.pendingOrders(account).reverse()) {
-      const { items } = await request("orders/" + pending.order_id + "/payments");
+      const { items } = await lookUp("orders/" + pending.order_id + "/payments");
       const order = store.orderById(pending.order_id);
       if (order?.account !== account) continue;
       for (const payment of items) {
@@ -133,7 +162,7 @@ function server({
     for (;;) {
       const grant = store.currentPayment(account);
       if (!grant?.payment_id) return;
-      const payment = await request("payments/" + grant.payment_id);
+      const payment = await lookUp("payments/" + grant.payment_id);
       if (payment.id !== grant.payment_id || payment.order_id !== grant.order_id)
         throw Error("Unexpected payment");
       if (payment.status === "refunded" || payment.amount_refunded >= payment.amount) {
@@ -167,6 +196,8 @@ function server({
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (origin.startsWith("https:"))
+      res.setHeader("Strict-Transport-Security", "max-age=31536000");
     const json = (status, obj = {}) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(obj));
@@ -185,7 +216,10 @@ function server({
       if (page === "/admin" && !admin) return json(404);
       const name = assets[page];
       res.setHeader("Content-Type", types[name.split(".").pop()]);
-      return res.end(read(name));
+      const body = read(name);
+      if (name.endsWith(".html"))
+        res.setHeader("Content-Security-Policy", contentPolicy(page, body));
+      return res.end(body);
     }
     if (req.method === "GET" && req.url === "/config")
       return json(200, {
@@ -300,8 +334,19 @@ function server({
         if (!account) return json(401);
         if (req.url === "/activate") {
           if (!validDevice(data.device)) return json(409, { error: "device" });
-          if (enabled && mode === "live") await reconcile(account);
+          let outage = false;
+          if (enabled && mode === "live")
+            try {
+              await reconcile(account);
+            } catch (e) {
+              if (!e.outage) throw e;
+              // Our own record still holds the plan. Refunds also arrive by webhook.
+              console.error(req.url, e.message);
+              outage = true;
+            }
           const result = store.activate(account, data.device);
+          // A payment we could not look up yet must not read as "no plan".
+          if (outage && result.error === "none") return json(503, { error: "busy" });
           return json(result.error ? 409 : 200, result);
         }
         store.forget(account);

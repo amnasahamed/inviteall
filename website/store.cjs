@@ -30,6 +30,8 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
       account TEXT PRIMARY KEY, sub TEXT UNIQUE NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS passkeys (
       id TEXT PRIMARY KEY, account TEXT UNIQUE NOT NULL, publickey BLOB NOT NULL, counter INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS challenges (
+      nonce TEXT PRIMARY KEY, account TEXT NOT NULL, challenge TEXT NOT NULL, until INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS phones (
       account TEXT NOT NULL, device TEXT NOT NULL, created_at INTEGER NOT NULL,
       PRIMARY KEY (account, device));
@@ -66,6 +68,21 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
     current,
     addPasskey(account, {id, publicKey, counter}) {
       db.prepare("INSERT INTO passkeys VALUES (?, ?, ?, ?)").run(id, account, Buffer.from(publicKey), counter);
+    },
+    // Kept here because Cloudflare can restart the server while someone is
+    // confirming their passkey. account is empty when signing in.
+    addChallenge(nonce, { account, challenge, until }) {
+      db.prepare("DELETE FROM challenges WHERE until < ?").run(Date.now());
+      db.prepare(
+        "DELETE FROM challenges WHERE rowid <= (SELECT MAX(rowid) FROM challenges) - 2047",
+      ).run();
+      db.prepare("INSERT INTO challenges VALUES (?, ?, ?, ?)").run(nonce, account, challenge, until);
+    },
+    // Each challenge works once.
+    takeChallenge(nonce) {
+      const found = db.prepare("SELECT * FROM challenges WHERE nonce = ?").get(nonce);
+      db.prepare("DELETE FROM challenges WHERE nonce = ?").run(nonce);
+      return found && found.until >= Date.now() ? found : null;
     },
     passkey: id => db.prepare("SELECT * FROM passkeys WHERE id = ?").get(id),
     advance(id, old, next) {

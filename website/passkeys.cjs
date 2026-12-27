@@ -2,8 +2,6 @@
 const { randomBytes } = require("node:crypto");
 const webauthn = require("@simplewebauthn/server");
 module.exports = function passkeys(store) {
-  // One server per store. Restarting invalidates pending challenges only.
-  const pending = new Map();
   return async (req, res, origin, accounts, data, json) => {
     const rpID = new URL(origin).hostname;
     if (req.url === "/passkey/start") {
@@ -17,20 +15,20 @@ module.exports = function passkeys(store) {
           })
         : await webauthn.generateAuthenticationOptions({ rpID, userVerification: "required" });
       const nonce = randomBytes(24).toString("hex");
-      if (pending.size >= 2048) pending.delete(pending.keys().next().value);
-      pending.set(nonce, { create, account, challenge: options.challenge, until: Date.now()+180000 });
+      store.addChallenge(nonce, {
+        account: create ? account : "", challenge: options.challenge, until: Date.now() + 180000,
+      });
       res.setHeader("Set-Cookie", "passkey=" + nonce + "; HttpOnly; SameSite=Strict; Path=/passkey; Max-Age=180" + (origin.startsWith("https:") ? "; Secure" : ""));
       return json(200, options);
     }
     const nonce = req.headers.cookie?.match(/(?:^|; *)passkey=([a-f0-9]{48})(?:;|$)/)?.[1];
-    const attempt = pending.get(nonce);
-    pending.delete(nonce);
-    if (!attempt || attempt.until < Date.now()) return json(401);
+    const attempt = nonce && store.takeChallenge(nonce);
+    if (!attempt) return json(401);
     const args = { response: data, expectedChallenge: attempt.challenge, expectedRPID: rpID,
       expectedOrigin: origin, requireUserVerification: true };
     let account;
     try {
-      if (attempt.create) {
+      if (attempt.account) {
         const result = await webauthn.verifyRegistrationResponse(args);
         if (!result.verified) return json(401);
         account = attempt.account;

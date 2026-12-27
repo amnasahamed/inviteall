@@ -6,7 +6,7 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 
 ## Repository guide
 
-- [iOS](ios/) and [Android](android/) wrap the [shared offline interface](web/). Run `npm ci` and `npm test` on a Mac with Google Chrome to exercise the browser tests.
+- [iOS](ios/) and [Android](android/) wrap the [shared offline interface](web/). Run `npm ci` and `npm test` on a Mac or Linux with Google Chrome to exercise the browser tests.
 - [Public landing page](public/inviteall/) and [privacy policy](public/inviteall/privacy/) are for https://inviteall.app. Run `python3 -m http.server 8080 -d public` and open [the local page](http://localhost:8080/inviteall/). The older copy at moregoodthings.in/inviteall is deployed from [moregoodthings](https://github.com/amnasahamed/moregoodthings). Keep it online while store listings link to it.
 - [Checkout](website/) contains the payment site, manual activation and regional pricing. [Cloudflare](cloudflare/) runs it at https://pay.inviteall.app. See [Plans and activation](#plans-and-activation).
 - [Signature kit](branding/InviteAll-Signature/) contains the selected identity. [Earlier concepts](branding/archive/), [interactive prototypes](design/prototypes/) and [version previews](design/history/) document the design process.
@@ -118,7 +118,7 @@ The database holds emails, Google account IDs, installation IDs, plans, payment 
 
 To host it elsewhere, run `node website/server.cjs` behind HTTPS as one process with a persistent disk, pass on the original `Host` header, and set the same names as environment variables plus `PLAN_MODE=live`, `PUBLIC_ORIGIN`, `PLAN_DB`, `HOST` and `PORT`. Leave local prices off there unless Cloudflare is in front, because the country comes from its `CF-IPCountry` header.
 
-The server charges its own prices, checks every payment against Razorpay before issuing a code, and issues one code per order. If a buyer closes the page early, reopening it in the same browser recovers the code. See [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).
+The server charges its own prices, checks every payment against Razorpay before granting a plan, and grants one plan per order. If Razorpay is unreachable when a buyer activates a phone, a plan already on record still activates. Refunds reported by the webhook still apply. If a buyer closes the page early, reopening it in the same browser recovers the code. See [Razorpay Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).
 
 ### Regional pricing
 
@@ -163,7 +163,7 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 
 - iOS — Open ios/InviteAll.xcodeproj in Xcode. Select the InviteAll scheme and an iPhone simulator. For a phone, choose your Apple signing team, a registered bundle identifier and the device, then Run. scripts/ios.sh produces a simulator build under build/ios/Build/Products/Debug-iphonesimulator. The simulator build cannot be installed on a physical phone.
 - Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
-- Tests — npm ci, then npm test with Chrome installed. Set CHROME if its executable is outside the macOS default path. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
+- Tests — npm ci, then npm test with Chrome installed. To run some of them, name them: npm test -- flows plans. Set CHROME if its executable is not found. GitHub runs the tests and builds both apps on every push. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
 
 ## Data and platform limits
 

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const puppeteer = require("puppeteer-core");
+const { launch } = require("./browser.cjs");
 const { openStore } = require("../website/store.cjs");
 const site = require("../website/server.cjs");
 
@@ -10,16 +10,20 @@ async function test() {
   const server = require("node:http").createServer();
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   const origin = "http://localhost:"+server.address().port;
-  const app = site({origin,store,key,iphone:true,googleId:"g",googleSecret:"gs",id:"rzp_test_demo",secret:"s",
+  const start = () => site({origin,store,key,iphone:true,googleId:"g",googleSecret:"gs",id:"rzp_test_demo",secret:"s",
     request: async (_,data)=> ({id:"order_demo", ...data})});
+  let app = start();
   server.on("request",(req,res)=>app.emit("request",req,res));
-  const browser = await puppeteer.launch({executablePath:process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"});
+  const browser = await launch();
   try {
     const p = await browser.newPage();
     p.setDefaultTimeout(8000);
     p.on("pageerror",e=>console.error(e.message));
     await p.setRequestInterception(true);
     p.on("request",r=>r.url().startsWith(origin) ? r.continue() : r.abort());
+    // Restart the server between starting and confirming every passkey.
+    let finish;
+    p.on("request",r=>{if(r.url()===origin+"/passkey/finish"){app=start();finish={data:r.postData()};}});
     const client = await p.createCDPSession();
     await client.send("WebAuthn.enable");
     await client.send("WebAuthn.addVirtualAuthenticator",{options:{protocol:"ctap2",transport:"internal",hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
@@ -48,6 +52,9 @@ async function test() {
     await p.waitForSelector("#login");
     await p.click("#login");
     await p.waitForSelector("#activate",{visible:true});
+    assert(finish);
+    const replay = await p.evaluate(async data=>(await fetch("/passkey/finish",{method:"POST",headers:{"Content-Type":"application/json"},body:data})).status,finish.data);
+    assert.equal(replay,401,"a passkey response works once");
     await p.click("#activate");
     await p.waitForSelector("#back",{visible:true});
     const callback = new URL(await p.$eval("#back",el=>el.href));

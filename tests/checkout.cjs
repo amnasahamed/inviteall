@@ -462,7 +462,77 @@ async function abroad() {
     server.closeAllConnections();
   }
 }
-run().then(abroad).catch((e) => {
+// Razorpay is down when a buyer activates. What we already know must still work.
+async function outage() {
+  const mode = "live", origin = "https://pay.example.com", account = "hana@example.com";
+  const store = openStore({ key, mode });
+  const order = (id, plan) => store.addOrder({ token: id, orderId: id, account, plan, amount: 1, currency: "INR" });
+  let answer = () => { throw Error("fetch failed"); };
+  const server = site({
+    id: "rzp_live_1", secret, webhookSecret, key, mode, origin, store, adminToken, ...signIn,
+    request: async (endpoint) => answer(endpoint),
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  // fetch cannot send another Host header.
+  const send = (path, data) => new Promise((resolve, reject) => {
+    const cookie = google({ id: "g", secret: "gs", origin: () => origin }).session(account)[0].split(";")[0];
+    const req = require("node:http").request({
+      port: server.address().port, path, method: data ? "POST" : "GET", agent: false,
+      headers: { host: "pay.example.com", origin, "content-type": "application/json", cookie },
+    }, async (res) => {
+      let body = "";
+      for await (const part of res) body += part;
+      resolve({ status: res.statusCode, headers: res.headers, body });
+    });
+    req.on("error", reject).end(data && JSON.stringify(data));
+  });
+  const activate = async () => {
+    const { status, body } = await send("/activate", { device });
+    return { status, ...JSON.parse(body) };
+  };
+  const logged = console.error;
+  console.error = () => {};
+  try {
+    // Paid, but we have not heard yet: say so instead of "no plan".
+    order("order_1", "pass");
+    assert.deepEqual(await activate(), { status: 503, error: "busy" });
+    store.grant({ account, plan: "pass", source: "payment", orderId: "order_1", paymentId: "pay_1" });
+    for (const status of [undefined, 429, 500, 503]) {
+      answer = () => { throw Object.assign(Error("Razorpay"), { status }); };
+      const active = await activate();
+      assert.equal(active.plan, "pass", String(status));
+      assert.ok(genuine(active.code, device, mode));
+    }
+    // A refund we were told about still counts, and a payment Razorpay
+    // does not recognise is not an outage.
+    answer = () => { throw Object.assign(Error("Razorpay 400"), { status: 400 }); };
+    assert.equal((await activate()).status, 502);
+    answer = () => ({ id: "pay_1", order_id: "order_other", status: "captured", amount: 1, amount_refunded: 0 });
+    assert.equal((await activate()).status, 502);
+    answer = () => { throw Error("fetch failed"); };
+    store.refund("pay_1");
+    assert.equal((await activate()).error, "none");
+
+    for (const page of ["/", "/admin", "/connected", "/private"]) {
+      const { headers, body } = await send(page);
+      const policy = headers["content-security-policy"];
+      assert.match(headers["strict-transport-security"], /^max-age=\d{8}$/);
+      assert.match(policy, /default-src 'none'.*base-uri 'none'; frame-ancestors 'none'/);
+      assert.doesNotMatch(policy.match(/script-src[^;]*/)[0], /unsafe/);
+      const [, script] = body.match(/<script>([^]*?)<\/script>/);
+      assert.ok(policy.includes(crypto.createHash("sha256").update(script).digest("base64")), page);
+      // Only the checkout talks to Razorpay.
+      assert.equal(policy.includes("razorpay"), page === "/", page);
+    }
+    console.log("Payment outage and page protection checks passed");
+  } finally {
+    console.error = logged;
+    server.close();
+    server.closeAllConnections();
+    store.close();
+  }
+}
+run().then(abroad).then(outage).catch((e) => {
   console.error(e);
   process.exit(1);
 });
