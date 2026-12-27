@@ -359,6 +359,9 @@ function privacyPolicy() {
     "For automatic covers, your phone requests the invitation link and its preview image directly from their hosts. Those requests include no guest list or message. The cover is saved on this device.",
     "لإظهار الغلاف تلقائيًا، يطلب هاتفك رابط الدعوة وصورة المعاينة مباشرة من المواقع المستضيفة لهما دون إرسال قائمة الضيوف أو نص الرسالة. يُحفظ الغلاف على هذا الجهاز."
     )+"</p><p>"+t(
+    "A backup is a password-protected file that you create and save where you choose. We never receive the file or its password.",
+    "النسخة الاحتياطية ملف محمي بكلمة مرور تنشئه وتحفظه حيث تختار. لا نتلقى الملف ولا كلمة المرور."
+    )+"</p><p>"+t(
     "Opening a draft shares the selected number and message with WhatsApp or WhatsApp Business, even if you cancel. The messaging service’s privacy policy applies. You control sending.",
     "عند فتح المسودة تتم مشاركة الرقم المحدد والرسالة مع واتساب أو واتساب للأعمال حتى لو ألغيت الإرسال. تسري سياسة خصوصية الخدمة وأنت تتحكم في الإرسال."
     )+"</p><p>"+t(

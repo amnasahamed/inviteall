@@ -73,7 +73,10 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> result,FileChooserParams params){
                 if(picker!=null)picker.onReceiveValue(null);
                 picker=result;
-                try{startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),11);}
+                // Many file apps do not know the type of a backup, so do not filter those.
+                String[] types=params.getAcceptTypes();
+                boolean image=types.length>0&&types[0].startsWith("image/");
+                try{startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(image?"image/*":"*/*"),11);}
                 catch(ActivityNotFoundException ex){picker=null;result.onReceiveValue(null);}
                 return true;
             }
@@ -112,6 +115,36 @@ public class MainActivity extends Activity {
             picker.onReceiveValue(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
             picker=null;
         }
+        if(code==13){
+            Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+            worker.execute(()->writeBackup(uri));
+        }
+    }
+    // The interface has already encrypted this text. It waits in a file because Android
+    // can restart the app while the user picks a place for it.
+    private File backupFile(){return new File(getCacheDir(),"backup.json");}
+    private void startBackup(String name,String text){
+        try(FileOutputStream out=new FileOutputStream(backupFile())){out.write(text.getBytes(StandardCharsets.UTF_8));}
+        catch(IOException e){backupFile().delete();emit("backup","failed");return;}
+        runOnUiThread(()->{
+            try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,name),13);}
+            catch(ActivityNotFoundException e){backupFile().delete();emit("backup","failed");}
+        });
+    }
+    private void writeBackup(Uri uri){
+        String result="cancelled";
+        if(uri!=null){
+            try(InputStream in=new FileInputStream(backupFile());OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                byte[] buffer=new byte[65536];
+                for(int n;(n=in.read(buffer))>0;)out.write(buffer,0,n);
+                out.flush();
+                result="saved";
+            }catch(Exception e){result="failed";}
+            // Do not leave an empty or partial file that looks like a backup.
+            if("failed".equals(result))try{android.provider.DocumentsContract.deleteDocument(getContentResolver(),uri);}catch(Exception ignored){}
+        }
+        backupFile().delete();
+        emit("backup",result);
     }
     @Override protected void onPause(){
         // Play's payment sheet is part of the app, so it does not lock the guest list.
@@ -159,6 +192,7 @@ public class MainActivity extends Activity {
                             worker.execute(()->{store(null);runOnUiThread(()->{loaded=true;deliverCode();});});
                             break;
                         case "save":worker.execute(()->store(m.optString("json")));break;
+                        case "backup":worker.execute(()->startBackup(m.optString("name"),m.optString("text")));break;
                         case "auth":authenticate(m.optBoolean("ar"));break;
                         case "settings":
                             startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));

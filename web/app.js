@@ -132,6 +132,12 @@ function lockScreen() {
   el("app").innerHTML =
     `<div class="box stack lockCard"><img src="art/lock.svg" alt="InviteAll"><h2>InviteAll</h2>${btn(I("LockKeyhole") + t("Unlock", "فتح القفل"), "authenticate('unlock')", "cta")}</div>`;
 }
+// The phone's file screens are other apps, so an answer can arrive while locked.
+let onUnlock = null;
+function afterUnlock(work) {
+  if (blocked) onUnlock = work;
+  else work();
+}
 function authenticate(reason) {
   if (authReason) return;
   authReason = reason;
@@ -187,6 +193,9 @@ function receive(action, payload) {
         ),
       );
       break;
+    case "backup":
+      backup.receive(payload);
+      break;
     case "saved":
       if (persist) return;
       persist = true;
@@ -235,6 +244,10 @@ function receive(action, payload) {
       else if (permissionDenied) {
         permissionDenied = false;
         denied();
+      } else if (onUnlock) {
+        const next = onUnlock;
+        onUnlock = null;
+        next();
       } else receiveCode();
       break;
     }
@@ -1116,22 +1129,27 @@ function resetAll() {
   // Erasing guests must not cost someone the plan they paid for, and a code
   // they have not pasted yet still needs this ID.
   const { installId, planCode } = state;
-  state = Object.assign(fresh(), installId ? { installId, planCode } : {});
+  replaceState(Object.assign(fresh(), installId ? { installId, planCode } : {}));
+  eid = 1;
+  ar = false;
+  go("welcome");
+}
+// Swaps in other saved data and forgets everything tied to the old guests.
+function replaceState(next) {
+  state = next;
   restorePlan();
+  onUnlock = null;
   permissionDenied = false;
   bulkUndo = null;
   importPlan = null;
   selection = null;
   resumeId = null;
   draft = null;
-  eid = 1;
   historyList = [];
   pending = null;
   q = "";
   tab = 0;
   group = "";
-  ar = false;
-  go("welcome");
 }
 function templateMenu() {
   sheet(
@@ -1161,7 +1179,7 @@ function templateMenu() {
 function settings() {
   return (
     primaryHeader() +
-    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:0">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:8px;padding-block:0">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:8px;padding-block:0">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
+    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:0">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:8px;padding-block:0">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:8px;padding-block:0">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + backup.rows() + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
     nav()
   );
 }
@@ -1183,6 +1201,7 @@ function welcome() {
         <h2>${t("Every guest deserves a <em>personal invitation.</em>", "لكل ضيف <em>دعوة خاصة</em>")}</h2>
         <p>${t("Organize your guest list and share your wedding invitation through WhatsApp.", "رتّب قائمة ضيوفك وشارك دعوة زفافك عبر واتساب.")}</p>
         ${btn(t("Get started", "ابدأ الآن") + arrow, "go('setup')", "cta")}
+        ${btn(t("Restore a backup", "استعادة نسخة احتياطية"), "backup.choose()", "plain")}
       </div>
     </div>
   </main>`;

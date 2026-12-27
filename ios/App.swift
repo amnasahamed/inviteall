@@ -83,7 +83,7 @@ enum Vault {
 }
 
 final class InviteController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate,
-  ASWebAuthenticationPresentationContextProviding
+  ASWebAuthenticationPresentationContextProviding, UIDocumentPickerDelegate
 {
   private var web: WKWebView!
   private let queue = DispatchQueue(label: "InviteAll.storage")
@@ -94,6 +94,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
   private var returnedCode: String?
   private var signIn: ASWebAuthenticationSession?
   private var purchases: Task<Void, Never>?
+  private var backupFile: URL?
   let shield = UIView()
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -254,6 +255,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
           DispatchQueue.main.async { self.emit("saved") }
         } catch { DispatchQueue.main.async { self.emit("saveError") } }
       }
+    case "backup": saveBackup(msg)
     case "auth":
       let reason = (msg["ar"] as? Bool == true) ? "فتح قائمة الضيوف" : "Unlock your guest list"
       LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
@@ -306,6 +308,32 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       UIApplication.shared.open(dest, options: [:]) { ok in if !ok { self.emit("failed") } }
     default: break
     }
+  }
+  // The interface has already encrypted this text. The user picks where it goes.
+  private func saveBackup(_ msg: [String: Any]) {
+    guard let text = msg["text"] as? String, let name = msg["name"] as? String,
+      name.range(of: "^[A-Za-z0-9-]+\\.json$", options: .regularExpression) != nil
+    else { return }
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+    do { try Data(text.utf8).write(to: file, options: .atomic) } catch {
+      emit("backup", "failed")
+      return
+    }
+    backupFile = file
+    let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+    picker.delegate = self
+    present(picker, animated: true)
+  }
+  private func finishBackup(_ result: String) {
+    if let file = backupFile { try? FileManager.default.removeItem(at: file) }
+    backupFile = nil
+    emit("backup", result)
+  }
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    finishBackup("saved")
+  }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finishBackup("cancelled")
   }
   private func importContacts() {
     let store = CNContactStore()

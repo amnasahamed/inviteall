@@ -165,9 +165,15 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 - Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
 - Tests — npm ci, then npm test with Chrome installed. To run some of them, name them: npm test -- flows plans. Set CHROME if its executable is not found. GitHub runs the tests and builds both apps on every push. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
 
+## Backup
+
+Settings → Privacy & data → **Back up guest list** saves a password-protected JSON file wherever the user chooses. **Restore a backup** is there too, and on the welcome screen. The file works on both iPhone and Android. A forgotten password cannot be recovered.
+
+[backup.js](web/backup.js) encrypts the file with AES-256-GCM and a key from PBKDF2-SHA-256 (600,000 rounds). It holds guests, events, statuses, messages, cover photos, templates, groups, an unfinished draft and preferences. It leaves out the plan, installation ID, device lock and daily usage, which stay with the phone. Restoring replaces the current guest list after a confirmation. Every field is checked against a list in `clean`, so **add any new saved field there** or it will be lost on restore.
+
 ## Data and platform limits
 
-InviteAll stores a single encrypted snapshot with AES-GCM. The key is held by the iOS Keychain or Android Keystore. The snapshot is excluded from normal backup and the device lock option uses the OS biometric or device credential prompt. There is no server copy or account recovery. Settings can erase all local events and contacts. The app does not write to the system address book.
+InviteAll stores a single encrypted snapshot with AES-GCM. The key is held by the iOS Keychain or Android Keystore. The snapshot is excluded from normal backup and the device lock option uses the OS biometric or device credential prompt. There is no server copy or account recovery. Users can save their own copy: see [Backup](#backup). Settings can erase all local events and contacts. The app does not write to the system address book.
 
 Refresh merges phone entries based on normalized numbers and preserves locally edited names. Numbers removed from the device stay in the local list. A person with more than two numbers may have multiple entries. The local address book is shared. Each event has an independent guest list. Status and individual messages are event-specific. Import is user-initiated. Reopen Contacts and tap Sync after phone-book changes.
 
