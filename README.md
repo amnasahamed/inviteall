@@ -145,7 +145,7 @@ Prices are rounded to familiar amounts. Currencies Razorpay does not list are ch
 
 ## Country and language
 
-Country sets how local numbers are interpreted. Switching countries does not rewrite existing international numbers. The country picker accepts names, two-letter codes and calling codes. Older installs retain their saved prefix. For ambiguous prefixes, choose a country in Settings.
+Country sets how local numbers are interpreted. Switching countries does not rewrite existing international numbers. The country picker accepts names in English or Arabic, everyday names such as UAE or England, small misspellings, two-letter codes and calling codes. Older installs retain their saved prefix. For ambiguous prefixes, choose a country in Settings.
 
 Arabic is always available through App language. The app shows additional Arabic fields for a supported Arabic-speaking country until a language is explicitly chosen. Choosing English hides those extra fields. Choosing Arabic enables them anywhere. Existing Arabic messages, names and guest language selections are preserved.
 
