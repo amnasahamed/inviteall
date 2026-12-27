@@ -249,7 +249,10 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     case "save":
       guard let json = msg["json"] as? String else { return }
       queue.async {
-        do { try Vault.save(json) } catch { DispatchQueue.main.async { self.emit("saveError") } }
+        do {
+          try Vault.save(json)
+          DispatchQueue.main.async { self.emit("saved") }
+        } catch { DispatchQueue.main.async { self.emit("saveError") } }
       }
     case "auth":
       let reason = (msg["ar"] as? Bool == true) ? "فتح قائمة الضيوف" : "Unlock your guest list"

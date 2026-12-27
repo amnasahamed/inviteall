@@ -114,6 +114,15 @@ function save() {
     native("save", { json });
   }
 }
+const storageLabel = () =>
+  state.guests.length +
+  " " +
+  (persist
+    ? t("contacts · Stored locally", "جهة اتصال · محفوظة محليًا")
+    : t("contacts · Session only", "جهة اتصال · لهذه الجلسة فقط"));
+function paintStorage() {
+  if (el("storage")) el("storage").textContent = storageLabel();
+}
 function lockScreen() {
   motion.stopPortraits();
   motion.cleanup();
@@ -170,12 +179,18 @@ function receive(action, payload) {
     case "saveError":
       lastSave = "";
       persist = false;
+      paintStorage();
       toast(
         t(
           "Could not save. Check available storage.",
           "تعذر الحفظ. تحقق من مساحة التخزين.",
         ),
       );
+      break;
+    case "saved":
+      if (persist) return;
+      persist = true;
+      paintStorage();
       break;
     case "background":
       motion.cleanup();
@@ -448,7 +463,7 @@ ${paper({ name: t("Your wedding", "زفافكما"), type: 0 })}<h2>${t("Your fi
           `<div class="box row" style="padding:16px;margin-bottom:8px"><button class="photoBtn" onclick="${archive ? "eventMenu" : "openList"}(${a.id})"><img class=photo alt="" src="${cover(a)}"><span class=grow>${esc(name(a))}<small>${date(a.date)} · ${count(a)[1]}/${members(a).length} ${t("sent", "أُرسلت")}</small></span></button>${circle("Ellipsis", `eventMenu(${a.id})`, t("Menu", "القائمة"))}</div>`,
       )
       .join("") +
-    `<div class=hint>${I("ShieldCheck")}${state.guests.length} ${persist ? t("contacts · Stored locally", "جهة اتصال · محفوظة محليًا") : t("contacts · Session only", "جهة اتصال · لهذه الجلسة فقط")}</div></main>` +
+    `<div class=hint>${I("ShieldCheck")}<span id=storage>${storageLabel()}</span></div></main>` +
     nav()
   );
 }
@@ -540,7 +555,13 @@ const select = (l, id, arr, n, fn = "") =>
   `<label>${l}<select id="${id}" onchange="${fn}">${options(arr, n)}</select></label>`;
 const field = (l, id, v, attr = "") =>
   `<label>${l}<textarea id="${id}" rows=5 ${attr}>${esc(v)}</textarea></label>`;
-let draft, backPage;
+let draft, backPage, photoInput;
+// Android's picker is another app, so device lock clears the form behind it.
+// Holding the input keeps its answer from being lost.
+function choosePhoto() {
+  photoInput = el("photoInput");
+  photoInput.click();
+}
 async function pickPhoto(input) {
   let f = input.files[0];
   if (!f) return;
@@ -554,13 +575,16 @@ async function pickPhoto(input) {
     } finally {
       URL.revokeObjectURL(src);
     }
-    if (draft !== current || !el("paper")) return;
+    if (draft !== current) return;
     let c = document.createElement("canvas"),
       r = Math.min(1, 1024 / Math.max(image.width, image.height));
     c.width = Math.max(1, Math.round(image.width * r));
     c.height = Math.max(1, Math.round(image.height * r));
     c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
     draft.photo = c.toDataURL("image/jpeg", 0.8);
+    state.work = draft;
+    // While locked, unlocking draws and saves it.
+    if (blocked) return;
     keepDraft();
     render();
   } catch {
@@ -960,8 +984,8 @@ function mark(id, s, returned = false, day = localDay()) {
   toast(
     (milestone ? milestone + " · " : "") +
       t(
-        name(g).split(" ")[0] + " marked " + statuses()[s],
-        name(g).split(" ")[0] + " · " + statuses()[s],
+        firstName(name(g)) + " marked " + statuses()[s],
+        firstName(name(g)) + " · " + statuses()[s],
       ),
     true,
   );

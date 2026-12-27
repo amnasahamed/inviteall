@@ -26,12 +26,14 @@ import org.json.*;
 
 public class MainActivity extends Activity {
     private WebView web;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Shared by a recreated activity, so it loads only after the last save is written.
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService covers = Executors.newFixedThreadPool(2);
     private boolean paused, authenticating, loaded, buying;
     private Billing billing;
     private String returnedCode;
     private ValueCallback<Uri[]> picker;
+    private static long lastRecovery;
     private static final String START="file:///android_asset/index.html";
 
     @Override public void onCreate(Bundle state) {
@@ -56,6 +58,16 @@ public class MainActivity extends Activity {
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+            // Android can stop the web view alone, often to free memory while WhatsApp is open.
+            // Start again from the saved data. A second failure at once closes the app.
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){
+                long now=SystemClock.elapsedRealtime();
+                if(lastRecovery!=0&&now-lastRecovery<10000)return false;
+                lastRecovery=now;
+                loaded=false;
+                recreate();
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> result,FileChooserParams params){
@@ -111,7 +123,7 @@ public class MainActivity extends Activity {
         buying=false;
         if(paused){paused=false;emit("foreground",null);}
     }
-    @Override protected void onDestroy(){billing.close();worker.shutdown();covers.shutdownNow();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){billing.close();covers.shutdownNow();((ViewGroup)web.getParent()).removeView(web);web.destroy();super.onDestroy();}
     private void emit(String action,Object value){
         String js="window.receive && window.receive("+JSONObject.quote(action)+","+encode(value)+")";
         runOnUiThread(()->{if(!isDestroyed()&&START.equals(web.getUrl()))web.evaluateJavascript(js,null);});
@@ -237,6 +249,7 @@ public class MainActivity extends Activity {
                 FileOutputStream out=file.startWrite();
                 try{out.write(cipher.getIV());out.write(data);file.finishWrite(out);}
                 catch(Exception e){file.failWrite(out);throw e;}
+                emit("saved",null);
             }
         }catch(Exception ex){emit(json==null?"loadError":"saveError",null);}
     }

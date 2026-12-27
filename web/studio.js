@@ -2,6 +2,34 @@
 function localName(g, lang) {
   return (lang && g.arab) || g.en || g.name || g.arab || "";
 }
+// Words that lead into a name but are not one. "Dr." alone is no greeting, and
+// neither is "Abdul" or "عبد", which are only the first half of a name.
+const titles = new Set(
+  ("mr mrs ms miss mx dr prof professor sir madam eng engr er adv capt captain rev fr pastor " +
+    "haji hajji hajja sheikh shaikh sheikha shaikha uncle aunt aunty auntie " +
+    "abu umm um abd abdul abdel " +
+    "دكتور دكتورة الدكتور الدكتورة السيد السيدة الأستاذ الأستاذة أستاذ أستاذة " +
+    "المهندس المهندسة مهندس مهندسة الشيخ الشيخة شيخ شيخة الحاج الحاجة حاج حاجة " +
+    "عبد أبو ابو أم ام العم العمة الخال الخالة").split(" "),
+);
+const isTitle = (word) => {
+  const bare = word.replace(/\./g, "").toLowerCase();
+  // One letter is an initial, or an Arabic title such as د.
+  return Array.from(bare).length < 2 || titles.has(bare);
+};
+// "Dr. Ahmed Khan" → "Dr. Ahmed", "Ahmed Khan & Sara" → "Ahmed & Sara".
+function firstName(full) {
+  const parts = full.trim().split(/(\s*&\s*|\s+(?:and|\+|و)\s+)/i);
+  let result = "";
+  for (let i = 0; i < parts.length; i += 2) {
+    const words = parts[i].split(/\s+/).filter(Boolean),
+      at = words.findIndex((word) => !isTitle(word));
+    // "Mr & Mrs John Thomas" shares one name, so keep all of it.
+    if (at < 0) return full.trim();
+    result += (i ? parts[i - 1] : "") + words.slice(0, at + 1).join(" ");
+  }
+  return result;
+}
 function letterDate(d, lang) {
   return d
     ? new Date(d + "T12:00:00").toLocaleDateString(lang ? "ar-AE" : "en-GB", {
@@ -15,7 +43,7 @@ function values(g, e, lang) {
   const full = localName(g, lang);
   return {
     name: full,
-    first_name: (lang ? g.saluteAR : g.salute) || full.split(/\s+/)[0],
+    first_name: (lang ? g.saluteAR : g.salute) || firstName(full),
     event: localName(e, lang),
     date: letterDate(e.date, lang),
     link: e.url,
@@ -232,7 +260,7 @@ function form() {
       ),
     )
     .join("")}</div>
- <div class=between>${btn(I("Image") + t("Cover photo", "صورة الغلاف"), "el('photoInput').click()", "soft")}<input hidden style="display:none" id=photoInput type=file accept="image/*" onchange="pickPhoto(this)">${d.photo ? btn(t("Remove", "إزالة"), "delete draft.photo;keepDraft();render()", "plain") : ""}</div>
+ <div class=between>${btn(I("Image") + t("Cover photo", "صورة الغلاف"), "choosePhoto()", "soft")}<input hidden style="display:none" id=photoInput type=file accept="image/*" onchange="pickPhoto(this)">${d.photo ? btn(t("Remove", "إزالة"), "delete draft.photo;keepDraft();render()", "plain") : ""}</div>
  <label ${d.photo ? "" : "hidden"}>${t("Position cover", "موضع الصورة")}<input type=range id=pos value="${d.pos ?? 50}"></label>
 `;
   const letter = stage
@@ -283,6 +311,8 @@ function paintSamples() {
   if (!options.length) el("choices").textContent = t("No matches", "لا توجد نتائج");
 }
 function preview(changed = false) {
+  // A cover photo can arrive after the form was locked or closed.
+  if (!el("evForm")) return;
   if (changed) keepDraft();
   if (!stage) {
     el("paper").innerHTML = paper(draft);

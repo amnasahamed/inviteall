@@ -13,9 +13,9 @@ function issue(text, fieldId) {
   target.scrollIntoView({ block: "nearest" });
 }
 function greetingExample() {
-  const first = el("salute").value || el("cn").value.trim().split(" ")[0];
+  const first = el("salute").value || firstName(el("cn").value);
   const arabic =
-    el("saluteAR")?.value || el("cnAr")?.value.trim().split(" ")[0];
+    el("saluteAR")?.value || firstName(el("cnAr")?.value || "");
   el("greet").textContent = ar
     ? "أهلًا " + (arabic || first)
     : "Dear " + first + (arabic ? " · أهلًا " + arabic : "");
