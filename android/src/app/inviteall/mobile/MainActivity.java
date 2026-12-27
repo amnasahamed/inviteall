@@ -27,6 +27,7 @@ import org.json.*;
 public class MainActivity extends Activity {
     private WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService covers = Executors.newFixedThreadPool(2);
     private boolean paused, authenticating, loaded, buying;
     private Billing billing;
     private String returnedCode;
@@ -110,7 +111,7 @@ public class MainActivity extends Activity {
         buying=false;
         if(paused){paused=false;emit("foreground",null);}
     }
-    @Override protected void onDestroy(){billing.close();worker.shutdown();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){billing.close();worker.shutdown();covers.shutdownNow();web.destroy();super.onDestroy();}
     private void emit(String action,Object value){
         String js="window.receive && window.receive("+JSONObject.quote(action)+","+encode(value)+")";
         runOnUiThread(()->{if(!isDestroyed()&&START.equals(web.getUrl()))web.evaluateJavascript(js,null);});
@@ -127,6 +128,9 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(isDestroyed()||!START.equals(web.getUrl()))return;
                     switch(m.optString("action")){
+                        case "linkCover":
+                            covers.execute(()->emit("linkCover", LinkCover.fetch(m)));
+                            break;
                         case "feedback":
                             int effect;
                             switch(m.optString("kind")){

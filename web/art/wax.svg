@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+ <defs><linearGradient id="wax" x2=".35" y2="1"><stop stop-color="#d4466b"/><stop offset="1" stop-color="#83143a"/></linearGradient></defs>
+ <g transform="translate(36 36)">
+  <path fill="url(#wax)" d="M-31 8Q-37-7-26-19Q-19-33-6-31Q7-36 20-28Q34-21 32-7Q39 7 28 19Q22 35 7 32Q-5 38-19 29Q-34 24-31 8"/>
+  <circle r="25" stroke="#801437" fill="none" stroke-width="2"/>
+  <circle r="23" stroke="#e58392" fill="none" stroke-width="1.5"/>
+  <path d="M0 14C-5 10-16 3-16-5C-16-14-6-18 0-9C6-18 16-14 16-5C16 3 5 10 0 14Z" fill="#ffe5bf"/>
+ </g>
+</svg>

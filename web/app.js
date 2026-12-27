@@ -4,7 +4,7 @@ const imgs = [
     "art/AR.svg",
     null,
     null,
-    "art/icon.png",
+    "art/envelope.svg",
   ],
   el = (id) => document.getElementById(id),
   esc = (x) =>
@@ -35,33 +35,6 @@ function people(e) {
   return ids.length
     ? `<button class=faces data-event="${e.id}" onclick="go('guests',${e.id})" aria-label="${t("Pending guests", "الضيوف المتبقون")}">${ids.map(av).join("")}${pendingGuests.length > 4 ? '<span class="av more">+' + (pendingGuests.length - 4) + "</span>" : ""}</button>`
     : "";
-}
-function orbit() {
-  return (
-    '<div class=orbit dir=ltr><img alt="" class=seal src="' +
-    imgs[5] +
-    '">' +
-    '<div class="portraitRing" aria-hidden="true">' +
-    [
-      [0, 33, 10, 17, -14],
-      [1, 70, 11, 19, 11],
-      [4, 92, 40, 17, 13],
-      [7, 87, 73, 14, 9],
-      [3, 59, 91, 21, -8],
-      [5, 24, 86, 16, 8],
-      [8, 8, 60, 15, -10],
-      [9, 9, 29, 12, -9],
-    ]
-      .map(
-        ([i, x, y, w, a]) =>
-          `<span class=satellite style="--l:${x}%;--t:${y}%;--sz:${w}%;--angle:${a}deg">${face(i)}</span>`,
-      )
-      .join("") +
-    "</div>" +
-    "<i>" +
-    I("Heart") +
-    "</i></div>"
-  );
 }
 const t = (en, arabic) => (ar ? arabic : en),
   I = (n) => icons[n] || "",
@@ -148,7 +121,7 @@ function lockScreen() {
   clearToast();
   el("app").dataset.p = "locked";
   el("app").innerHTML =
-    `<img src="art/icon.png" alt="InviteAll"><h2>InviteAll</h2>${space}${btn(I("LockKeyhole") + t("Unlock", "فتح القفل"), "authenticate('unlock')", "cta")}`;
+    `<div class="box stack lockCard"><img src="art/lock.svg" alt="InviteAll"><h2>InviteAll</h2>${btn(I("LockKeyhole") + t("Unlock", "فتح القفل"), "authenticate('unlock')", "cta")}</div>`;
 }
 function authenticate(reason) {
   if (authReason) return;
@@ -160,6 +133,9 @@ function requestLock() {
 }
 function receive(action, payload) {
   switch (action) {
+    case "linkCover":
+      linkCover.receive(payload);
+      return;
     case "loaded":
       try {
         if (payload) {
@@ -458,18 +434,18 @@ function home() {
       : `<div class="box stack"><p>${archive ? t("No archived events.", "لا توجد مناسبات مؤرشفة.") : ""}</p>${
           archive
             ? ""
-            : `<div class="center stack emptyStation" style="align-items:center;text-align:center;padding:25px 10px">
-${paper({ name: t("Your wedding", "زفافكما"), type: 0 })}<h2 style="margin-top:16px">${t("Your first invitation", "دعوتك الأولى")}</h2>
+            : `<div class="center stack emptyStation" style="align-items:center;text-align:center;padding:16px">
+${paper({ name: t("Your wedding", "زفافكما"), type: 0 })}<h2>${t("Your first invitation", "دعوتك الأولى")}</h2>
 <p>${t("Add your wedding link and a personal message. You can send or skip each guest as you go.", "أضف رابط دعوتك ورسالة شخصية، ثم أرسل لكل ضيف أو تخطّه.")}</p>${space}${btn(t("Create an event", "إنشاء مناسبة") + arrow, "eventForm()", "cta")}</div>`
         }<p></p></div>`) +
     (state.events.some((a) => a.arch) || archive || list.length > 1
-      ? `<div class=between style="margin:13px 0 7px"><h3>${archive ? t("Archive", "الأرشيف") : list.length > 1 ? t("Other events", "مناسبات أخرى") : ""}</h3>${archive || state.events.some((a) => a.arch) ? btn(I("Archive") + (archive ? t("Active", "الحالية") : t("Archived", "الأرشيف")), "archive=!archive;render()", "plain") : ""}</div>`
+      ? `<div class=between style="margin:16px 0 8px"><h3>${archive ? t("Archive", "الأرشيف") : list.length > 1 ? t("Other events", "مناسبات أخرى") : ""}</h3>${archive || state.events.some((a) => a.arch) ? btn(I("Archive") + (archive ? t("Active", "الحالية") : t("Archived", "الأرشيف")), "archive=!archive;render()", "plain") : ""}</div>`
       : "") +
     list
       .slice(1)
       .map(
         (a) =>
-          `<div class="box row" style="padding:13px;margin-bottom:10px"><button class="photoBtn" onclick="${archive ? "eventMenu" : "openList"}(${a.id})"><img class=photo alt="" src="${cover(a)}"><span class=grow>${esc(name(a))}<small>${date(a.date)} · ${count(a)[1]}/${members(a).length} ${t("sent", "أُرسلت")}</small></span></button>${circle("Ellipsis", `eventMenu(${a.id})`, t("Menu", "القائمة"))}</div>`,
+          `<div class="box row" style="padding:16px;margin-bottom:8px"><button class="photoBtn" onclick="${archive ? "eventMenu" : "openList"}(${a.id})"><img class=photo alt="" src="${cover(a)}"><span class=grow>${esc(name(a))}<small>${date(a.date)} · ${count(a)[1]}/${members(a).length} ${t("sent", "أُرسلت")}</small></span></button>${circle("Ellipsis", `eventMenu(${a.id})`, t("Menu", "القائمة"))}</div>`,
       )
       .join("") +
     `<div class=hint>${I("ShieldCheck")}${state.guests.length} ${persist ? t("contacts · Stored locally", "جهة اتصال · محفوظة محليًا") : t("contacts · Session only", "جهة اتصال · لهذه الجلسة فقط")}</div></main>` +
@@ -713,7 +689,7 @@ function paintList() {
     const l = initial(g),
       title = (!contacts && tab) || (index && initial(arr[index - 1]) === l)
         ? ""
-        : `<div id="letter${g.id}" class=label style="margin:11px 0 0">${esc(l)}</div>`;
+        : `<div id="letter${g.id}" class=label>${esc(l)}</div>`;
     const time = event?.status?.[g.id]?.at;
     return (
       title +
@@ -784,12 +760,12 @@ function empty() {
     if (!tab) return doneView();
   }
   if (!state.guests.length)
-    return `<div class="stack center" style="padding:35px 12px;text-align:center">
- <span class=emptyMark aria-hidden=true>${I("UsersRound")}</span><h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
+    return `<div class="stack center" style="padding:32px 16px;text-align:center">
+ <img class="emptyMark peopleArt" alt="" src="art/guests.svg"><h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
  <p>${t("Add a name here or import numbers from your phone.", "أضف اسمًا أو استورد الأرقام من هاتفك.")}</p>
  ${btn(I("UserPlus") + t("Add contact", "إضافة اسم"), "contactForm()", "cta")}
  ${btn(I("RefreshCw") + t("Sync contacts", "مزامنة الأسماء"), "syncInfo()", "outline")}</div>`;
-  return `<div class="center stack" style="text-align:center;align-items:center;padding:33px 4px"><span class=emptyMark aria-hidden=true>${I("CheckCheck")}</span><h3>${q || group !== "" ? t("No matches", "لا توجد نتائج") : t("No guests here", "لا يوجد ضيوف هنا")}</h3>${q || group !== "" ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "plain") : btn(t("Manage contacts", "إدارة الأسماء"), "go('contacts')", "plain")}</div>`;
+  return `<div class="center stack" style="text-align:center;align-items:center;padding:32px 8px"><span class=emptyMark aria-hidden=true>${I("CheckCheck")}</span><h3>${q || group !== "" ? t("No matches", "لا توجد نتائج") : t("No guests here", "لا يوجد ضيوف هنا")}</h3>${q || group !== "" ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "plain") : btn(t("Manage contacts", "إدارة الأسماء"), "go('contacts')", "plain")}</div>`;
 }
 function filterMenu() {
   sheet(
@@ -1161,12 +1137,31 @@ function templateMenu() {
 function settings() {
   return (
     primaryHeader() +
-    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:2px">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:9px;padding-block:2px">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:9px;padding-block:2px">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
+    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:0">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:8px;padding-block:0">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:8px;padding-block:0">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
     nav()
   );
 }
 function welcome() {
-  return `<main style="padding:0"><div class=welcome style="gap:16px">${logo()}${orbit()}<h2>${t("Every guest deserves a personal invitation.", "لكل ضيف دعوة خاصة")}</h2><p>${t("Organize your guest list and share your wedding invitation through WhatsApp.", "رتّب قائمة ضيوفك وشارك دعوة زفافك عبر واتساب.")}</p><div style="width:100%">${btn(I("Languages") + (ar ? "العربية" : "English"), "chooseLanguage()", "welcomeLocale", t("App language", "لغة التطبيق"))}${btn(t("Get started", "ابدأ الآن") + arrow, "go('setup')", "cta")}</div></div></main>`;
+  const portraits = [0, 1, 4, 7, 3, 5, 8, 9]
+    .map(i => `<span class="satellite">${face(i)}</span>`)
+    .join("");
+  return `<main>
+    <div class="welcome orbit">
+      <div class="welcomeBar">
+        ${logo()}
+        ${btn(I("Languages") + (ar ? "العربية" : "English"), "chooseLanguage()", "welcomeLocale", t("App language", "لغة التطبيق"))}
+      </div>
+      <div class="stationery">
+        <img class="seal" src="art/envelope.svg" alt="">
+        <div class="portraitRing" dir="ltr" aria-hidden="true">${portraits}</div>
+      </div>
+      <div class="welcomeCard">
+        <h2>${t("Every guest deserves a <em>personal invitation.</em>", "لكل ضيف <em>دعوة خاصة</em>")}</h2>
+        <p>${t("Organize your guest list and share your wedding invitation through WhatsApp.", "رتّب قائمة ضيوفك وشارك دعوة زفافك عبر واتساب.")}</p>
+        ${btn(t("Get started", "ابدأ الآن") + arrow, "go('setup')", "cta")}
+      </div>
+    </div>
+  </main>`;
 }
 function setLang(n) {
   closeSheet();
@@ -1216,6 +1211,7 @@ function render() {
     );
   }
   motion.mount(previous);
+  linkCover.pump();
   finishTransition();
 }
 document.addEventListener("keydown", (e) => {

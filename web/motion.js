@@ -147,6 +147,12 @@ const motion = (() => {
         380,
         spring,
       );
+      document.querySelectorAll(".reviewRows .stat").forEach((item, index) =>
+        play(item, [
+          { opacity: .2, translate: "0 6px" },
+          { opacity: 1, translate: "0 0" },
+        ], 270, "ease-out", 60 + index * 50),
+      );
       document
         .querySelectorAll(".track div")
         .forEach((bar) =>
@@ -251,6 +257,10 @@ const motion = (() => {
         card.getAnimations().forEach((a) => a.cancel());
       }
       const amount = Math.min(Math.abs(dx) / 66, 1);
+      if (!reduced()) {
+        stamp.style.scale = String(.88 + .12 * amount);
+        card.parentElement?.style.setProperty("--reveal", String(amount));
+      }
       if (!armed && amount === 1) tap();
       armed = amount === 1;
       stamp.textContent = dx > 0 ? t("Open", "فتح") : t("Skip", "تخطّي");
@@ -272,6 +282,8 @@ const motion = (() => {
             card.isConnected;
           origin = null;
           armed = false;
+          card.parentElement?.style.removeProperty("--reveal");
+          stamp.style.scale = "";
           stamp.style.opacity = 0;
           if (commit && demo) {
             card.style.transform = "";
@@ -358,7 +370,7 @@ const motion = (() => {
             { opacity: 1, transform: initial },
             {
               opacity: 0,
-              transform: `translateX(${sign * (list ? 38 : 100)}%) rotate(${sign * (list ? 0 : 10)}deg)`,
+              transform: `translateX(${sign * (list ? 38 : 110)}%) rotate(${sign * (list ? 0 : 8)}deg)`,
             },
           ],
           235,
@@ -394,7 +406,7 @@ const motion = (() => {
             opacity: 0.45,
             transform: undo
               ? "translateX(-45%) rotate(-6deg)"
-              : "translateY(15px) scale(.94)",
+              : "translateY(12px) scale(.97)",
           },
           { opacity: 1, transform: "none" },
         ],

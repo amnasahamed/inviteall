@@ -105,7 +105,9 @@ function monogram(e) {
   );
 }
 function paper(e) {
-  return `<div class="station theme${e.theme || 0} ${e.photo ? "picture" : ""}" style="--pos:${e.pos ?? 50}%">${e.photo ? `<img alt="" src="${esc(e.photo)}">` : ""}<span class=monogram>${monogram(e) || "♡"}</span><h2 dir=auto>${esc(name(e) || t("Your wedding", "زفافكما"))}</h2><small>${date(e.date) || types()[e.type]}</small></div>`;
+  const url = linkCover.publicUrl(e.url);
+  const photo = e.photo || (url && e.linkCover?.url === url && e.linkCover.src);
+  return `<div class="station theme${e.theme || 0} ${photo ? "picture" : ""}" ${url && !e.photo ? `data-link-cover="${esc(url)}"` : ""} style="--pos:${e.photo ? e.pos ?? 50 : 50}%">${photo ? `<img alt="" src="${esc(photo)}">` : ""}<span class=monogram>${monogram(e) || "♡"}</span><h2 dir=auto>${esc(name(e) || t("Your wedding", "زفافكما"))}</h2><small>${date(e.date) || types()[e.type]}</small></div>`;
 }
 let stage = 0,
   editLang = 0,
@@ -217,7 +219,7 @@ function form() {
     t("Link", "الرابط"),
   ];
   const details = `<div id=paper>${paper(d)}</div> ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
- ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "text", 'dir=ltr required inputmode=url autocapitalize=none autocorrect=off spellcheck=false placeholder="https://…"')}
+ ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "text", 'onpaste="setTimeout(linkCover.pump,0)" onchange="keepDraft();linkCover.pump()" dir=ltr required inputmode=url autocapitalize=none autocorrect=off spellcheck=false placeholder="https://…"')}
  ${arabicTools() ? input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65") : ""}
  ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
  ${input(t("Date (optional)", "التاريخ (اختياري)"), "date", d.date, "date")}
@@ -370,6 +372,7 @@ function saveEvent() {
       for (const l of Object.keys(letters))
         if (letters[l]) d.stale[id + "-" + l] = true;
   }
+  if (d.linkCover && d.linkCover.url !== linkCover.publicUrl(d.url)) d.linkCover = null;
   delete d.stage;
   delete d.editLang;
   delete state.work;

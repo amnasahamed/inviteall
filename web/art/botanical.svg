@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 220" preserveAspectRatio="none" fill="none" stroke="#b96776" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="petalTone" x2="0" y2="1">
+    <stop stop-color="#fff"/><stop offset=".58" stop-color="#ffeced"/><stop offset="1" stop-color="#e4adb5"/>
+  </linearGradient>
+  <g id="blade" stroke-width="1.2">
+   <path d="M0 0C-12-12-6-29 0-41C5-30 13-16 0 0Z" fill="#9b3457" fill-opacity=".07"/>
+   <path d="M0 0Q2-13 0-34M0-9L-4-17M1-15L5-23M1-21L-3-27" stroke-width=".8"/>
+  </g>
+  <g id="petal">
+   <path d="M0 0C-9-8-18-21-10-31Q-8-36-3-34Q1-40 6-34C20-33 13-8 0 0Z" fill="url(#petalTone)" stroke-width="1.1"/>
+   <path d="M0-4Q-7-18-5-28M2-6Q8-14 7-25M1-9Q-1-13 0-22" stroke-width=".8"/>
+  </g>
+  <g id="whorl">
+   <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(60)"/><use xlink:href="#petal" transform="rotate(120)"/><use xlink:href="#petal" transform="rotate(180)"/><use xlink:href="#petal" transform="rotate(240)"/><use xlink:href="#petal" transform="rotate(300)"/>
+  </g>
+  <g id="bloom">
+   <use xlink:href="#whorl"/><use xlink:href="#whorl" transform="rotate(30) scale(.77)"/>
+   <circle r="8" fill="#ddb881" stroke-dasharray="1 2" stroke-width="3"/>
+   <circle r="4" stroke-width="1.4"/>
+  </g>
+  <g id="spray">
+   <path d="M4 161Q-4 90 34 22M40 190Q54 158 91 138M73 201Q140 207 190 216" stroke-width=".85"/>
+   <use xlink:href="#blade" transform="translate(15 67) rotate(47) scale(.54)"/>
+   <use xlink:href="#blade" transform="translate(31 29) rotate(23) scale(.52)"/>
+   <use xlink:href="#blade" transform="translate(69 150) rotate(37) scale(.45)"/>
+   <path d="M59 160Q81 142 102 150M95 197Q112 179 141 181" stroke-width=".8"/>
+   <g stroke="none" fill="#c18d57">
+    <circle cx="102" cy="150" r="2.5"/><circle cx="91" cy="138" r="2.3"/>
+    <circle cx="141" cy="181" r="2.2"/><circle cx="190" cy="216" r="2.3"/>
+   </g>
+   <path d="M-6 195Q45 169 17 63M32 157Q66 117 61 92M5 198Q83 177 159 217M60 190Q108 161 143 191M22 111Q31 85 48 72" stroke-width="1.6"/>
+   <use xlink:href="#blade" transform="translate(25 130) rotate(-40)"/>
+   <use xlink:href="#blade" transform="translate(23 107) rotate(23) scale(.72)"/>
+   <use xlink:href="#blade" transform="translate(19 78) rotate(-11)"/>
+   <use xlink:href="#blade" transform="translate(47 136) rotate(54) scale(.87)"/>
+   <use xlink:href="#blade" transform="translate(57 114) rotate(-26) scale(.63)"/>
+   <use xlink:href="#blade" transform="translate(67 190) rotate(21)"/>
+   <use xlink:href="#blade" transform="translate(87 193) rotate(137) scale(.88)"/>
+   <use xlink:href="#blade" transform="translate(121 201) rotate(87)"/>
+   <use xlink:href="#blade" transform="translate(145 210) rotate(97) scale(.76)"/>
+   <use xlink:href="#blade" transform="translate(107 177) rotate(56) scale(.68)"/>
+   <use xlink:href="#bloom" transform="translate(18 184) rotate(17) scale(1.42)"/>
+   <use xlink:href="#bloom" transform="translate(83 175) rotate(47) scale(.56)"/>
+   <use xlink:href="#bloom" transform="translate(62 91) scale(.28)"/>
+   <g fill="#c79850" stroke="none"><circle cx="47" cy="72" r="3"/><circle cx="77" cy="125" r="2"/><circle cx="144" cy="192" r="3"/><circle cx="16" cy="26" r="2"/><circle cx="120" cy="147" r="2"/></g>
+  </g>
+ </defs>
+ <use xlink:href="#spray" opacity=".6"/>
+ <use xlink:href="#spray" opacity=".6" transform="translate(400 220) rotate(180)"/>
+</svg>

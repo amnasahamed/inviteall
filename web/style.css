@@ -649,26 +649,6 @@ dialog {
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
-.welcome {
-  background: linear-gradient(#fff1ed, #fffaf6);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 25px;
-  min-height: 100%;
-  padding: 30px;
-}
-.welcome img:first-child {
-  width: 140px;
-  border-radius: 31px;
-  box-shadow: 0 16px 25px #89172b1a;
-}
-.welcome .logo {
-  width: 235px;
-  max-height: 90px;
-}
 .chips {
   display: flex;
   gap: 7px;
@@ -740,7 +720,6 @@ body {
     radial-gradient(ellipse at 5% 6%, #efe9ff, transparent 40%), #fffaf9;
 }
 #app[data-p="quick"],
-#app[data-p="welcome"],
 #app[data-p="setup"] {
   background:
     radial-gradient(ellipse at 88% 24%, #ffb6c9, transparent 52%),
@@ -981,84 +960,8 @@ nav svg {
   color: #775966;
 }
 #list .label {
-  margin-top: 15px !important;
+  margin-top: 16px;
   color: #a25368;
-}
-.welcome {
-  background: none;
-  padding: 24px;
-  gap: 20px;
-}
-.welcome h2 {
-  font: 600 38px/1.01 cormorant;
-  max-width: 322px;
-}
-.welcome p {
-  font-size: 15px;
-  max-width: 305px;
-}
-.welcome .logo {
-  width: 170px;
-}
-.orbit {
-  position: relative;
-  width: min(85vw, 308px, 39dvh);
-  aspect-ratio: 1;
-  margin: 10px auto 15px;
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-  flex: none;
-}
-.orbit:before,
-.orbit:after {
-  content: "";
-  position: absolute;
-  inset: 8%;
-  border-radius: 50%;
-  border: 1px solid #fff9;
-  z-index: -1;
-}
-.orbit:after {
-  inset: 19%;
-}
-.orbit .av.face {
-  position: absolute;
-  width: var(--sz);
-  height: var(--sz);
-  left: var(--l);
-  top: var(--t);
-  transform: translate(-50%, -50%) rotate(var(--angle));
-  border-radius: 34%;
-  box-shadow:
-    0 9px 14px #5b1e3624,
-    0 0 0 2px #fffb;
-}
-.orbit .seal {
-  width: 35%;
-  border-radius: 26%;
-  transform: rotate(-7deg);
-  box-shadow:
-    0 16px 20px #a7174533,
-    0 0 0 4px #fff8;
-}
-.orbit i {
-  position: absolute;
-  top: 69%;
-  left: 27%;
-  background: white;
-  color: #ea3858;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  height: 30px;
-  width: 30px;
-  transform: rotate(9deg);
-  box-shadow: 0 4px 14px #64142524;
-}
-.orbit i svg {
-  fill: currentColor;
-  width: 16px;
 }
 .deck {
   position: relative;
@@ -1144,7 +1047,7 @@ nav svg {
   font-size: 16px;
 }
 #app[data-p="quick"] .track {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 #app[data-p="quick"] .hint {
   margin-top: 0;
@@ -1154,9 +1057,6 @@ nav svg {
 }
 #app[data-p="home"] .box:first-of-type {
   overflow: visible;
-}
-.welcome .tabs {
-  margin: 0 0 14px;
 }
 @media (max-width: 780px) {
   #phone {
@@ -1199,16 +1099,6 @@ nav svg {
   .hero {
     min-height: 152px;
   }
-  .welcome {
-    gap: 12px;
-    padding-block: 14px;
-  }
-  .orbit {
-    width: min(32dvh, 265px);
-  }
-  .welcome h2 {
-    font-size: 32px;
-  }
   .noteCard .msg {
     padding: 18px 0;
     font-size: 22px;
@@ -1231,9 +1121,6 @@ body {
   border-radius: 0;
   box-shadow: none;
 }
-#app[data-p="welcome"] main {
-  padding-top: 8px !important;
-}
 main {
   scroll-padding-block: 20px;
 }
@@ -1246,7 +1133,7 @@ select {
   overflow-wrap: anywhere;
 }
 .av.face {
-  background-image: url(art/avatars.png);
+  background-image: url(art/portraits.svg);
 }
 #app[data-p="locked"] {
   text-align: center;
@@ -1258,111 +1145,11 @@ select {
   width: 92px;
   margin: 0 auto 24px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #241920;
-    --ink: #fff1ed;
-    --wine: #ffcfdb;
-    --mute: #dfbfc9;
-    --red: #ff91ac;
-    --line: #ffffff22;
-    --light: #442632;
-  }
-  body,
-  #phone,
-  #phone #app,
-  .welcome,
-  dialog {
-    background: #241920;
-    color: var(--ink);
-  }
-  #phone #app {
-    background:
-      radial-gradient(ellipse at 15% 0, #602938, transparent 48%), #241920;
-  }
-  #phone
-    :is(
-      .box,
-      .find,
-      .item:not(button),
-      .round,
-      .mini,
-      nav,
-      .outline,
-      .tabs,
-      .tabs .on,
-      input,
-      textarea,
-      select,
-      .noteCard,
-      .soft,
-      #list,
-      .msg
-    ) {
-    background-color: #37262e;
-    color: var(--ink);
-    border-color: #ffffff22;
-  }
-  #phone .find input {
-    background: none;
-  }
-  #phone .tabs .on,
-  nav button.on {
-    background: #673246;
-    color: white;
-  }
-  #phone .noteCard .msg,
-  #phone .box .item {
-    background: transparent;
-  }
-  #phone .deck:after,
-  #phone .deck:before {
-    background: #61333d;
-  }
-  #phone .deck:before {
-    background: #854157;
-  }
-  #phone .hero {
-    --wine: #49182b;
-  }
-  #phone h1,
-  #phone h2:not(.hero h2),
-  #phone h3,
-  .num,
-  .plain,
-  #list .plain,
-  #list .label,
-  .label,
-  .link,
-  #phone .noteCard .msg .link {
-    color: #ffe2ea;
-  }
-  #phone .cta {
-    background: #ffcad6;
-    color: #421122;
-  }
-  #phone .av,
-  #phone .chips button,
-  #phone .pill {
-    color: #60172c;
-  }
-  #phone .hero .round {
-    background: #fff4ef;
-    color: #481426;
-  }
-  #phone header .logo,
-  #phone .welcome .logo {
-    filter: brightness(0) invert(1);
-  }
-  #phone .track {
-    background: #fff2;
-  }
-}
 .portraits {
   display: flex;
   gap: 9px;
   overflow: auto;
-  padding: 5px 6px;
+  padding: 8px;
   align-items: center;
 }
 .portraits label {

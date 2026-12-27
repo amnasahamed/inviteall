@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="stock" x2=".25" y2="1"><stop stop-color="#fffbf0"/><stop offset="1" stop-color="#f4d6c8"/></linearGradient>
+  <linearGradient id="flap" x2="0" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#fbe9df"/></linearGradient>
+  <linearGradient id="wax" x2=".4" y2="1"><stop stop-color="#d3466a"/><stop offset="1" stop-color="#851139"/></linearGradient>
+  <path id="foil" d="M0 0Q-12-8-5-27Q6-13 0 0Z" fill="#d6a869"/>
+  <path id="spark" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z" fill="#bd904f"/>
+ </defs>
+ <g transform="rotate(-9 120 120)">
+  <rect x="13" y="51" width="214" height="149" rx="7" fill="#8e4c3b" opacity=".15"/>
+  <rect x="13" y="46" width="214" height="149" rx="7" fill="url(#stock)" stroke="#d9ae87" stroke-width="1.5"/>
+  <path d="M16 192L109 114Q120 105 131 114L224 192" fill="#e5bfb4"/>
+  <path d="M14 191L109 119Q120 110 131 119L226 191Q225 195 219 195H21Q16 195 14 191" fill="url(#flap)"/>
+  <path d="M22 191L108 126M218 191L132 126" stroke="#dcba89"/>
+  <path d="M13 55L108 145Q120 155 132 145L227 55" fill="#a46154" opacity=".17"/>
+  <path d="M13 52Q14 46 21 46H219Q226 46 227 52L131 137Q120 147 109 137Z" fill="url(#flap)" stroke="#d4a77b" stroke-width="1.5"/>
+  <path d="M23 52H217L120 137Z" stroke="#c99e61" stroke-width="1.2"/>
+  <g stroke="#bb8845" stroke-width="1.5">
+   <path d="M121 129Q124 95 156 70M124 112Q113 92 100 86M118 112Q113 92 118 73"/>
+   <use xlink:href="#foil" transform="translate(125 111) rotate(24) scale(.75)"/>
+   <use xlink:href="#foil" transform="translate(137 91) rotate(80) scale(.73)"/>
+   <use xlink:href="#foil" transform="translate(114 97) rotate(-42) scale(.75)"/>
+   <use xlink:href="#foil" transform="translate(120 85) rotate(16) scale(.63)"/>
+   <circle cx="155" cy="70" r="2.5" fill="#c89c5a"/>
+  </g>
+  <g transform="translate(120 133)">
+   <path d="M-31 8Q-37-7-26-19Q-19-33-6-31Q7-36 20-28Q34-21 32-7Q39 7 28 19Q22 35 7 32Q-5 38-19 29Q-34 24-31 8" fill="#7a1635" transform="translate(0 4)" opacity=".35"/>
+   <path d="M-31 8Q-37-7-26-19Q-19-33-6-31Q7-36 20-28Q34-21 32-7Q39 7 28 19Q22 35 7 32Q-5 38-19 29Q-34 24-31 8" fill="url(#wax)" stroke="#8a183a"/>
+   <circle r="26" stroke="#7e1234" stroke-width="2"/>
+   <circle r="24" stroke="#ee8291" stroke-width="1.5"/>
+   <path d="M0 14C-5 10-16 3-16-5C-16-14-6-18 0-9C6-18 16-14 16-5C16 3 5 10 0 14Z" fill="#ffe5bf"/>
+  </g>
+ </g>
+ <use xlink:href="#spark" transform="translate(44 36)"/><use xlink:href="#spark" transform="translate(208 202) scale(.8)"/>
+ <circle cx="58" cy="26" r="2" fill="#bd904f"/>
+</svg>

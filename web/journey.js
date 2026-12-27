@@ -108,22 +108,31 @@ function audienceLabel(filter, phrase) {
 function reviewed(e, summary = false) {
   const [pending, sent, skipped] = count(e),
     total = pending + sent + skipped;
-  return (
-    `<div class=between><b>${t("Reviewed", "تمت المراجعة")}</b>${summary?btn(planLabel(),"showPlan()","dailyLabel"):""}<b><bdi dir=ltr><span class=reviewNumber data-value="${sent + skipped}">${sent + skipped}</span> / ${total}</bdi></b></div><div class=track><div style="width:${(100 * sent) / (total || 1)}%"></div><div style="width:${(100 * skipped) / (total || 1)}%"></div></div>` +
-    (summary
-      ? `<small class=legend>${statuses()[1]} ${sent}　·　${statuses()[2]} ${skipped}</small>`
-      : "<div class=row>" +
-        [1, 0, 2]
-          .map((i) =>
-            btn(
-              `<span class=num>${[pending, sent, skipped][i]}</span><small>${statuses()[i]}</small>`,
-              `openTab(${e.id},${i})`,
-              "stat",
-            ),
-          )
-          .join("") +
-        "</div>")
-  );
+  const label = t("Reviewed", "تمت المراجعة");
+  const number = `<bdi dir=ltr><span class=reviewNumber data-value="${sent + skipped}">${sent + skipped}</span> / ${total}</bdi>`;
+  const sentShare = 100 * sent / (total || 1);
+  const skippedShare = 100 * skipped / (total || 1);
+  if (summary) {
+    return `<div class=between><b>${label}</b>${btn(planLabel(), "showPlan()", "dailyLabel")}<b>${number}</b></div>
+      <div class=track><div style="width:${sentShare}%"></div><div style="width:${skippedShare}%"></div></div>
+      <small class=legend>${statuses()[1]} ${sent}　·　${statuses()[2]} ${skipped}</small>`;
+  }
+  const rows = [1, 0, 2].map(i => btn(
+    `<small>${statuses()[i]}</small><span class=num>${[pending, sent, skipped][i]}</span><span class=flip>${I("ChevronRight")}</span>`,
+    `openTab(${e.id},${i})`, "stat " + ["pending", "sent", "skipped"][i],
+  )).join("");
+  return `<div class="reviewOverview">
+    <div class="reviewDial${total > 99 ? " many" : ""}">
+      <svg viewBox="0 0 112 112" aria-hidden="true" fill="none" stroke-width="6">
+        <circle cx="56" cy="56" r="44" stroke="#c29b63" stroke-opacity=".55" stroke-width=".75"/>
+        <circle cx="56" cy="56" r="51" stroke="var(--pending)"/>
+        <circle cx="56" cy="56" r="51" pathLength="100" stroke="var(--skipped)" stroke-dasharray="${sentShare + skippedShare} 100"/>
+        <circle cx="56" cy="56" r="51" pathLength="100" stroke="var(--accent)" stroke-dasharray="${sentShare} 100"/>
+      </svg>
+      <b>${number}</b><small>${label}</small>
+    </div>
+    <div class="reviewRows">${rows}</div>
+  </div>`;
 }
 function dashboard(e) {
   const s = e.session;
@@ -176,7 +185,7 @@ function doneView() {
   const [left, sent, skipped] = count();
   const scoped = group !== "" || q;
   const next = !q && queue(ev(), 0, "", "").find((g) => g.group !== group);
-  return `<div class="stack center finished">${!left ? '<img class=reviewed src="art/icon.png" alt="">' : I("Heart")}<h2>${!left ? t("Guest list reviewed", "اكتملت مراجعة القائمة") : esc(audienceLabel(group, q)) + " · " + (!q && members().some((g) => g.group == group) ? t("Group reviewed", "تمت مراجعة المجموعة") : t("No pending guests", "لا يوجد ضيوف بانتظار المراجعة"))}</h2><p>${statuses()[1]} ${sent} · ${statuses()[2]} ${skipped}</p>
+  return `<div class="stack center finished">${!left ? '<img class=reviewed src="art/complete.svg" alt="">' : I("Heart")}<h2>${!left ? t("Guest list reviewed", "اكتملت مراجعة القائمة") : esc(audienceLabel(group, q)) + " · " + (!q && members().some((g) => g.group == group) ? t("Group reviewed", "تمت مراجعة المجموعة") : t("No pending guests", "لا يوجد ضيوف بانتظار المراجعة"))}</h2><p>${statuses()[1]} ${sent} · ${statuses()[2]} ${skipped}</p>
  ${scoped && next ? btn(t("Next group", "المجموعة التالية") + " · " + esc(groupNames()[next.group]), `q='';group=${next.group};render()`, "cta") : ""}
  ${scoped ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "outline") : ""}
  ${skipped ? btn(t("Review skipped", "مراجعة المتخطّين"), "openTab(eid,2)", "outline") : ""}${sent ? btn(t("View sent", "عرض المرسلة"), "openTab(eid,1)", "plain") : ""}</div>`;

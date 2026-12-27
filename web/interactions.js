@@ -171,6 +171,12 @@ const interactions = (() => {
     event.milestones.push(milestone);
     save();
     const meter = one(".track");
+    const reviewNumber = one(".reviewNumber");
+    if (reviewNumber) motion.play(reviewNumber, [
+      { color: "var(--ink)" },
+      { color: "var(--accent)", offset: .22 },
+      { color: "var(--ink)" },
+    ], 800);
     motion.play(
       meter,
       [{ scale: "1 1" }, { scale: "1 1.65" }, { scale: "1 1" }],
@@ -181,6 +187,17 @@ const interactions = (() => {
       flare.className = "milestone";
       flare.setAttribute("aria-hidden", "true");
       flare.textContent = "✦";
+      // Keep the ornament local to the reached milestone, outside the tap targets.
+      for (const direction of [-1, 1]) {
+        const sparkle = document.createElement("i");
+        sparkle.textContent = "✦";
+        flare.append(sparkle);
+        motion.play(sparkle, [
+          { opacity: 0, transform: "scale(.2)" },
+          { opacity: 1, offset: .45 },
+          { opacity: 0, transform: `translate(${direction * 14}px, -8px) scale(.5)` },
+        ], 680, "ease-out", 70);
+      }
       flare.style.insetInlineStart = `${(100 * now) / total}%`;
       meter.append(flare);
       const a = motion.play(

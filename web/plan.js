@@ -63,9 +63,9 @@ function offerButtons() {
       const offer = shop.offers.find((o) => o.id === storeIds[name]);
       return offer
         ? btn(
-            label[name] + " · <bdi>" + esc(offer.price) + "</bdi>",
+            `<span class="offerIcon" aria-hidden="true">${I(name === "pass" ? "CalendarHeart" : "Heart")}</span><span class="offerName">${label[name]}</span><span class="offerDot"> · </span><bdi>${esc(offer.price)}</bdi><span class="flip">${I("ChevronRight")}</span>`,
             `buyPlan('${name}')`,
-            "cta offer",
+            "cta offer " + name,
           )
         : "";
     })
@@ -175,12 +175,20 @@ function showPlan() {
   const expired = !paid && ends;
   sheet(
     title,
-    `<div id="planMeter" data-day="${localDay()}"><img src="art/icon.png" width=64 height=64 alt=""><h2 dir=ltr>${paid ? "∞" : n + " / 10"}</h2><b>${caption}</b>${paid ? "" : "<div class=dotsPlan>" + Array.from({ length: 10 }, (_, i) => (i < n ? "<i></i>" : "<i class=used></i>")).join("") + "</div>"}</div>` +
+    (offers ? `<div class="planOptions">
+       <div class="offerHeading"><img src="art/medallion.svg" alt="" width="64" height="64">
+         <h3>${t("Unlimited invitations", "دعوات غير محدودة")}</h3>
+       </div>
+       ${offers}</div>` : "") +
+    `<div id="planMeter" data-day="${localDay()}">
+       ${offers ? "" : '<img src="art/medallion.svg" width=64 height=64 alt="">'}
+       <div class="planBalance"><h2 dir=ltr>${paid ? "∞" : n + " / 10"}</h2><b>${caption}</b></div>
+       ${paid ? "" : "<div class=dotsPlan>" + Array.from({ length: dailyLimit }, (_, i) => (i < n ? "<i></i>" : "<i class=used></i>")).join("") + "</div>"}
+     </div>` +
       (expired
         ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
         : "") +
-      `<p>${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
-      offers +
+      `<p class="planTerms">${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
       `<div class=planLinks>` +
       (offers && !paid
         ? ""
@@ -349,6 +357,9 @@ function privacyPolicy() {
     )+"</p><p>"+t(
     "Guest details, events, drafts, links, daily usage, preferences and history are encrypted on your device. Optional device lock uses your phone’s authentication result. We never receive biometric details.",
     "تُشفّر تفاصيل الضيوف والمناسبات والمسودات والروابط والاستخدام اليومي والتفضيلات والسجل على جهازك. يعتمد القفل الاختياري على نتيجة التحقق من الجهاز. لا نتلقى بياناتك البيومترية."
+    )+"</p><p>"+t(
+    "For automatic covers, your phone requests the invitation link and its preview image directly from their hosts. Those requests include no guest list or message. The cover is saved on this device.",
+    "لإظهار الغلاف تلقائيًا، يطلب هاتفك رابط الدعوة وصورة المعاينة مباشرة من المواقع المستضيفة لهما دون إرسال قائمة الضيوف أو نص الرسالة. يُحفظ الغلاف على هذا الجهاز."
     )+"</p><p>"+t(
     "Opening a draft shares the selected number and message with WhatsApp or WhatsApp Business, even if you cancel. The messaging service’s privacy policy applies. You control sending.",
     "عند فتح المسودة تتم مشاركة الرقم المحدد والرسالة مع واتساب أو واتساب للأعمال حتى لو ألغيت الإرسال. تسري سياسة خصوصية الخدمة وأنت تتحكم في الإرسال."

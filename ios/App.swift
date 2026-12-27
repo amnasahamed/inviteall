@@ -5,6 +5,7 @@ import LocalAuthentication
 import Security
 import StoreKit
 import UIKit
+import ImageIO
 import WebKit
 
 @main
@@ -220,6 +221,15 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       let msg = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any]
     else { return }
     switch msg["action"] as? String {
+    case "linkCover":
+      guard let id = msg["id"] as? String, let text = msg["url"] as? String,
+            let url = URL(string: text), url.scheme == "https", url.port == nil,
+            url.user == nil, url.password == nil, let host = url.host,
+            host.range(of: #"^[a-z0-9.-]+\.[a-z][a-z0-9-]*$"#, options: .regularExpression) != nil
+      else { return }
+      CoverRequest(id: id, image: msg["image"] as? Bool == true) { [weak self] result in
+        DispatchQueue.main.async { self?.emit("linkCover", result) }
+      }.start(url)
     case "load":
       queue.async {
         do {
@@ -317,5 +327,77 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         } catch { DispatchQueue.main.async { self.emit("denied") } }
       }
     }
+  }
+}
+
+// A separate ephemeral session keeps invitation hosts outside the WebView.
+// Return redirects to the shared URL validator before making another request.
+private final class CoverRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+  private let image: Bool
+  private let completion: ([String: String]) -> Void
+  private let limit: Int
+  private var body = Data()
+  private var result: [String: String]
+  private var accepted = false
+
+  init(id: String, image: Bool, completion: @escaping ([String: String]) -> Void) {
+    self.image = image
+    self.completion = completion
+    limit = image ? 5 * 1024 * 1024 : 256 * 1024
+    result = ["id": id]
+  }
+
+  func start(_ url: URL) {
+    let config = URLSessionConfiguration.ephemeral
+    config.timeoutIntervalForRequest = 6
+    config.timeoutIntervalForResource = 12
+    config.httpCookieStorage = nil
+    config.urlCredentialStorage = nil
+    config.urlCache = nil
+    config.httpAdditionalHeaders = ["Accept": image ? "image/*" : "text/html,application/xhtml+xml"]
+    URLSession(configuration: config, delegate: self, delegateQueue: nil).dataTask(with: url).resume()
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask,
+                  willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    result["redirect"] = request.url?.absoluteString
+    completionHandler(nil)
+  }
+
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
+                  didReceive response: URLResponse,
+                  completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+    accepted = (response as? HTTPURLResponse)?.statusCode == 200 &&
+      (!image || response.expectedContentLength <= Int64(limit))
+    completionHandler(accepted ? .allow : .cancel)
+  }
+
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    guard accepted else { return }
+    let remaining = limit - body.count
+    body.append(data.prefix(remaining))
+    if data.count > remaining || (!image && body.count == limit) {
+      if image { accepted = false }
+      dataTask.cancel()
+    }
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    defer { session.finishTasksAndInvalidate(); completion(result) }
+    guard accepted, !body.isEmpty else { return }
+    if !image {
+      result["data"] = String(decoding: body, as: UTF8.self)
+      return
+    }
+    let options = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: 1000
+    ] as CFDictionary
+    guard error == nil, let source = CGImageSourceCreateWithData(body as CFData, nil),
+          let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+    else { return }
+    result["data"] = UIImage(cgImage: thumbnail).jpegData(compressionQuality: 0.8)?.base64EncodedString()
   }
 }

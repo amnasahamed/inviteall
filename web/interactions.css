@@ -70,6 +70,13 @@
   color: var(--red);
   pointer-events: none;
 }
+.milestone i {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+  font-size: 10px;
+  color: #b47b38;
+}
 #toast .av {
   width: 30px;
   height: 30px;

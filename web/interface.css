@@ -1,0 +1,813 @@
+/* Shared surfaces and system typography for the bundled app. */
+#phone {
+  --pending: #eadfda;
+  --skipped: #b47b38;
+  --ink: #2e2027;
+  --mute: #71616a;
+  --accent: #a51b50;
+  --wine: var(--accent);
+  --red: var(--accent);
+  --line: #ebe5df;
+  --light: #f9eff1;
+  --paper: #fff;
+  --canvas: #faf8f4;
+  --display: 38px;
+  --title: 22px;
+  --copy: 16px;
+  --meta: 13px;
+  --editorial: cormorant, amiri, Georgia, serif;
+  --primary: #951947;
+  --shadow: 0 2px 4px #57213804, 0 12px 32px #57213808;
+  --system: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: var(--system);
+  color: var(--ink);
+  background: var(--canvas);
+  color-scheme: light;
+}
+#phone :is(h1,h2,h3,b,strong,button,.num,.msg,.label) {
+  font-family: var(--system);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+#phone #app[data-p]:not([data-p=welcome]) {
+  --ink: #2e2027;
+  --wine: var(--accent);
+  background: linear-gradient(#fffefd,transparent 240px), var(--canvas);
+  color: var(--ink);
+}
+#phone :is(#app:not([data-p=welcome]), #modal, .outShade, #toast) {
+  font-size: var(--copy);
+  line-height: 1.5;
+}
+#phone :is(#app:not([data-p=welcome]), #modal, .outShade, #toast)
+  :where(button, h1, h2, h3, p, small, label, input, textarea, select, span, b, strong, bdi, div, output, a, em) {
+  font-size: inherit;
+}
+#phone :is(#app, #modal, .outShade, #toast)
+  :is(small,.label,.hint,.plain,.pill,.chips button,.dailyLabel,.syncInfo,.tabs button,nav button,.legend,.guides,.fold,.monogram,#alphabet,.groupBadge,#pickSummary,.stat small,#list .item .cta,.muted) {
+  font-size: var(--meta);
+}
+#phone :is(#app:not([data-p=welcome]), #modal,.outShade)
+  :is(h2,.cta,header b,input,textarea,select,.noteCard .msg,.noteCard .grow b,.letterHeading) {
+  font-size: var(--copy);
+  color: var(--ink);
+}
+#phone :is(#app,#modal,.outShade) :is(.item .grow b,.item .grow small bdi,.sm,.msg .link,.av,.context) {
+  font-size: var(--copy);
+}
+#phone #app :is(.setup > h1, .lockCard h2, .wedding .station h2, .emptyStation .station h2, #paper h2,
+    .letterHeading, #privacyTitle),
+#phone :is(#modal,.outShade) #planMeter h2 {
+  font: 600 var(--display)/1.08 var(--editorial);
+  letter-spacing: -.03em;
+  color: var(--ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#phone[dir=rtl] :is(#app,#modal,.outShade) :is(h1,h2,.letterHeading,#privacyTitle) {
+  letter-spacing: normal;
+  line-height: 1.25;
+}
+/* Keep task headings and numbers in system type. */
+#phone #app:is([data-p=home],[data-p=contacts],[data-p=settings]) h1 {
+  font: 700 30px/1.2 var(--system);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+#phone[dir=rtl] #app[data-p] h1 { letter-spacing: normal; line-height: 1.35; }
+#phone :is(#modal,.outShade) #sheetName {
+  font: 650 var(--title)/1.25 var(--system);
+  letter-spacing: -.02em;
+  text-align: start;
+}
+#phone[dir=rtl] #modal #sheetName { letter-spacing: normal; }
+#phone :is(#app,#modal,.outShade) :is(.muted,small,.hint,.legend,.guides,.item small,.noteCard .grow small) {
+  color: var(--mute);
+}
+#phone :is(#app,#modal,.outShade) :is(.label,.plain,.link,.fold,.msg .link,#alphabet) {
+  color: var(--wine);
+}
+#phone #app:not([data-p=welcome]) main {
+  padding: 8px 16px 24px;
+  scroll-padding-block: 16px;
+}
+#phone header {
+  padding: max(16px,env(safe-area-inset-top)) 16px 8px;
+  min-height: 64px;
+}
+#phone header .logo { width: 120px; }
+#phone :is(header,.between,.row,.center,.themes,.chips,.hint,.check,.guides,.planLinks,.dotsPlan,.portraits,.stack,.item,button:not(.welcome button)) {
+  gap: 8px;
+}
+#phone .space { height: 16px; }
+#phone :is(#app,#modal,.outShade) small { margin-top: 0; }
+#phone :is(#app,#modal,.outShade) :is(.box,.setup .item,.privacyCard,#evForm,.noteCard,#list,.finished,#planMeter,.emptySearch),
+#phone #app[data-p=contacts] main > .center.stack {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+#phone :is(.box,.finished,.emptySearch,#evForm) { padding: 16px; }
+#phone .item {
+  padding: 8px 0;
+  min-height: 64px;
+  border-color: var(--line);
+  color: var(--ink);
+}
+#phone .box .item { background: transparent; }
+#phone :is(#app,#modal,.outShade) :is(.av:not(.face),.round,.mini,.outline,.soft,.pill,.dailyLabel,.chips button,.groupBadge) {
+  background: var(--light);
+  color: var(--wine);
+  border: 0;
+  box-shadow: none;
+}
+#phone #app[data-p] header .round, #phone .wedding .round {
+  background: #ffffffeb;
+  color: var(--accent);
+}
+#phone :is(#app:not([data-p=welcome]),#modal,.outShade) :is(.cta,.outline,.soft,.danger) {
+  padding: 8px 16px;
+  min-height: 48px;
+}
+#phone :is(#app:not([data-p=welcome]),#modal,.outShade) :is(.cta,.chips button[aria-pressed=true]),
+#phone #app[data-p=privacy] .privacyCard .cta {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px #92144619;
+}
+#phone .danger { color: white; background: #cf232c; }
+#phone :is(.warn,#issue,.error) { color: #a41926; }
+#phone #issue:not(:empty), #phone .warn { background: #fff0f0; padding: 16px; }
+#phone :is(#app,#modal,.outShade) :is(.pill,.chips button,.dailyLabel,.groupBadge) { padding: 8px; }
+#phone #app nav, #phone #app .foot {
+  width: 100%;
+  padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+  gap: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: #fffefdf5;
+  box-shadow: 0 -4px 24px #67293504;
+}
+#phone nav button {
+  min-height: 48px;
+  flex-direction: column;
+  gap: 0;
+  color: var(--mute);
+  font-weight: 500;
+}
+#phone nav svg { width: 22px; height: 22px; }
+#phone #app nav button.on { color: var(--accent); background: transparent; }
+#phone nav button.on span { color: inherit; background: transparent; }
+#phone .foot .between { margin: 0; }
+#phone :is(#app,#modal,.outShade) :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select,.find,.tabs) {
+  background: #fcfaf7;
+  border: 1px solid #e6dfd9;
+  color: var(--ink);
+  padding: 8px 16px;
+  border-radius: 12px;
+  min-height: 48px;
+}
+#phone :is(#app,#modal,.outShade) div.find { padding: 0 16px; }
+#phone #app .find input[type=search] {
+  padding: 8px 0;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+}
+#phone :is(input,textarea)::placeholder { color: #81707a; }
+#phone label :is(input,textarea,select) { margin-top: 8px; }
+#phone option { color: var(--ink); background: var(--paper); }
+#phone :is(#app,#modal,.outShade) div.tabs { margin: 8px 0; padding: 0; gap: 0; }
+#phone .tabs button { color: var(--mute); min-height: 40px; border-radius: 16px; }
+#phone #evForm { gap: 16px; }
+#phone #evForm .chips { gap: 8px; }
+#phone .pref + .stack { padding: 8px 0 16px; }
+#phone .pref[aria-checked=true] .switch { background: var(--accent); }
+#phone .pref .switch { padding: 0; width: 48px; height: 24px; }
+#phone .pref .switch:before { width: 24px; height: 24px; }
+#phone .pref[aria-checked=true] .switch:before { transform: translateX(24px); }
+#phone[dir=rtl] .pref[aria-checked=true] .switch:before { transform: translateX(-24px); }
+
+/* Onboarding and privacy */
+#phone #app .setup { gap: 8px; }
+#phone .setup .trio { padding: 16px 0; }
+#phone .trio .face:nth-child(2) { margin-inline: -8px; }
+#phone #app .setup .item { padding: 8px 16px; }
+#phone .setup p { margin: 0 auto 8px; max-width: 40ch; }
+#phone #app .privacyCard { padding: 16px; gap: 16px; }
+#phone #privacyTitle, #phone .privacyCard :is(.cta,.plain,.handoffNote) { margin: 0; }
+#phone .handoffNote {
+  color: var(--mute);
+  background: var(--canvas);
+  padding: 16px;
+  gap: 8px;
+}
+#phone .handoffNote svg { color: var(--wine); }
+#phone .trustArt :is(.trustShield,.trustCheck) { filter: none; }
+#phone .av.face { filter: saturate(.74); box-shadow: inset 0 0 0 1px #78441a1a; }
+#phone #app[data-p=locked] { align-items: center; gap: 16px; padding: 32px; }
+#phone #app[data-p=locked] img { margin: 0; }
+#phone #app .lockCard {
+  width: min(100%, 320px);
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+#phone .emptyMark { align-self: center; }
+
+/* Event stationery retains the chosen theme and user photo. */
+#phone #app .box.wedding { padding: 0; }
+#phone .wedding .pad { padding: 16px; }
+#phone .wedding .faces { margin: -24px auto 0; }
+#phone .faces .av { border-color: white; }
+#phone #app .faces .more { background: var(--paper); padding-inline: 8px; }
+#phone :is(#app,#modal,.outShade) .station {
+  padding: 24px 16px 32px;
+  gap: 8px;
+  border-radius: 24px;
+}
+/* The paper print is decorative. The photo layer uses its original crop. */
+.theme0 { --paper-tint: #fff6ef; --print-mode: multiply; }
+.theme1 { --paper-tint: #fff7e5; --print-mode: luminosity; }
+.theme2 { --paper-tint: #54243f; --print-mode: screen; }
+#phone :is(#app,#modal,.outShade) :is(.station,.letterHeading) {
+  background: var(--paper-tint) url(art/botanical.svg) center / 100% 100% no-repeat;
+  background-blend-mode: var(--print-mode);
+  color: var(--tone);
+  border-radius: 16px;
+}
+#phone :is(#app,#modal,.outShade) .station:not(.picture) { padding-inline: 40px; }
+#phone :is(#app,#modal) .station.picture { background: #412735; }
+#phone #app .wedding > .round { background: #fffefbed; box-shadow: 0 2px 10px #47231a12; }
+#phone :is(#app,#modal) .station small { letter-spacing: .035em; font-weight: 500; }
+#phone :is(#app,#modal) .station h2 { font: 600 var(--display)/1.12 var(--editorial); }
+#phone #app #preview .station h2 { font-size: var(--title); }
+#phone #app .station .monogram, #phone #modal .station .monogram {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: 88px;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  font: 600 16px/1 var(--editorial);
+}
+#phone .station .monogram::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: url(art/crest.svg) center / contain no-repeat;
+  mask: url(art/crest.svg) center / contain no-repeat;
+}
+#phone #app #evForm .letterHeading {
+  color: var(--tone);
+  padding-inline: 32px;
+  font-size: var(--title);
+  background-size: cover;
+}
+#phone #modal #shade .station h2 { font-size: var(--display); }
+#phone #app .station.picture h2, #phone #modal .station.picture h2 {
+  text-shadow: 0 1px 8px #1d001f70;
+}
+#phone #app .wedding .pad { padding-inline: 24px; }
+#phone .station:not(.picture):after { content: none; }
+#phone .station:before {
+  inset: 8px;
+  border: 1px solid #b9905161;
+  border-radius: 12px;
+  opacity: 1;
+}
+#phone .station.picture:before, #phone .station.theme2:before { border-color: #fff3c980; }
+#phone #app .wedding .station { border-end-start-radius: 0; border-end-end-radius: 0; }
+#phone #app .wedding .station:before { border-radius: 12px 12px 0 0; }
+#phone #app .wedding .faces { gap: 0; margin-top: -24px; }
+#phone #app .wedding .faces .av { border: 2px solid #fffbf5; box-shadow: 0 4px 12px #4121310d; }
+#phone #app .wedding .faces .av + .av { margin-inline-start: -8px; }
+#phone #app .wedding .station small {
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+#phone[dir=rtl] #app .wedding .station small { letter-spacing: normal; }
+#phone #app[data-p=home] .box.wedding {
+  background: linear-gradient(#fff8f0, white 58%);
+  border-color: #e4d8c8;
+  box-shadow: 0 8px 32px #5920390a;
+}
+#phone #app .wedding .faces::before, #phone #app .wedding .faces::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  margin: 0 16px;
+  background: #cfaf77;
+}
+#phone #app .wedding .faces { width: 100%; align-items: center; }
+#phone #app .wedding .pad > .between button { color: #75213e; }
+#phone .noteCard:before {
+  content: "";
+  border-radius: 12px;
+  border-color: #c29a596b;
+  opacity: 1;
+}
+#phone .noteCard::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 8px;
+  transform: rotate(180deg);
+  background: url(art/engraving.svg) left top / 48px 48px no-repeat;
+  opacity: .8;
+}
+#phone :is(#app,#modal) .station.picture { color: white; }
+#phone :is(#app,#modal) .station :is(h2,small,.monogram) { color: inherit !important; }
+#phone .letterHeading { padding: 16px; gap: 8px; }
+#phone .monogram { padding: 8px; color: inherit; }
+/* The dashboard and compact meters share the same status palette. */
+#phone .track {
+  margin: 8px 0;
+  height: 8px;
+  background: var(--pending);
+}
+#phone .track div:first-child { background: var(--primary); }
+#phone .track div + div { background: var(--skipped); }
+#phone .track div { border-radius: 0; }
+.reviewOverview {
+  display: grid;
+  grid-template-columns: minmax(104px, 38%) 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.reviewDial {
+  position: relative;
+  aspect-ratio: 1;
+  width: min(100%,136px);
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.reviewDial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+#phone #app .reviewDial b {
+  font-size: var(--copy);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+#phone #app .reviewDial bdi { display: inline-block; }
+#phone #app .reviewDial:not(.many) .reviewNumber { font-size: var(--title); color: var(--accent); }
+#phone #app .reviewDial small { margin-top: 4px; }
+#phone #app .reviewDial small { color: var(--mute); }
+#phone #app .reviewDial.many b { font-size: var(--meta); }
+#phone #app .reviewRows .stat {
+  --dot: var(--accent);
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: start;
+  padding: 0;
+  min-height: 48px;
+  border: 0;
+}
+#phone #app .reviewRows .stat + .stat { border-top: 1px solid var(--line); }
+#phone #app .reviewRows .stat.pending { --dot: var(--pending); }
+#phone #app .reviewRows .stat.pending :is(small,.num) { color: var(--accent); font-weight: 700; }
+#phone #app .reviewRows .stat.pending .num { font-size: var(--title); }
+#phone #app .reviewRows .stat.pending::before { box-shadow: inset 0 0 0 1px #c2a893; }
+#phone #app .reviewRows .stat.skipped { --dot: var(--skipped); }
+.reviewRows .stat::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dot);
+}
+#phone #app .reviewRows .stat small {
+  color: var(--ink);
+  font-weight: 500;
+  text-align: start;
+}
+#phone #app .reviewRows .stat .num {
+  font: 600 var(--copy)/1.25 var(--system);
+  color: var(--ink);
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.reviewRows svg { width: 16px; height: 16px; color: var(--mute); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .reviewDial circle[stroke-dasharray] {
+    animation: fillReview .65s cubic-bezier(.2,.8,.25,1) both;
+  }
+}
+@keyframes fillReview { from { stroke-dasharray: 0 100; } }
+@media (max-width: 374px) {
+  .reviewOverview { gap: 8px; grid-template-columns: 104px 1fr; }
+  #phone #app .wedding .pad { padding-inline: 16px; }
+  #phone #app .reviewDial b { font-size: var(--copy); }
+  #phone #app .reviewRows .stat { gap: 4px; }
+  #phone #app .reviewRows .stat .num { font-size: var(--meta); }
+}
+#phone .peopleArt { width: 112px; height: 88px; background: none; }
+#phone #planMeter img, #phone .reviewed, #phone #app .lockCard img {
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+}
+#phone #planMeter img { width: 76px; height: 76px; }
+#phone .emptyStation { gap: 16px; }
+#phone .box.stack > p:empty, #phone .emptyStation .space { display: none; }
+
+#phone #app .box:has(.emptyStation) { padding: 0; }
+
+/* Contacts, progress, guest actions and swipe deck */
+#phone #app .sticky {
+  padding: 0;
+  margin: 8px 16px 16px;
+  background: transparent;
+}
+
+#phone #app .legend { margin: 0 0 8px; }
+#phone #app #list {
+  margin: 0 16px;
+  padding: 8px 16px;
+}
+#phone #app #list:has(~ #alphabet) { padding-inline-end: 24px; }
+#phone #alphabet { inset-inline-end: 16px; top: 16px; bottom: 16px; }
+#phone #alphabet output { padding: 8px 16px; }
+#phone #list .item { gap: 8px; }
+#phone #app #list .item :is(.plain,.pill,.cta) { padding: 8px; min-height: 48px; }
+#phone #app #list .item .plain { padding-inline: 0; }
+#phone #list .item .av { width: 40px; height: 40px; }
+#phone #app .context { padding: 0; white-space: normal; overflow-wrap: anywhere; color: var(--mute); }
+#phone #app .context .queueNumber, #phone #app .sticky .reviewNumber {
+  color: var(--wine);
+  vertical-align: middle;
+}
+#phone .sticky bdi { display: inline-flex; align-items: baseline; gap: 8px; }
+#phone #app[data-p=quick] .deck, #phone #demo { margin: 16px 0 24px; }
+#phone .deck:before, #phone .deck:after { background: #ebe0de; border-color: var(--line); }
+#phone .deck:after { background: #fffdfa; }
+#phone .deck:before, #phone .deck:after {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px 8px #4b19310a;
+  transform: none;
+}
+#phone .deck:before { inset: 16px 16px -16px; }
+#phone .deck:after { inset: 8px 8px -8px; }
+#phone .deck .noteCard > .row { margin-bottom: 8px; }
+#phone #app .noteCard .fold:before, #phone #app .noteCard .fold:after { background: #ccaa735e; }
+#phone #app .noteCard .msg .excerpt { text-wrap: pretty; }
+#phone #app .noteCard .msg { min-height: 128px; }
+#phone #app #list .item .plain { color: var(--mute); font-weight: 500; }
+#phone #app #list .item .grow b { letter-spacing: -.01em; }
+#phone #app #list .item .grow small:last-child { color: var(--mute); }
+#phone #app #list .item .av { width: 44px; height: 44px; }
+#phone #app .item .grow small { line-height: 1.5; }
+#phone #app .dailyLabel { background: #f8ede8; }
+#phone #app .between:has(> .dailyLabel) > b:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#phone #app .between > .dailyLabel { min-width: 0; overflow-wrap: anywhere; }
+#phone #app .context b { font-weight: 650; }
+#phone #app .box .item .av:not(.face), #phone #modal .item .av:not(.face) { border-radius: 12px; }
+#phone #app .box .item .av:not(.face) svg { width: 20px; height: 20px; }
+#phone #app #evForm .themes button {
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: var(--meta);
+  position: relative;
+  background: var(--paper-tint) url(art/botanical.svg) center / cover;
+  background-blend-mode: var(--print-mode);
+}
+#phone #app #evForm .themes .chosen { outline: 2px solid var(--accent); outline-offset: 2px; }
+#phone :is(#app,#modal) label { font-size: var(--meta); font-weight: 600; }
+#phone #app .box .item .grow b, #phone #modal .item .grow b { font-weight: 550; }
+#phone #app .box .item .grow, #phone #modal .item .grow { line-height: 1.4; }
+#phone #app .setup .item { box-shadow: none; }
+#phone #app nav button.on span { background: var(--light); padding-inline: 16px; }
+#phone #app nav button { gap: 4px; }
+#phone #app .deck .noteCard .fold { color: var(--tone); }
+#phone #app .deck .noteCard.theme2 .fold { color: var(--accent); }
+#phone :is(#app,#modal,.outShade) :is(#swipe,#demo) .noteCard {
+  padding: 24px;
+  gap: 8px;
+  background: url(art/engraving.svg) 8px 8px / 48px 48px no-repeat,
+    linear-gradient(145deg, #fffbf3, #fffdfa 55%, var(--station, #fff8ec));
+  border-radius: 16px;
+  border-color: #dfcbbfa6;
+  box-shadow: 0 12px 32px #4211270a;
+}
+#phone :is(#app,#modal,.outShade) .noteCard .msg {
+  color: var(--ink);
+  padding: 8px 0;
+  background: none;
+  line-height: 1.4;
+}
+#phone .fold { gap: 8px; }
+#phone #app .deck .noteCard .fold span { font: italic 600 var(--title)/1.2 var(--editorial); }
+#phone #app .deck .noteCard .row { padding-inline: 8px; }
+#phone #app .deck .noteCard .grow { overflow-wrap: anywhere; min-width: 0; }
+#phone #app .deck .noteCard .between { padding-inline: 8px; }
+#phone #app .deck .noteCard .pill { color: #735633; background: transparent; }
+#phone #app .deck .noteCard .msg .excerpt { line-height: 1.36; }
+#phone #app .deck .noteCard .msg[dir=rtl] .excerpt { line-height: 1.5; }
+#phone #app .deck .noteCard .grow small { font-size: var(--meta); }
+#phone #app .deck .noteCard .row, #phone #app .deck .noteCard .between { position: relative; z-index: 1; }
+#phone .fold:before, #phone .fold:after { background: var(--line); }
+#phone .guides { padding: 0 8px; }
+#phone .msg:not(.noteCard .msg) {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin: 16px 0;
+  color: var(--ink);
+}
+#phone .msg.bubble { background: #e4f4e6; }
+
+/* Shared sheet, picker, plan and feedback surfaces */
+#phone :is(#shade,.outShade) { background: #32152359; }
+#phone :is(dialog,.outPanel) {
+  color: var(--ink);
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border-radius: 24px 24px 0 0;
+}
+#phone .sheetTop { margin-top: -16px; padding-top: 24px; }
+#phone :is(dialog,.outPanel) :is(.cta,.outline,.offer + .offer) { margin-top: 16px; }
+#phone :is(dialog,.outPanel) :is(.check,details) { padding: 8px 0; }
+#phone .check input { accent-color: var(--accent); margin: 0; width: 20px; height: 20px; flex: none; }
+#phone #modal label.check { gap: 16px; padding: 8px 16px; border-radius: 12px; min-height: 56px; }
+#phone #modal label.check:has(input:checked) { box-shadow: inset 0 0 0 1px #9c244729; background: #fcf4f4; }
+#phone #modal label.check span { font-size: var(--copy); font-weight: 500; }
+#phone #app[data-p=settings] .box .item .av:not(.face) { background: transparent; width: 32px; }
+#phone #app[data-p=settings] .box .item { gap: 16px; }
+#phone #app #list .item { gap: 16px; }
+#phone #app #list .item .grow { min-width: 0; }
+@media (max-width: 400px) {
+  #phone #app[data-p=guests] #list .item { gap: 8px; }
+}
+#phone .pickChips { padding: 0; }
+#phone #pickSummary:not(:empty) { margin-top: 8px; }
+/* The native store controls which offers and prices appear. */
+#phone :is(#modal,.outShade) #planMeter {
+  display: grid;
+  grid-template-columns: 72px minmax(0,1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  color: #fff7f0;
+  text-align: start;
+  background: url(art/filigree.svg) center / 100% 100%, linear-gradient(120deg,#70203e,#43142d);
+  border: 1px solid #6f1f3a;
+  box-shadow: 0 8px 20px #53062417;
+}
+#phone #modal #planMeter h2 {
+  margin: 0;
+  font: 650 32px/1.25 var(--system);
+  color: white;
+  text-align: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#phone #modal #planMeter b { font-size: var(--meta); font-weight: 500; }
+#phone #planMeter .dotsPlan { grid-column: 1 / -1; width: 100%; max-width: none; margin: 0; }
+#phone #planMeter .dotsPlan i { background: #f9d8a0; height: 5px; }
+#phone #planMeter .dotsPlan .used { background: #ffffff33; }
+#phone #modal .planTerms { font-size: var(--meta); line-height: 1.55; }
+#phone #modal #shade .planOptions { margin: 0 0 24px; }
+#phone #modal #shade .offerHeading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px;
+  gap: 8px;
+  border-radius: 16px;
+  background: url(art/filigree.svg) center / 100% 100%, #601c38;
+  color: #fff8eb;
+}
+#phone #modal #shade .planOptions + #planMeter {
+  display: block;
+  background: transparent;
+  padding: 16px 0 0;
+  margin-bottom: 8px;
+  color: var(--mute);
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+#phone #modal #shade .planOptions + #planMeter .planBalance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#phone #modal #shade .planOptions + #planMeter h2 {
+  order: 1;
+  flex: none;
+  color: var(--ink);
+  font: 600 var(--copy)/1.5 var(--system);
+}
+#phone #modal #shade .planOptions + #planMeter .dotsPlan { margin-top: 8px; }
+#phone #modal #shade .planOptions + #planMeter .dotsPlan i { background: #af8a64; height: 3px; }
+#phone #modal #shade .planOptions + #planMeter .dotsPlan .used { background: var(--line); }
+#phone #modal #shade .planOptions h3 { margin: 0; font: 600 var(--display)/1.08 var(--editorial); color: inherit; text-wrap: balance; }
+#phone #modal #shade .planOptions .offer {
+  display: flex;
+  justify-content: start;
+  gap: 8px;
+  padding: 16px;
+  text-align: start;
+  border: 1px solid #e3d7d4;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  margin-block: 8px 0;
+}
+#phone #modal #shade .planOptions .lifetime { background: #fffaf2; border-color: #c7a475; }
+#phone #modal #shade .planOptions .offerIcon { display: flex; color: var(--accent); }
+#phone #modal #shade .planOptions .offerName { flex: 1; font-size: var(--copy); }
+#phone #modal #shade .planOptions .offerDot { display: none; }
+#phone #modal #shade .planOptions bdi { color: var(--accent); font-variant-numeric: tabular-nums; max-width: 44%; }
+#phone .planOptions .flip svg { width: 16px; }
+#phone #modal .planLinks:empty { display: none; }
+#phone #modal .planLinks .plain { min-height: 40px; }
+#phone .planLinks { margin-top: 16px; }
+#phone #toast:not(:empty) {
+  left: 16px;
+  right: 16px;
+  padding: 8px 16px;
+  background: #38212b;
+  border: 1px solid transparent;
+  color: var(--ink);
+}
+#phone #toast:not(:empty) { color: white; }
+#phone #toast button { color: #ffbfd4; }
+#phone :is(#app,#modal) .tabs { background: #f3eeed; }
+#phone :is(#app,#modal) .tabs .on {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #48242d20;
+}
+#phone :is(#app,#modal) .tabs button { border-radius: 10px; }
+
+#phone #app .sticky .find { background: #f3eeec; border-radius: 12px; }
+#phone #app .sticky .tabs { background: #efe9e7; border: 2px solid #efe9e7; border-radius: 12px; min-height: 40px; }
+#phone #app .sticky .tabs button { min-height: 36px; }
+#phone #app .sticky .round { background: white; }
+#phone #app .wedding .faces .more { box-shadow: 0 2px 10px #59213314; }
+#phone #modal .station + .msg { text-align: center; }
+
+#phone #app #list .item .cta { box-shadow: none; background: var(--light); color: var(--accent); border-radius: 24px; min-height: 40px; }
+#phone #app #list .item .pill { background: #f7f1ef; color: #6a545e; }
+#phone #app .box .item .dailyLabel { width: fit-content; padding: 0; background: transparent; color: var(--mute); }
+
+#phone #app .item .grow small bdi { font-size: var(--meta); }
+#phone #app .item .grow small strong { color: inherit; font-weight: 500; }
+#phone #app main .label, #phone #app #list .label { color: var(--mute); }
+#phone #app .setup .outline { background: white; }
+#phone #app .noteCard .msg, #phone #modal .noteCard .msg { font-family: var(--editorial); }
+#phone #app .noteCard .msg .excerpt, #phone #demo .noteCard .msg { font: 600 var(--title)/1.22 var(--editorial); }
+#phone #app .privacyCard { background: white; }
+#phone #app .privacyPage { background: var(--canvas); }
+
+#phone #modal .sheetTop { padding-top: 16px; }
+#phone #modal .sheetTop::before { background: #ad9da2; }
+#phone #modal .portraits input:checked + span { outline-color: var(--accent); }
+#phone #app .sticky .reviewNumber, #phone #app .context .queueNumber {
+  font-size: var(--copy);
+  font-weight: 700;
+  color: var(--ink);
+}
+#phone #app .context { padding-block: 8px; }
+#phone #app .context b { color: var(--ink); }
+#phone #app .wedding .pad { padding-block: 16px 8px; }
+#phone #app .wedding .pad .between:last-child { margin-top: 8px; }
+#phone #app .cta.sm:not(#list .cta) {
+  background: var(--light);
+  color: var(--accent);
+  padding: 8px 16px;
+  min-height: 40px;
+  font-size: var(--meta);
+  border-radius: 24px;
+  box-shadow: none;
+}
+#phone #app .setup .item { border-radius: 16px; }
+#phone #app #list .item { min-height: 72px; }
+#phone #app nav button.on span { color: var(--accent); }
+#phone #app .noteCard .fold i {
+  background: url(art/wax.svg) center / contain no-repeat;
+  width: 32px;
+  height: 32px;
+  color: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #9a174622);
+}
+#phone #app .noteCard .msg .excerpt .link { font: 500 var(--meta)/1.45 var(--system); }
+#phone #modal .reading .msg, #phone #app #preview .msg:not(.bubble),
+#phone #modal .station + .msg:not(.bubble) {
+  font: 600 var(--title)/1.4 var(--editorial);
+  background: url(art/engraving.svg) left top / 64px 64px no-repeat, #fffaf5;
+  padding: 24px;
+}
+#phone #modal .msg .link, #phone #app #preview .msg .link { font: 500 var(--meta)/1.4 var(--system); }
+
+#phone #app main .emptyStation > h2, #phone #app main .stack.finished h2,
+#phone #app main .stack .emptyMark + h2 { font: 600 var(--title)/1.12 var(--editorial); }
+#phone :is(#app,#modal) input, #phone :is(#app,#modal) textarea {
+  caret-color: var(--accent);
+}
+#phone :is(#app,#modal) .find:focus-within,
+#phone :is(#app,#modal) :is(textarea,select,input:not(.find input)):focus-visible {
+  box-shadow: 0 0 0 2px #a51b5040;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) #phone .deck:after {
+    transform: translateY(calc(-8px * var(--reveal, 0))) scale(calc(1 + .03 * var(--reveal, 0)));
+    transition: transform .18s ease-out;
+  }
+  html:not(.still) #phone .planOptions .offer { animation: revealChoice .3s ease-out backwards; }
+  html:not(.still) #phone .planOptions .offer + .offer { animation-delay: .06s; }
+  html:not(.still) #phone #planMeter img { animation: revealChoice .4s ease-out backwards; }
+  html:not(.still) #phone #evForm .themes .chosen { animation: confirmGuest .25s ease-out; }
+  html:not(.still) #phone button:active:not(:disabled) { scale: .98; }
+  html:not(.still) #phone button { transition: scale .18s ease, transform .18s ease, background-color .18s ease; }
+  html:not(.still) #phone .item:active { background-color: var(--light); }
+  html:not(.still) #phone .check:has(input:checked) input { animation: confirmGuest .25s ease-out; }
+}
+@keyframes revealChoice {
+  from { opacity: .4; translate: 0 8px; }
+}
+@keyframes confirmGuest {
+  50% { scale: 1.14; }
+}
+#phone #app .setup h1 { margin: 8px 0; }
+#phone #app .setup .trio { padding-block: 32px; }
+#phone #app .setup .outline { margin-top: auto; }
+@media (max-width: 374px), (max-height: 720px) {
+  #phone { --display: 32px; --title: 21px; --copy: 16px; --meta: 12px; }
+}
+@media (max-width: 374px), (max-height: 720px) {
+  #phone #app nav button { flex-direction: column; gap: 0; }
+  #phone #app .deck .noteCard .msg { min-height: 80px; }
+  #phone :is(#app,#modal) :is(#swipe,#demo) .noteCard { background-size: 32px 32px, auto; }
+  #phone .deck .noteCard::after { background-size: 32px 32px; }
+  #phone #app #list .item .av { width: 36px; height: 36px; }
+  #phone #modal #planMeter { padding: 16px; }
+  #phone #modal #shade .planOptions .offer { padding: 16px 8px; }
+  #phone #modal #shade .planOptions .offerName { font-size: var(--meta); }
+  #phone #app .reviewRows .stat { min-height: 44px; }
+  #phone #app:is([data-p=home],[data-p=contacts],[data-p=settings]) h1 { font-size: 26px; }
+  #phone #app #list, #phone #app .sticky { padding: 8px; margin-inline: 8px; }
+  #phone #app #list:has(~ #alphabet) { padding-inline-end: 32px; }
+  #phone .wedding .pad, #phone :is(#app,#modal) :is(#swipe,#demo) .noteCard { padding: 16px; }
+  #phone #app .setup .trio { padding: 8px 0; }
+  #phone #app .trio .face { height: 56px; width: 56px; }
+  #phone :is(dialog,.outPanel) { padding: 16px; }
+}
+@media (max-height: 640px) {
+  #phone #app .wedding .station { padding-block: 8px 24px; min-height: 136px; }
+  #phone #app .wedding .pad { padding: 8px 16px; }
+  #phone #app .wedding .space { height: 8px; }
+  #phone #app .wedding .reviewRows .stat { min-height: 40px; }
+  #phone #app .wedding .monogram { min-height: 40px; min-width: 68px; }
+  #phone #app .wedding .station { gap: 4px; }
+  #phone #app .wedding .pad .between:last-child { margin-top: 0; }
+  #phone #app[data-p=home] header { padding-block: 8px; min-height: 56px; }
+  #phone #app[data-p=home] main { padding-top: 0; }
+}
+@media (max-height: 496px) {
+  /* Keep the virtual list reachable in landscape without shrinking its controls. */
+  #phone #app:is([data-p=guests],[data-p=contacts]) { overflow-y: auto; }
+  #phone #app .listViewport { min-height: 192px; }
+  #phone #app .sticky { flex-shrink: 0; }
+}
+@media (min-width: 880px) {
+  #phone { --display: 44px; --title: 24px; --copy: 16px; --meta: 14px; }
+}
+@media (min-width: 640px) {
+  #phone #app:not([data-p=welcome],[data-p=locked]) > *, #phone :is(dialog,.outPanel) {
+    width: min(100%, 608px);
+    margin-inline: auto;
+  }
+  #phone #app:not([data-p=welcome]) > .sticky { width: 576px; }
+  #phone #toast { max-width: 576px; margin-inline: auto; }
+}
