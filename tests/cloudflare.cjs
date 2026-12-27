@@ -129,6 +129,16 @@ async function outside(request) {
     const given = await post("/admin/grant", { account: "guest@example.com", plan: "lifetime" }, admin);
     assert.equal(given.grant.account, "guest@example.com");
 
+    // Google login can run without enabling sales while the payment provider is being configured.
+    await mf.dispose();
+    mf = new Miniflare(options({ RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "" }));
+    const paused = await (await get("/config")).json();
+    assert.equal(paused.google, true);
+    assert.equal(paused.enabled, false);
+    assert.equal((await get("/")).status, 200);
+    assert.equal((await get("/signin")).status, 302);
+    assert.equal((await post("/order", { plan: "pass" })).status, 403);
+
     // Before the secrets are set, the site loads but sells nothing.
     await mf.dispose();
     mf = new Miniflare(options({ PLAN_SIGNING_KEY: "", RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", ADMIN_TOKEN: "" }));

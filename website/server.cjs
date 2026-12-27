@@ -148,8 +148,8 @@ function server({
     // Shared links and ads add query strings such as ?utm_source=.
     const [page, search] = req.url.split("?"),
       query = new URLSearchParams(search);
-    // Until website plans are on sale, visitors go to the main site.
-    if (req.method === "GET" && page === "/" && !enabled && mode === "live") {
+    // Keep sign-in available while payments are paused.
+    if (req.method === "GET" && page === "/" && !accounts && mode === "live") {
       res.writeHead(302, { Location: "https://inviteall.app/" });
       return res.end();
     }

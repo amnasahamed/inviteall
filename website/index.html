@@ -27,11 +27,11 @@
           >
         </p>
         <a class="google" id="google" href="/signin" hidden
-          >Sign in with Google to continue</a
+          >Sign in with Google</a
         >
         <button id="pay" disabled>Pay</button>
         <small
-          ><b class="note" id="android">For the Android app only. Not for iPhone.</b><br />One
+          ><b class="note" id="android">Requires InviteAll for Android 0.7.2 or later. Before paying, check that Settings → Your plan shows Google sign-in.</b><br />One
           payment <span id="methods">by UPI or card</span> via Razorpay. No renewal.</small
         >
       </form>
@@ -51,7 +51,7 @@
       <p role="status" id="feedback"></p>
     </article>
     <small
-      >Your guest list stays on your phone.<br />Reinstalled or changed phones?
+      ><a href="https://inviteall.app/privacy/">Privacy policy</a> · <a href="/account">Manage account</a><br />Your guest list stays on your phone.<br />Reinstalled or changed phones?
       Sign in with the same Google account.<br /><a
         href="mailto:hello@moregoodthings.in"
         >Contact us</a
@@ -156,13 +156,17 @@
         get("plans").onchange = label;
         label();
         get("soon").hidden = config.enabled;
-        get("checkout").hidden = !config.enabled;
-        if (!config.enabled) return;
+        get("checkout").hidden = !config.google;
+        if (!config.google) return;
         get("google").hidden = !!config.account;
-        get("who").hidden = pay.hidden = !config.account;
+        get("who").hidden = !config.account;
+        pay.hidden = !config.account || !config.enabled;
+        get("plans").disabled = !config.enabled;
+        get("methods").parentElement.hidden = !config.enabled;
         get("email").textContent = "Signed in as " + config.account;
         if (new URLSearchParams(location.search).has("error"))
           feedback.textContent = "Google sign-in didn’t finish. Please try again.";
+        if (!config.enabled || !config.account) return;
         await resume();
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
