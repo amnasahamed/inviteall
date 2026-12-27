@@ -32,7 +32,7 @@ There are three ways to get a plan:
 | | Android | iPhone |
 | --- | --- | --- |
 | Bought in the app | Google Play | App Store |
-| Bought on the website, then Google sign-in | Yes | Yes, from 1.1 build 19 |
+| Bought on the website, then Google sign-in | Yes | Yes, from 1.1 build 20 |
 | Given by you | From `/admin`, by Google email or installation ID | [App Store offer code](#give-an-iphone-user-a-plan) |
 
 Store purchases stay with the buyer’s Apple or Google Play account. The store reports them to the app at every start, and they do not reach the website’s database or the other platform.
@@ -46,7 +46,7 @@ Create both products in each console with these exact IDs. The buttons appear on
 | `app.inviteall.mobile.pass` | One-time product | Non-renewing subscription |
 | `app.inviteall.mobile.lifetime` | One-time product | Non-consumable |
 
-The 90 days are also set as `passDays` in [plan.js](web/plan.js), so change both places. Android uses up an expired pass only when the user buys another one. `ios/App.swift` has not been compiled since purchases were added: build it in Xcode and test with a sandbox account before you upload it. Check there that a non-renewing pass is still reported after a restart.
+The 90 days are also set as `passDays` in [plan.js](web/plan.js), so change both places. Android uses up an expired pass only when the user buys another one. Test StoreKit with a sandbox account. Check there that a non-renewing pass is still reported after a restart.
 
 ### Website plans
 
@@ -55,7 +55,7 @@ The app never contacts our server. A website plan is a signed code tied to one i
 - **Google sign-in:** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
 - **Pasted code (Android), from you only:** the user copies the ID from Settings → Your plan → Enter an activation code, and you send them a code from `/admin`. The website never sells this way: the payment page supports sign-in before sales open and keeps payments disabled until the live provider is configured.
 
-An account is the email at first sign-in, pinned to Google’s permanent ID. Private passkey accounts use a random identifier and a discoverable credential instead of email. Android 0.7.2 and iPhone 1.1 (19) and later use the public key in `web/activation.js` to verify website plans. Keep the matching private key out of Git. In-app iPhone purchases still use StoreKit.
+An account is the email at first sign-in, pinned to Google’s permanent ID. Private passkey accounts use a random identifier and a discoverable credential instead of email. Android 0.7.2 and iPhone 1.1 (20) and later use the public key in `web/activation.js` to verify website plans. Keep the matching private key out of Git. In-app iPhone purchases still use StoreKit.
 
 The free allowance is shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
 

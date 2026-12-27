@@ -141,7 +141,7 @@
       .then(async (config) => {
         plans = config.plans;
         iphone = config.iphone;
-        if (iphone) get("android").textContent = "Requires Android 0.7.2 or iPhone 1.1 (build 19) or later. Before paying, check Settings → Your plan for sign-in. Use the same sign-in method on your phone.";
+        if (iphone) get("android").textContent = "Requires Android 0.7.2 or iPhone 1.1 (build 20) or later. Before paying, check Settings → Your plan for sign-in. Use the same sign-in method on your phone.";
         if (plans.pass.currency !== "INR") get("methods").textContent = "by card";
         get("testing").hidden = !config.test;
         get("plans").innerHTML = Object.entries(plans)

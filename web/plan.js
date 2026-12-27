@@ -336,11 +336,9 @@ async function acceptCode(code) {
     );
   if (found.expires && Date.now() >= found.expires * 1000)
     return t("This code has expired.", "انتهت صلاحية هذا الرمز.");
-  // An older code never shortens the current plan.
-  if (
-    !unlimited() ||
-    (access.expires && (!found.expires || found.expires > access.expires))
-  ) {
+  // Keep the strongest website entitlement independently of StoreKit/Play.
+  // plan() combines them even when a store purchase expires or is refunded.
+  if (access?.snapshot !== snapshot || better(found, access) === found) {
     access = found;
     snapshot.planCode = found.code;
   }

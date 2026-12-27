@@ -188,7 +188,12 @@ async function run() {
       assert.equal(await ev("canPaste()"), false, "never a typed code on iPhone");
       await ev("showPlan()");
       assert.doesNotMatch(await ev("el('modal').textContent"), /activation code/i);
-      await ev("delete window.webkit;closeSheet()");
+      // A StoreKit pass can overlap with a new lifetime web plan.
+      await ev("access=null;state.planCode=null;shop.owned=[{id:storeIds.pass,time:Date.now()}]");
+      assert.equal(await ev("plan().plan"), "pass");
+      assert.equal(await ev("acceptCode(" + JSON.stringify(lifetime) + ")"), "");
+      assert.equal(await ev("plan().plan"), "lifetime");
+      await ev("shop.owned=[];delete window.webkit;closeSheet()");
 
       // Store purchases work alone, with website plans switched off.
       await ev("access=null;state.planCode=null;activation.key=null;activation.site=null");
