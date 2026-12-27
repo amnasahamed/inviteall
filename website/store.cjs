@@ -28,6 +28,8 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
     -- An account is the email at first sign-in, pinned to Google's permanent ID.
     CREATE TABLE IF NOT EXISTS accounts (
       account TEXT PRIMARY KEY, sub TEXT UNIQUE NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS passkeys (
+      id TEXT PRIMARY KEY, account TEXT UNIQUE NOT NULL, publickey BLOB NOT NULL, counter INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS phones (
       account TEXT NOT NULL, device TEXT NOT NULL, created_at INTEGER NOT NULL,
       PRIMARY KEY (account, device));
@@ -62,6 +64,15 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
   }
   return {
     current,
+    addPasskey(account, {id, publicKey, counter}) {
+      db.prepare("INSERT INTO passkeys VALUES (?, ?, ?, ?)").run(id, account, Buffer.from(publicKey), counter);
+    },
+    passkey: id => db.prepare("SELECT * FROM passkeys WHERE id = ?").get(id),
+    advance(id, old, next) {
+      if (db.prepare("SELECT counter FROM passkeys WHERE id = ?").get(id)?.counter !== old) return false;
+      db.prepare("UPDATE passkeys SET counter = ? WHERE id = ?").run(next, id);
+      return true;
+    },
     pendingOrders(account) {
       return db.prepare(
         `SELECT o.* FROM orders o LEFT JOIN grants g ON g.order_id = o.order_id
@@ -102,7 +113,7 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
     // Keeps payment records for accounting, without the person.
     forget(account) {
       if (!account) return;
-      for (const table of ["phones", "accounts"])
+      for (const table of ["phones", "accounts", "passkeys"])
         db.prepare(`DELETE FROM ${table} WHERE account = ?`).run(account);
       db.prepare("UPDATE grants SET account = 'deleted', note = NULL WHERE account = ?").run(account);
       db.prepare("UPDATE orders SET account = 'deleted' WHERE account = ?").run(account);
@@ -136,7 +147,7 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
     byOrder,
     // Synchronous, so a webhook and a browser finishing together share one grant.
     grant({ device = "", account: email = "", plan, days, source, orderId, paymentId, note }) {
-      const account = email && email !== "deleted" ? cleanEmail(email) : email;
+      const account = email && email !== "deleted" && !/^private-[a-f0-9]{32}$/.test(email) ? cleanEmail(email) : email;
       if (
         (account ? !!device : account === null || !validDevice(device)) ||
         !Object.hasOwn(plans, plan)

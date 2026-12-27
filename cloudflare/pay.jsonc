@@ -16,6 +16,7 @@
   ],
   "vars": {
     "PLAN_MODE": "live",
+    "IPHONE_PLANS": "1",
     "PUBLIC_ORIGIN": "https://pay.inviteall.app",
     // "1" charges local prices. Needs Razorpay international payments: see README.
     "REGIONAL_PRICES": "0"

@@ -111,6 +111,10 @@ async function accounts() {
     assert.equal((await get("/connect?device=bad")).status, 400);
     assert.notEqual((await get("//")).status, 200);
 
+    assert.equal((await get(connect+"&ios=1")).headers.get("location"), "/connected?device="+phone(1)+"&ios=1");
+    const ios = await signIn("hana", connect+"&ios=1&switch=1");
+    assert.equal(ios.to, "/connected?device="+phone(1)+"&ios=1");
+    assert.equal((await post("/activate", { device: phone(1) }, ios.cookie)).error, "none");
     const hana = await signIn("hana", connect);
     assert.equal(hana.to, "/connected?device=" + phone(1));
     assert.equal((await post("/activate", { device: phone(1) })).status, 401);

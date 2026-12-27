@@ -1,1 +1,1 @@
-const activation = {"mode":"live","ios":false,"site":"https://pay.inviteall.app","key":{"kty":"EC","crv":"P-256","x":"cdqlLMRl-VX-mBp_VR1_rotm8SlAwTQG-pSa4zZ5z0A","y":"EEzTXyNQMhZ79rIT5ZEbeFPsjR2mt8dIBcQEHhSLfpg"}};
+const activation = {"mode":"live","ios":true,"site":"https://pay.inviteall.app","key":{"kty":"EC","crv":"P-256","x":"cdqlLMRl-VX-mBp_VR1_rotm8SlAwTQG-pSa4zZ5z0A","y":"EEzTXyNQMhZ79rIT5ZEbeFPsjR2mt8dIBcQEHhSLfpg"}};

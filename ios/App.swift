@@ -183,6 +183,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
   }
   private func openSignIn(_ text: String?) {
     guard let text, let url = URL(string: text), url.scheme == "https",
+      url.host == "pay.inviteall.app", url.port == nil, url.user == nil, url.password == nil,
       ["/connect", "/account"].contains(url.path)
     else {
       emit("signinFailed")
@@ -190,7 +191,10 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     }
     let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "app.inviteall.mobile") {
       [weak self] result, _ in
-      DispatchQueue.main.async { self?.receiveLink(result) }
+      DispatchQueue.main.async {
+        self?.signIn = nil
+        self?.receiveLink(result)
+      }
     }
     session.presentationContextProvider = self
     signIn = session

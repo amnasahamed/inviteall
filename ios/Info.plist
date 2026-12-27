@@ -5,7 +5,7 @@
 <key>CFBundleName</key><string>InviteAll</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>18</string>
+<key>CFBundleVersion</key><string>19</string>
 <key>CFBundleShortVersionString</key><string>1.1</string>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
 <key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>

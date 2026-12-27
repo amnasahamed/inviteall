@@ -92,6 +92,10 @@ async function outside(request) {
     assert.equal((await plans({ country: "IN" })).pass.amount, 19900);
     assert.equal((await plans({ country: "T1" })).lifetime.amount, 2499);
 
+    const privateOptions = await post("/passkey/start", {create:true});
+    assert.equal(privateOptions.rp.id,"pay.inviteall.app");
+    assert.equal(privateOptions.authenticatorSelection.userVerification,"required");
+    assert.equal((await post("/passkey/finish", {})).status,401);
     const begin = await get("/signin");
     const google = new URL(begin.headers.get("location")).searchParams;
     nonce = google.get("nonce");

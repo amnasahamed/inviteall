@@ -194,7 +194,7 @@ function showPlan() {
         ? ""
         : canSignIn() && !paid
           ? btn(
-              t("Sign in with Google", "تسجيل الدخول عبر Google"),
+              isIphone() ? t("Sign in to restore a plan", "سجّل الدخول لاستعادة خطتك") : t("Sign in with Google", "تسجيل الدخول عبر Google"),
               "googleSignIn()",
               "cta",
             )
@@ -247,7 +247,7 @@ function installId() {
 function googleSignIn() {
   if (!canSignIn()) return;
   native("signin", {
-    url: activation.site + "/connect?device=" + installId(),
+    url: activation.site + "/connect?device=" + installId() + (isIphone() ? "&ios=1" : ""),
   });
 }
 let returnedCode = null;
@@ -366,12 +366,12 @@ function privacyPolicy() {
     )+"</p><p>"+t(
     "You can revoke Contacts access in phone settings. Imported details remain until removed. Use Delete all local data in InviteAll settings to clear saved information. Original contacts and messages in other apps are unaffected.",
     "يمكنك إلغاء إذن جهات الاتصال من إعدادات الهاتف. تبقى التفاصيل المستوردة حتى حذفها. اختر حذف جميع البيانات من إعدادات التطبيق. لا تتأثر جهات الاتصال الأصلية أو الرسائل في التطبيقات الأخرى."
-    )+"</p>"+(canActivate() ? "<p>"+t(
+    )+"</p>"+(canPaste() ? "<p>"+t(
     "If you use an activation code, it is tied to a random installation ID that you choose to share. The ID contains no contact or guest details. The app checks the code on your device. Your plan and ID stay on this phone if you delete your other data.",
     "إذا استخدمت رمز تفعيل، فهو مرتبط بمعرّف تثبيت عشوائي تختار مشاركته. لا يحتوي المعرّف على بيانات جهات الاتصال أو الضيوف. يتحقق التطبيق من الرمز على جهازك. تبقى خطتك ومعرّفك على هذا الهاتف إذا حذفت بياناتك الأخرى."
     )+"</p>" : "")+(canSignIn() ? "<p>"+t(
-    "Signing in with Google is optional and happens in your browser. We keep your email address, a Google account ID and up to three installation IDs to restore your plan. To delete the account, open Your plan and choose Manage or delete account.",
-    "تسجيل الدخول عبر Google اختياري ويتم في المتصفح. نحتفظ ببريدك الإلكتروني ومعرّف حساب Google وما يصل إلى ثلاثة معرّفات تثبيت لاستعادة خطتك. لحذف الحساب، افتح خطتك واختر إدارة الحساب أو حذفه."
+    "Sign-in is optional. We store your Google ID and email or a private passkey identifier and public key, your plan and up to three random installation IDs for restoration. To delete the account, open Your plan and choose Manage or delete account.",
+    "تسجيل الدخول اختياري. لاستعادة خطتك نحتفظ بمعرّف Google وبريدك أو معرّف مفتاح المرور ومفتاحه العام وخطتك وما يصل إلى ثلاثة معرّفات تثبيت عشوائية. لحذف الحساب، افتح خطتك واختر إدارة الحساب أو حذفه."
     )+"</p>" : "")+"<p>"+t(
     "If you buy a plan in the app, the App Store or Google Play handles the payment. We don’t receive your payment details.",
     "إذا اشتريت خطة داخل التطبيق، يتولى App Store أو Google Play الدفع. لا نتلقى بيانات الدفع الخاصة بك."

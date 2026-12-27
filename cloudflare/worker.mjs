@@ -7,6 +7,7 @@ import { settings } from "../website/settings.cjs";
 import { openStore } from "../website/store.cjs";
 import index from "../website/index.html";
 import admin from "../website/admin.html";
+import privateLogin from "../website/private.html";
 import connected from "../website/connected.html";
 import css from "../website/site.css";
 import icon from "../web/art/icon.png";
@@ -17,6 +18,7 @@ const files = {
   "index.html": index,
   "admin.html": admin,
   "connected.html": connected,
+  "private.html": privateLogin,
   "site.css": css,
   "../web/art/icon.png": icon,
   "../web/art/Signature.svg": logo,

@@ -29,6 +29,7 @@
         <a class="google" id="google" href="/signin" hidden
           >Sign in with Google</a
         >
+        <a class="google" id="private" href="/private" hidden>Continue with a passkey</a>
         <button id="pay" disabled>Pay</button>
         <small
           ><b class="note" id="android">Requires InviteAll for Android 0.7.2 or later. Before paying, check that Settings → Your plan shows Google sign-in.</b><br />One
@@ -40,8 +41,7 @@
         <p>
           <a class="google primary" id="open" hidden>Open InviteAll to activate</a>
           <span id="steps"
-            >On your phone, open InviteAll → Settings → Your plan → Sign
-            in with Google.</span
+            >On your phone, open InviteAll → Settings → Your plan → Sign in with the same account.</span
           >
           Your plan is saved to <span id="owner"></span>.
         </p>
@@ -52,7 +52,7 @@
     </article>
     <small
       ><a href="https://inviteall.app/privacy/">Privacy policy</a> · <a href="/account">Manage account</a><br />Your guest list stays on your phone.<br />Reinstalled or changed phones?
-      Sign in with the same Google account.<br /><a
+      Use your original Google account or passkey.<br /><a
         href="mailto:hello@moregoodthings.in"
         >Contact us</a
       ></small
@@ -73,6 +73,7 @@
       })
         .format(amount / 10 ** digits)
         .replace(/\.0+$/, "");
+    const labelAccount = value => /^private-[a-f0-9]{32}$/.test(value) ? "InviteAll " + value.slice(-8) : value;
     const chosen = () => document.querySelector("[name=plan]:checked").value;
     async function api(route, data) {
       const r = await fetch(
@@ -89,7 +90,7 @@
     function show(result) {
       get("checkout").hidden = true;
       get("done").hidden = false;
-      get("owner").textContent = result.account;
+      get("owner").textContent = labelAccount(result.account);
       // Chrome opens the app, or its Play Store page if it is not installed.
       get("open").href =
         "intent://signin#Intent;scheme=app.inviteall.mobile;package=app.inviteall.mobile;end";
@@ -140,7 +141,7 @@
       .then(async (config) => {
         plans = config.plans;
         iphone = config.iphone;
-        get("android").hidden = iphone;
+        if (iphone) get("android").textContent = "Requires Android 0.7.2 or iPhone 1.1 (build 19) or later. Before paying, check Settings → Your plan for sign-in. Use the same sign-in method on your phone.";
         if (plans.pass.currency !== "INR") get("methods").textContent = "by card";
         get("testing").hidden = !config.test;
         get("plans").innerHTML = Object.entries(plans)
@@ -158,12 +159,12 @@
         get("soon").hidden = config.enabled;
         get("checkout").hidden = !config.google;
         if (!config.google) return;
-        get("google").hidden = !!config.account;
+        get("private").hidden = get("google").hidden = !!config.account;
         get("who").hidden = !config.account;
         pay.hidden = !config.account || !config.enabled;
         get("plans").disabled = !config.enabled;
         get("methods").parentElement.hidden = !config.enabled;
-        get("email").textContent = "Signed in as " + config.account;
+        get("email").textContent = "Signed in as " + labelAccount(config.account);
         if (new URLSearchParams(location.search).has("error"))
           feedback.textContent = "Google sign-in didn’t finish. Please try again.";
         if (!config.enabled || !config.account) return;

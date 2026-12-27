@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>InviteAll · Private sign-in</title>
+<link rel="stylesheet" href="/site.css">
+<main><article>
+  <img src="/icon.png" width="78" alt="">
+  <h1>Private sign-in</h1>
+  <p>Use the passkey saved for your InviteAll account. No email required.</p>
+  <button id="login">Sign in with a passkey</button>
+  <p>New here? Save a passkey in your password manager. You’ll need it to restore your plan. This creates a separate account from Google.</p>
+  <button class="google" id="create">Create a private account</button>
+  <p role="status" id="status"></p>
+  <a id="back">Go back</a>
+</article></main>
+<script>
+  const query = new URLSearchParams(location.search), device = query.get("device");
+  const destination = /^[a-f0-9]{24}$/.test(device)
+    ? "/connected?device=" + device + (query.has("ios") ? "&ios=1" : "")
+    : query.has("account") ? "/account" : "/";
+  const el = id => document.getElementById(id);
+  el("back").href = destination;
+  const decode = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+  const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  async function send(path, data) {
+    const response = await fetch("/passkey/" + path, {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
+    });
+    if (!response.ok) throw Error("Passkey unavailable");
+    return response.json();
+  }
+  async function authenticate(create) {
+    if (!window.PublicKeyCredential) {
+      el("status").textContent = "Passkeys require a compatible browser. Try Safari or Chrome.";
+      return;
+    }
+    el("login").disabled = el("create").disabled = true;
+    el("status").textContent = "Waiting for your passkey…";
+    try {
+      const publicKey = await send("start", {create});
+      publicKey.challenge = decode(publicKey.challenge);
+      if (create) publicKey.user.id = decode(publicKey.user.id);
+      const key = await navigator.credentials[create ? "create" : "get"]({publicKey});
+      const response = {};
+      for (const field of ["clientDataJSON","attestationObject","authenticatorData","signature","userHandle"])
+        if (key.response[field]) response[field] = encode(key.response[field]);
+      await send("finish", {id:key.id, rawId:encode(key.rawId), type:key.type, response,
+        clientExtensionResults:key.getClientExtensionResults()});
+      location.replace(destination);
+    } catch {
+      el("status").textContent = "Passkey sign-in didn’t finish. Try again or go back to use Google.";
+      el("login").disabled = el("create").disabled = false;
+    }
+  }
+  el("create").onclick = () => authenticate(true);
+  el("login").onclick = () => authenticate(false);
+</script>
+</html>

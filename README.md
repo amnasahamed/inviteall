@@ -32,7 +32,7 @@ There are three ways to get a plan:
 | | Android | iPhone |
 | --- | --- | --- |
 | Bought in the app | Google Play | App Store |
-| Bought on the website, then Google sign-in | Yes | Built, off until Sign in with Apple is added |
+| Bought on the website, then Google sign-in | Yes | Yes, from 1.1 build 19 |
 | Given by you | From `/admin`, by Google email or installation ID | [App Store offer code](#give-an-iphone-user-a-plan) |
 
 Store purchases stay with the buyer’s Apple or Google Play account. The store reports them to the app at every start, and they do not reach the website’s database or the other platform.
@@ -55,7 +55,7 @@ The app never contacts our server. A website plan is a signed code tied to one i
 - **Google sign-in:** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
 - **Pasted code (Android), from you only:** the user copies the ID from Settings → Your plan → Enter an activation code, and you send them a code from `/admin`. The website never sells this way: the payment page supports sign-in before sales open and keeps payments disabled until the live provider is configured.
 
-An account is the email at first sign-in, pinned to Google’s permanent ID. Android 0.7.2 and later use the public key in `web/activation.js` to verify website plans. Keep the matching private key out of Git. iPhone uses App Store purchases.
+An account is the email at first sign-in, pinned to Google’s permanent ID. Private passkey accounts use a random identifier and a discoverable credential instead of email. Android 0.7.2 and iPhone 1.1 (19) and later use the public key in `web/activation.js` to verify website plans. Keep the matching private key out of Git. In-app iPhone purchases still use StoreKit.
 
 The free allowance is shared across events, resends and both WhatsApp clients. Opening failures and skips are free. Returning counts a draft even if you cancelled in WhatsApp. Undo within five seconds reverses that count. A later Restore changes guest status only. Interrupted drafts count when resolved as sent. A draft belongs to the day it opened.
 
@@ -86,7 +86,7 @@ Read this before you ship a build with activation on. Checked December 2026.
 
 - **Android:** Google Play lets an app unlock something [paid for elsewhere](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en-IN), but the app may not lead users to that payment. The activation screen therefore has no price, link or mention of the website, and neither do the `/connected` and `/account` pages the app opens. The tests check this. Keep it that way in the Play listing too.
 - **Account deletion:** Play requires [an in-app path and a public web page](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en). The app links to `/account` from Your plan. Enter that address in Play Console, and update the Data safety form to declare email address, user IDs and purchase history.
-- **iPhone:** [Guideline 3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services) allows plans bought on a website if the same plans are also sold in the app. 3.1.1 bans typed license keys, so the iPhone app never shows the code field. 4.8 requires another private login option next to Google, such as Sign in with Apple. Add that before using `--ios`, then set `IPHONE_PLANS=1` on the server.
+- **iPhone:** [Guideline 3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services) allows plans bought on a website if the same plans are also sold in the app. 3.1.1 bans typed license keys, so the iPhone app never shows the code field. 4.8 requires another private login option next to Google, such as Sign in with Apple. InviteAll offers an email-free passkey account alongside Google. Use `--ios` and set `IPHONE_PLANS=1` on the server.
 - **Not a reader app:** the exception for apps that sell nothing in the app covers magazines, newspapers, books, audio, music and video. InviteAll does not qualify.
 
 ### Try it locally

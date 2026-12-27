@@ -11,6 +11,7 @@ const assets = {
   "/": "index.html",
   "/admin": "admin.html",
   "/connected": "connected.html",
+  "/private": "private.html",
   "/account": "connected.html",
   "/site.css": "site.css",
   "/icon.png": "../web/art/icon.png",
@@ -76,6 +77,7 @@ function server({
     googleId && key
       ? google({ id: googleId, secret: googleSecret, exchange, origin: () => origin })
       : null;
+  const passkeys = require("./passkeys.cjs")(store);
   // Without sign-in a buyer would have to copy codes by hand, so nothing is sold.
   const enabled = !!(id && secret && accounts),
     admin = !!(adminToken && key);
@@ -208,12 +210,16 @@ function server({
       if (page === "/connect" || page === "/signin") {
         const device = query.get("device");
         if (page === "/connect" && !validDevice(device)) return json(400);
+        const connected = "/connected?device=" + device + (query.has("ios") ? "&ios=1" : "");
+        // iOS offers a private alternative before starting a Google session.
+        if (page === "/connect" && (query.has("ios") || /Android/i.test(req.headers["user-agent"])) && !query.has("switch"))
+          return go(connected, []);
         // Someone who just paid is already signed in, so skip straight to the last tap.
         if (page === "/connect" && accounts.account(req) && !query.has("switch"))
-          return go("/connected?device=" + device, []);
+          return go(connected, []);
         const { location, cookies } = accounts.start(
           page === "/connect"
-            ? "/connected?device=" + device
+            ? connected
             : query.get("to") === "account"
               ? "/account"
               : "/",
@@ -239,7 +245,7 @@ function server({
     }
     if (req.method !== "POST") return json(404);
     try {
-      const limit = req.url === "/webhook" ? 262144 : 2048;
+      const limit = req.url === "/webhook" ? 262144 : req.url === "/passkey/finish" ? 32768 : 2048;
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
@@ -261,6 +267,8 @@ function server({
       } catch {}
       if (!data || typeof data !== "object") return json(400);
 
+      if (accounts && ["/passkey/start", "/passkey/finish"].includes(req.url))
+        return await passkeys(req, res, origin, accounts, data, json);
       if (req.url.startsWith("/admin/")) {
         const [, token] = (req.headers.authorization || "").split("Bearer ");
         if (!admin || !token || !same(token, adminToken)) return json(401);
