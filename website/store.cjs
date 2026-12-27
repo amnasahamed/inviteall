@@ -62,6 +62,19 @@ function openStore({ file = ":memory:", key, mode, db = openFile(file) }) {
   }
   return {
     current,
+    pendingOrders(account) {
+      return db.prepare(
+        `SELECT o.* FROM orders o LEFT JOIN grants g ON g.order_id = o.order_id
+         WHERE o.account = ? AND o.mode = ? AND g.order_id IS NULL
+         ORDER BY o.created_at DESC, o.rowid DESC LIMIT 3`
+      ).all(account, mode);
+    },
+    currentPayment(account) {
+      return db.prepare(
+        `SELECT order_id, payment_id FROM grants WHERE account = ? AND mode = ? AND refunded = 0
+         AND (expires = 0 OR expires > ?) ORDER BY expires = 0 DESC, expires DESC LIMIT 1`
+      ).get(account, mode, now());
+    },
     // Returns the account name, or null if the email belongs to another Google ID.
     signIn(sub, address) {
       const known = db.prepare("SELECT account FROM accounts WHERE sub = ?").get(sub);

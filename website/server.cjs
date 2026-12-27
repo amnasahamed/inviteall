@@ -117,6 +117,32 @@ function server({
     payment: g.payment_id,
   });
 
+  // The buyer can switch phones or close Checkout before the payment callback.
+  // Reconcile against Razorpay itself even when delivery of webhooks is delayed.
+  async function reconcile(account) {
+    for (const pending of store.pendingOrders(account).reverse()) {
+      const { items } = await request("orders/" + pending.order_id + "/payments");
+      const order = store.orderById(pending.order_id);
+      if (order?.account !== account) continue;
+      for (const payment of items) {
+        if (settle(order, payment)) break;
+      }
+    }
+    for (;;) {
+      const grant = store.currentPayment(account);
+      if (!grant?.payment_id) return;
+      const payment = await request("payments/" + grant.payment_id);
+      if (payment.id !== grant.payment_id || payment.order_id !== grant.order_id)
+        throw Error("Unexpected payment");
+      if (payment.status === "refunded" || payment.amount_refunded >= payment.amount) {
+        store.refund(grant.payment_id);
+        continue;
+      }
+      if (payment.status !== "captured") throw Error("Payment not captured");
+      return;
+    }
+  }
+
   async function webhook(raw, signature) {
     if (!webhookSecret || !enabled) return 403;
     if (!same(hmac(webhookSecret, raw), signature || "")) return 403;
@@ -265,6 +291,8 @@ function server({
       if (req.url === "/activate" || req.url === "/account/delete") {
         if (!account) return json(401);
         if (req.url === "/activate") {
+          if (!validDevice(data.device)) return json(409, { error: "device" });
+          if (enabled && mode === "live") await reconcile(account);
           const result = store.activate(account, data.device);
           return json(result.error ? 409 : 200, result);
         }

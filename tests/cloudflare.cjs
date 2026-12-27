@@ -33,6 +33,10 @@ async function outside(request) {
     const order = { id: "order_" + (Object.keys(orders).length + 1), ...(await request.json()) };
     return Response.json((orders[order.id] = order));
   }
+  if (url.pathname.endsWith("/payments")) {
+    const id = url.pathname.split("/").at(-2);
+    return Response.json({ items: Object.values(payments).filter(p => p.order_id === id) });
+  }
   return Response.json(payments[url.pathname.split("/").pop()]);
 }
 (async () => {
@@ -128,6 +132,16 @@ async function outside(request) {
     assert.equal((await post("/admin/list", {})).status, 401);
     const given = await post("/admin/grant", { account: "guest@example.com", plan: "lifetime" }, admin);
     assert.equal(given.grant.account, "guest@example.com");
+
+    // Recover on a different device without a browser callback or a webhook.
+    const lost = await post("/order", { plan: "lifetime" }, { cookie });
+    payments.pay_lost = { id: "pay_lost", order_id: lost.order_id, amount: lost.amount,
+      currency: lost.currency, status: "captured", amount_refunded: 0 };
+    assert.equal((await post("/activate", { device: phone }, { cookie })).plan, "lifetime");
+    payments.pay_lost.status = "refunded";
+    payments.pay_lost.amount_refunded = lost.amount;
+    assert.equal((await post("/activate", { device: phone }, { cookie })).plan, "pass");
+    assert.equal((await post("/activate", { device: phone }, { cookie })).expires, active.expires);
 
     // Google login can run without enabling sales while the payment provider is being configured.
     await mf.dispose();
