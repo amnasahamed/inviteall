@@ -1,15 +1,10 @@
 const assert = require("node:assert/strict");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
-const puppeteer = require("puppeteer-core");
+const { launch } = require("./browser.cjs");
 const { openStore } = require("../website/store.cjs");
 async function run() {
-  const browser = await puppeteer.launch({
-    executablePath:
-      process.env.CHROME ||
-      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    args: ["--allow-file-access-from-files"],
-  });
+  const browser = await launch();
   try {
     const p = await browser.newPage();
     const errors = [];

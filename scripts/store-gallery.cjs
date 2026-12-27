@@ -1,5 +1,5 @@
 // Run from the project root. Only fictional guests and reserved demo numbers are used.
-const puppeteer = require('puppeteer-core');
+const { launch } = require("../tests/browser.cjs");
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
@@ -18,10 +18,7 @@ async function render(platform) {
   const folder = medium ? 'store/ios/Medium' : apple ? 'store/ios/Listing' : 'store/android/Phone';
   fs.mkdirSync(folder,{recursive:true});
   const h = medium ? 852*440/393 : apple ? 956 : 782.222;
-  const browser = await puppeteer.launch({
-    executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    args:['--allow-file-access-from-files']
-  });
+  const browser = await launch();
   try {
     const app=await browser.newPage(), canvas=await browser.newPage();
     await app.setOfflineMode(true);

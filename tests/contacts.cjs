@@ -6,10 +6,7 @@ async function run() {
   const webkit = process.env.WEBKIT === "1";
   const browser = webkit
     ? await require("playwright-core").webkit.launch()
-    : await require("puppeteer-core").launch({
-        executablePath: process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        args: ["--allow-file-access-from-files"],
-      });
+    : await require("./browser.cjs").launch();
   try {
     const p = await browser.newPage({ isMobile: true, hasTouch: true });
     const errors = [];
