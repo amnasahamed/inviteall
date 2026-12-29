@@ -14,7 +14,7 @@ class Billing implements PurchasesUpdatedListener {
     private final BillingClient client;
     private final Map<String,ProductDetails> products=new LinkedHashMap<>();
     private List<Purchase> owned=new ArrayList<>();
-    private boolean connecting;
+    private boolean connecting,checked;
 
     Billing(Activity activity,Listener listener){
         this.activity=activity;
@@ -56,6 +56,7 @@ class Billing implements PurchasesUpdatedListener {
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),(r,list)->activity.runOnUiThread(()->{
             // Keep the last known purchases if Play cannot answer.
             if(!ok(r))return;
+            checked=true;
             owned=new ArrayList<>(list);
             for(Purchase p:owned)acknowledge(p);
             report();
@@ -66,7 +67,9 @@ class Billing implements PurchasesUpdatedListener {
         if(p.getPurchaseState()==Purchase.PurchaseState.PURCHASED&&!p.isAcknowledged())
             client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build(),r->{});
     }
+    // Prices can arrive first. Reporting then would briefly take away a paid plan.
     private void report(){
+        if(!checked)return;
         try{
             JSONArray offers=new JSONArray(),bought=new JSONArray();
             for(ProductDetails p:products.values()){

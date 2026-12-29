@@ -30,6 +30,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   func sceneWillResignActive(_ scene: UIScene) { screen.shield.isHidden = false }
   func sceneDidEnterBackground(_ scene: UIScene) {
     screen.backgrounded = true
+    screen.finishInBackground()
     screen.emit("background")
   }
   func sceneDidBecomeActive(_ scene: UIScene) {
@@ -96,6 +97,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
   private var purchases: Task<Void, Never>?
   private var backupFile: URL?
   let shield = UIView()
+  private var saving = UIBackgroundTaskIdentifier.invalid
   override func viewDidLoad() {
     super.viewDidLoad()
     let config = WKWebViewConfiguration()
@@ -107,8 +109,16 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     web.scrollView.contentInsetAdjustmentBehavior = .never
     web.scrollView.bounces = false
     web.translatesAutoresizingMaskIntoConstraints = false
-    view.backgroundColor = .systemBackground
+    web.allowsLinkPreview = false
+    // The interface is light in every mode, so the areas around it must match.
+    view.backgroundColor = UIColor(named: "Canvas")
     view.addSubview(web)
+    for edge in [UIRectEdge.left, .right] {
+      let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe))
+      swipe.edges = edge
+      view.addGestureRecognizer(swipe)
+      web.scrollView.panGestureRecognizer.require(toFail: swipe)
+    }
     let safe = view.safeAreaLayoutGuide
     NSLayoutConstraint.activate([
       web.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
@@ -116,12 +126,25 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       web.topAnchor.constraint(equalTo: safe.topAnchor),
       web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
     ])
-    shield.backgroundColor = .systemBackground
+    shield.backgroundColor = UIColor(named: "Canvas")
+    let mark = UILabel()
+    mark.text = "InviteAll"
+    mark.font = .preferredFont(forTextStyle: .title2)
+    mark.textColor = UIColor(named: "AccentColor")
+    mark.translatesAutoresizingMaskIntoConstraints = false
+    shield.addSubview(mark)
+    NSLayoutConstraint.activate([
+      mark.centerXAnchor.constraint(equalTo: shield.centerXAnchor),
+      mark.centerYAnchor.constraint(equalTo: shield.centerYAnchor),
+    ])
     shield.frame = view.bounds
     shield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     shield.isHidden = true
     view.addSubview(shield)
     web.loadFileURL(start, allowingReadAccessTo: start.deletingLastPathComponent())
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(sendTextSize), name: UIContentSizeCategory.didChangeNotification,
+      object: nil)
     // Purchases approved later, refunded, or made on another device.
     purchases = Task { [weak self] in
       for await update in Transaction.updates {
@@ -129,6 +152,33 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         await self?.reportStore()
       }
     }
+  }
+  // iPhone users expect a swipe from the edge to go back.
+  @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
+    guard swipe.state == .ended else { return }
+    let right = swipe.edges == .right
+    let distance = swipe.translation(in: view).x * (right ? -1 : 1)
+    let speed = swipe.velocity(in: view).x * (right ? -1 : 1)
+    if distance > 60 || (distance > 20 && speed > 500) { emit("edge", right ? "right" : "left") }
+  }
+  // The web view ignores the phone's text size, so pass it on within what the layout fits.
+  @objc private func sendTextSize() {
+    let size = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100)
+    emit("textSize", Int(min(160, max(90, size))))
+  }
+  // Gives the last save time to finish, and hides the guest list before the app is shown again.
+  func finishInBackground() {
+    endBackgroundTask()
+    saving = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endBackgroundTask() }
+    let current = saving
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+      if self?.saving == current { self?.endBackgroundTask() }
+    }
+  }
+  private func endBackgroundTask() {
+    guard saving != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(saving)
+    saving = .invalid
   }
   // Any app or page can open this link. The interface accepts only a code signed for this phone.
   func receiveLink(_ url: URL?) {
@@ -240,6 +290,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         do {
           let text = try Vault.load()
           DispatchQueue.main.async {
+            self.sendTextSize()
             self.emit("loaded", text)
             // A link can start the app, so hold its code until the saved data is in place.
             self.loaded = true
@@ -258,7 +309,15 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     case "backup": saveBackup(msg)
     case "auth":
       let reason = (msg["ar"] as? Bool == true) ? "فتح قائمة الضيوف" : "Unlock your guest list"
-      LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
+      let context = LAContext()
+      var problem: NSError?
+      if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem),
+        problem?.code == LAError.passcodeNotSet.rawValue
+      {
+        emit("auth", "none")
+        return
+      }
+      context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
         DispatchQueue.main.async { self.emit("auth", ok) }
       }
     case "feedback":
@@ -309,14 +368,15 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     default: break
     }
   }
-  // The interface has already encrypted this text. The user picks where it goes.
+  // A backup arrives encrypted. A guest status file does not. The user picks where it goes.
   private func saveBackup(_ msg: [String: Any]) {
     guard let text = msg["text"] as? String, let name = msg["name"] as? String,
-      name.range(of: "^[A-Za-z0-9-]+\\.json$", options: .regularExpression) != nil
+      name.range(of: "^[A-Za-z0-9-]+\\.(json|csv)$", options: .regularExpression) != nil
     else { return }
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-    do { try Data(text.utf8).write(to: file, options: .atomic) } catch {
-      emit("backup", "failed")
+    let kind = name.hasSuffix(".csv") ? "export" : "backup"
+    do { try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtection]) } catch {
+      emit(kind, "failed")
       return
     }
     backupFile = file
@@ -325,9 +385,10 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     present(picker, animated: true)
   }
   private func finishBackup(_ result: String) {
-    if let file = backupFile { try? FileManager.default.removeItem(at: file) }
+    guard let file = backupFile else { return }
+    try? FileManager.default.removeItem(at: file)
     backupFile = nil
-    emit("backup", result)
+    emit(file.pathExtension == "csv" ? "export" : "backup", result)
   }
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     finishBackup("saved")

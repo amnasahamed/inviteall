@@ -16,6 +16,7 @@ function greetingExample() {
   const first = el("salute").value || firstName(el("cn").value);
   const arabic =
     el("saluteAR")?.value || firstName(el("cnAr")?.value || "");
+  if (!first && !arabic) return (el("greet").textContent = "");
   el("greet").textContent = ar
     ? "أهلًا " + (arabic || first)
     : "Dear " + first + (arabic ? " · أهلًا " + arabic : "");

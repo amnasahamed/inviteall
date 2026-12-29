@@ -1,0 +1,4 @@
+<!-- The wax seal and its heart, for phones that tint icons to match the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+ <path android:fillColor="#fff" android:fillType="evenOdd" android:pathData="M54,33a21,21 0 1,0 0,42a21,21 0 1,0 0,-42zM54,65C46,59 43.5,55.5 43.5,51.5C43.5,48.3 45.9,46 48.8,46C51,46 53,47.2 54,49C55,47.2 57,46 59.2,46C62.1,46 64.5,48.3 64.5,51.5C64.5,55.5 62,59 54,65z"/>
+</vector>

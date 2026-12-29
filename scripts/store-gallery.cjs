@@ -53,7 +53,7 @@ async function render(platform) {
       const height=(748)*scale;
       const top=lower?h-(apple?222:157)-height:apple?220:160;
       const letter=file('public/inviteall/letter.webp');
-      const avatars=file('web/art/avatars.png');
+      const avatars=file('scripts/art/avatars.png');
       const deco=screen==='home' ? '<img class="letter" src="'+letter+'">' :
         screen==='pick'||screen==='guests' ? '<div class="orb o1"></div><div class="orb o2"></div>' :
         screen==='privacy' ? '' : '<img class="icon" src="'+file('web/art/icon.png')+'">';

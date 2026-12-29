@@ -811,3 +811,15 @@
   #phone #app:not([data-p=welcome]) > .sticky { width: 576px; }
   #phone #toast { max-width: 576px; margin-inline: auto; }
 }
+/* Touch targets, long labels and group badges. */
+#phone :is(button,label,nav,header,.av,img) { -webkit-touch-callout: none; }
+#phone :is(button,nav,header) { -webkit-user-select: none; user-select: none; }
+#phone :is(#modal, [data-p=settings], [data-p=setup]) .item .grow b { white-space: normal; overflow: visible; text-overflow: clip; }
+#phone #app .sticky .tabs button { min-height: 44px; }
+#phone #app .sticky .between .plain { min-width: 48px; min-height: 44px; padding-inline: 8px; }
+#phone #app #list .item .plain { min-width: 44px; padding-inline: 4px; }
+#phone #app .noteCard .plain { min-height: 44px; min-width: 44px; }
+#phone #app .backupHint { display: flex; margin: 0 auto; }
+#phone #modal .pickChips .groupBadge { display: inline-flex; padding: 0; margin-inline-end: 8px; background: none; }
+#phone #modal .pickChips .groupBadge .av { flex: none; width: 24px; height: 24px; min-width: 0; margin-inline-start: -8px; font-size: 9px; border-radius: 50%; box-shadow: 0 0 0 1px var(--paper); }
+#phone #modal .pickChips .groupBadge .av:first-child { margin-inline-start: 0; }

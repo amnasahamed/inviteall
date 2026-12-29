@@ -165,6 +165,10 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 - Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
 - Tests — npm ci, then npm test with Chrome installed. To run some of them, name them: npm test -- flows plans. Set CHROME if its executable is not found. GitHub runs the tests and builds both apps on every push. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
 
+## Guest lists
+
+[lists.js](web/lists.js) holds custom groups, pasted lists and the guest status file. Contacts store a group's position, so deleting a group moves the later ones down. **Paste a list** accepts one guest per line and uses the same review screen as a contact import. **Export guest status** in the event menu saves an unprotected CSV file where the user chooses.
+
 ## Backup
 
 Settings → Privacy & data → **Back up guest list** saves a password-protected JSON file wherever the user chooses. **Restore a backup** is there too, and on the welcome screen. The file works on both iPhone and Android. A forgotten password cannot be recovered.

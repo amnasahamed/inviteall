@@ -58,6 +58,7 @@ function pickPeople(i) {
     if (clear) selection.ids.delete(g.id);
     else selection.ids.add(g.id);
   }
+  el("shade").dataset.dirty = 1;
   paintPicker();
   el("choices").scrollTop = top;
   el("choices").onscroll?.();
@@ -145,10 +146,10 @@ function undoBulk() {
 function removePerson(id, local) {
   sheet(
     name(guest(id)),
-    `<p>${local ? t("Delete this local contact and its event history? Your phone contact stays. A new import can add it again.", "حذف الاسم وسجل دعواته محلياً؟ سيبقى في الهاتف وقد يعود عند الاستيراد.") : t("Remove from this wedding only? History stays if you add this guest again.", "إزالة من هذه المناسبة فقط؟ سيبقى السجل عند إعادة الإضافة.")}</p>` +
+    `<p>${local ? t("Delete this contact and its event history from InviteAll? Your phone contact stays. A new import can add it again.", "حذف الاسم وسجل دعواته محلياً؟ سيبقى في الهاتف وقد يعود عند الاستيراد.") : t("Remove from this wedding only? History stays if you add this guest again.", "إزالة من هذه المناسبة فقط؟ سيبقى السجل عند إعادة الإضافة.")}</p>` +
       btn(
         local
-          ? t("Delete local contact", "حذف الاسم محليًا")
+          ? t("Delete contact", "حذف الاسم")
           : t("Remove from event", "إزالة من المناسبة"),
         `dropPerson(${id},${local})`,
         "danger",
@@ -233,6 +234,9 @@ function prefs(after = "") {
     .getCountries()
     .map((c) => [display.of(c), c, callingCode(c)])
     .sort(([a], [b]) => a.localeCompare(b, ar ? "ar" : "en"));
+  // Offer the phone's own region first. It is a suggestion, never chosen for them.
+  const here = list.findIndex(([, c]) => c === (state.country || new Intl.Locale(navigator.language).region));
+  if (here > 0) list.unshift(...list.splice(here, 1));
   sheet(
     t("Choose your country", "اختر بلدك"),
     input(
@@ -253,6 +257,7 @@ function selectCountry(c, after = "") {
   motion.tap();
   render();
   if (after === "sync") syncInfo(firstSync);
+  else if (after === "paste") pasteList();
   else if (after === "continue") go("privacy");
 }
 // What people type instead of the official name, in either language.
@@ -348,7 +353,9 @@ function syncInfo(first = false) {
         I("RefreshCw") + t("Review contacts", "مراجعة الأسماء"),
         "syncNow()",
         "cta",
-      ),
+      ) +
+      space +
+      btn(I("List") + t("Paste a list instead", "لصق قائمة بدلًا من ذلك"), "pasteList()", "outline"),
   );
 }
 function syncNow() {
@@ -497,7 +504,7 @@ function commitImport() {
     return chooseAudience(eid, true);
   if (el("shade")) return;
   motion.tap("success");
-  toast(p.added.length + t(" contacts added", " أسماء جديدة"));
+  toast(contactsText(p.added.length) + t(" added", " أُضيفت"));
 }
 function lastSync() {
   let l = state.lastImport;

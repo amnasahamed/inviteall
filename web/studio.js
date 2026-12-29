@@ -137,6 +137,10 @@ function paper(e) {
   const photo = e.photo || (url && e.linkCover?.url === url && e.linkCover.src);
   return `<div class="station theme${e.theme || 0} ${photo ? "picture" : ""}" ${url && !e.photo ? `data-link-cover="${esc(url)}"` : ""} style="--pos:${e.photo ? e.pos ?? 50 : 50}%">${photo ? `<img alt="" src="${esc(photo)}">` : ""}<span class=monogram>${monogram(e) || "♡"}</span><h2 dir=auto>${esc(name(e) || t("Your wedding", "زفافكما"))}</h2><small>${date(e.date) || types()[e.type]}</small></div>`;
 }
+// What the user can change in the editor. Filled in when it opens.
+let untouched;
+const editable = (d) => JSON.stringify([d.name, d.arab || "", d.date || "", d.url || "", +d.type, +(d.pos ?? 50),
+  d.theme || 0, d.lang, d.msg || "", d.msgAR || "", d.photo || ""]);
 let stage = 0,
   editLang = 0,
   sampleIndex = 0,
@@ -175,6 +179,7 @@ function eventForm(id, restore = false) {
   stage = draft.stage || 0;
   sampleIndex = 0;
   chatPreview = false;
+  untouched = restore ? null : editable(draft);
   go("form");
 }
 function keepDraft() {
@@ -197,6 +202,7 @@ function keepDraft() {
 }
 function leaveEditor() {
   keepDraft();
+  if (editable(draft) === untouched) return exitEditor(true);
   save();
   sheet(
     t("Leave the editor?", "مغادرة المحرر؟"),
@@ -239,6 +245,7 @@ function setEditLang(n) {
 }
 function form() {
   const d = draft;
+  ownText = null;
   let labels = [
     t("Full name", "الاسم الكامل"),
     t("Greeting name", "اسم التحية"),
@@ -246,7 +253,7 @@ function form() {
     t("Date", "التاريخ"),
     t("Link", "الرابط"),
   ];
-  const details = `<div id=paper>${paper(d)}</div> ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required maxlength=65 placeholder="Amna & Omar"')}
+  const details = `<div id=paper>${paper(d)}</div> ${input(t("Event name", "اسم المناسبة"), "en", d.name, "text", 'dir=auto required autocapitalize=words autocomplete=off maxlength=65 placeholder="Amna & Omar"')}
  ${input(t("Invitation link", "رابط الدعوة"), "url", d.url, "text", 'onpaste="setTimeout(linkCover.pump,0)" onchange="keepDraft();linkCover.pump()" dir=ltr required inputmode=url autocapitalize=none autocorrect=off spellcheck=false placeholder="https://…"')}
  ${arabicTools() ? input(t("Arabic name (optional)", "الاسم بالعربية (اختياري)"), "arabName", d.arab, "text", "dir=rtl maxlength=65") : ""}
  ${select(t("Occasion", "المناسبة"), "type", types(), d.type)}
@@ -272,11 +279,11 @@ function form() {
 `
           : ""
       } ${select(t("Template", "قالب"), "temp", [t("Current draft", "المسودة"), t("Simple greeting", "تحية بسيطة"), ...state.templates], 0, "applyTemplate()")}
- ${field(t("Invitation message", "رسالة الدعوة"), "text", baseLetter(d, editLang), `dir="${editLang ? "rtl" : "ltr"}" onclick="inspectField()"`)}
+ ${field(t("Invitation message", "رسالة الدعوة"), "text", baseLetter(d, editLang), `dir="${editLang ? "rtl" : "ltr"}" onclick="inspectField()" oninput="ownMessage()"`)}
  <div class=chips>${Object.keys(values(samples[0], d, editLang))
    .map((p, i) => btn(labels[i], `insertTag('${p}')`))
    .join("")}</div>
- <output aria-live=polite id=chipValue></output><div class=between>${btn(I("Plus") + t("Save template", "حفظ القالب"), "storeTemplate()", "plain")}${btn(t("No names", "بدون أسماء"), "el('text').value=el('text').value.replace(/\\{(first_name|name)\\}/g,'').replace(/Dear ,|أهلًا ،/g,'');preview(true)", "plain")}</div>
+ <output aria-live=polite id=chipValue></output><div class=between>${btn(I("Plus") + t("Save template", "حفظ القالب"), "storeTemplate()", "plain")}${btn(t("No names", "بدون أسماء"), "dropNames()", "plain")}</div>
  <div class=between><b>${t("Preview", "معاينة")}</b>${btn(chatPreview ? t("Stationery", "البطاقة") : t("Chat view", "المحادثة"), "chatPreview=!chatPreview;preview();this.textContent=chatPreview?t('Stationery','البطاقة'):t('Chat view','المحادثة')", "pill")}</div>
  ${row("UsersRound", t("Preview as", "معاينة باسم"), localName(sampleGuest(), editLang), "chooseSample()")}
  <div id=preview></div>`
@@ -349,11 +356,29 @@ function insertTag(p) {
     t("Choose a date", "اختر التاريخ");
   preview(true);
 }
+// Removes the name fields and the greeting that would be left pointing at nobody.
+function dropNames() {
+  el("text").value = el("text").value
+    .replace(/ ?\{(first_name|name)\}/g, "")
+    .replace(/^\s*(Dear|Hi|Hello|Hey|أهلًا|أهلا|مرحبًا|مرحبا|عزيزي|عزيزتي)\s*[,،!]?[ \t]*\n*/i, "")
+    .replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  ownMessage();
+  preview(true);
+}
+// The message to return to after trying a template. Typing makes a template their own.
+let ownText = null;
+function ownMessage() {
+  ownText = null;
+  el("temp").value = 0;
+}
 function applyTemplate() {
   const n = +el("temp").value;
+  ownText ??= baseLetter(draft, editLang);
+  const own = ownText;
+  if (n === 0) ownText = null;
   el("text").value =
     n === 0
-      ? baseLetter(draft, editLang)
+      ? own
       : n === 1
         ? editLang
           ? "أهلًا {name}، يسعدنا حضورك {event} ♥\n{link}"

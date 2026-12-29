@@ -115,11 +115,10 @@ function save() {
   }
 }
 const storageLabel = () =>
-  state.guests.length +
-  " " +
+  contactsText(state.guests.length) +
   (persist
-    ? t("contacts · Stored locally", "جهة اتصال · محفوظة محليًا")
-    : t("contacts · Session only", "جهة اتصال · لهذه الجلسة فقط"));
+    ? t(" · Stored locally", " · محفوظة محليًا")
+    : t(" · Session only", " · لهذه الجلسة فقط"));
 function paintStorage() {
   if (el("storage")) el("storage").textContent = storageLabel();
 }
@@ -159,7 +158,7 @@ function receive(action, payload) {
           ar = v.ar;
           eid = v.eid;
           lastSave = payload;
-        }
+        } else ar = /^ar\b/i.test(navigator.language);
         migrate();
         restorePlan();
         native("store");
@@ -180,7 +179,9 @@ function receive(action, payload) {
     case "loadError":
       ready = false;
       el("app").innerHTML =
-        '<main><h2>InviteAll</h2><p>Could not open your data. Unlock your phone and restart the app.</p><p dir="rtl">تعذّر فتح البيانات. افتح قفل الهاتف وأعد تشغيل التطبيق.</p></main>';
+        '<main><h2>InviteAll</h2><p>Could not open your data. Unlock your phone, then try again.</p><p dir="rtl">تعذّر فتح البيانات. افتح قفل الهاتف ثم حاول مجددًا.</p>' +
+        btn("Try again · حاول مجددًا", "native('load')", "cta") +
+        "</main>";
       break;
     case "saveError":
       lastSave = "";
@@ -195,6 +196,20 @@ function receive(action, payload) {
       break;
     case "backup":
       backup.receive(payload);
+      break;
+    case "export":
+      receiveExport(payload);
+      break;
+    case "photo":
+      receivePhoto(payload);
+      break;
+    case "textSize":
+      // Android scales the page itself. iPhone reports its text size setting.
+      document.documentElement.style.webkitTextSizeAdjust = payload + "%";
+      break;
+    case "edge":
+      // An iPhone edge swipe goes back only from the side the back arrow is on.
+      if ((payload === "right") === ar) receive("back");
       break;
     case "saved":
       if (persist) return;
@@ -217,6 +232,7 @@ function receive(action, payload) {
       }
       break;
     case "foreground":
+      setBuying(false);
       refreshPlan();
       native("store");
       if (blocked) {
@@ -229,9 +245,11 @@ function receive(action, payload) {
       let why = authReason;
       authReason = "";
       if (!why) return;
-      if (!payload) {
+      if (payload !== true) {
         toast(
-          t("Unlock unavailable or cancelled", "تعذّر التحقق أو تم الإلغاء"),
+          payload === "none"
+            ? t("Set a screen lock in your phone’s settings first.", "فعّل قفل الشاشة من إعدادات الهاتف أولًا.")
+            : t("Unlock unavailable or cancelled", "تعذّر التحقق أو تم الإلغاء"),
         );
         return;
       }
@@ -282,7 +300,7 @@ function receive(action, payload) {
       break;
     case "back":
       if (blocked) return;
-      if (el("modal").innerHTML) closeSheet();
+      if (el("modal").innerHTML) dismissSheet();
       else if (page === "form") {
         leaveEditor();
       } else if (page === "quick") go("guests");
@@ -349,6 +367,25 @@ function closeSheet() {
   selection = null;
   if (!blocked) importPlan = null;
 }
+// A tap outside, a drag or the back gesture can be accidental. Ask twice before
+// losing something the user typed. The X always closes.
+let discardUntil = 0;
+function dismissSheet() {
+  if (el("shade")?.dataset.dirty && Date.now() > discardUntil) {
+    discardUntil = Date.now() + 5000;
+    motion.tap("warning");
+    toast(t("Not saved yet. Close again to discard.", "لم يُحفظ بعد. أغلق مرة أخرى للتجاهل."));
+    return false;
+  }
+  closeSheet();
+  return true;
+}
+document.addEventListener("input", (e) => {
+  if (e.target.matches("#shade :is(input:not([type=search],[type=password],#remember,[name=join]),textarea,#cg)")) {
+    el("shade").dataset.dirty = 1;
+    discardUntil = 0;
+  }
+});
 function sheet(title, body) {
   if (blocked) return;
   document.querySelectorAll(".outShade").forEach((node) => node.remove());
@@ -356,7 +393,7 @@ function sheet(title, body) {
   clearToast();
   el("app").inert = true;
   el("modal").innerHTML =
-    `<div id="shade" onclick="if(event.target===this)closeSheet()"><dialog open aria-modal=true aria-labelledby=sheetName><div class="between sheetTop"><h2 tabindex=-1 id=sheetName>${esc(title)}</h2>${circle("X", "closeSheet()", t("Close", "إغلاق"))}</div>${space}${body}</dialog></div>`;
+    `<div id="shade" onclick="if(event.target===this)dismissSheet()"><dialog open aria-modal=true aria-labelledby=sheetName><div class="between sheetTop"><h2 tabindex=-1 id=sheetName>${esc(title)}</h2>${circle("X", "closeSheet()", t("Close", "إغلاق"))}</div>${space}${body}</dialog></div>`;
   interactions.connectSheet();
   el("sheetName").focus({ preventScroll: true });
 }
@@ -430,7 +467,7 @@ function nav() {
           "<span>" + I(i) + "</span>" + l,
           `go('${p}')`,
           p === page ? "on" : "",
-        ),
+        ).replace("<button", p === page ? "<button aria-current=page" : "<button"),
       )
       .join("") +
     "</nav>"
@@ -476,7 +513,7 @@ ${paper({ name: t("Your wedding", "زفافكما"), type: 0 })}<h2>${t("Your fi
           `<div class="box row" style="padding:16px;margin-bottom:8px"><button class="photoBtn" onclick="${archive ? "eventMenu" : "openList"}(${a.id})"><img class=photo alt="" src="${cover(a)}"><span class=grow>${esc(name(a))}<small>${date(a.date)} · ${count(a)[1]}/${members(a).length} ${t("sent", "أُرسلت")}</small></span></button>${circle("Ellipsis", `eventMenu(${a.id})`, t("Menu", "القائمة"))}</div>`,
       )
       .join("") +
-    `<div class=hint>${I("ShieldCheck")}<span id=storage>${storageLabel()}</span></div></main>` +
+    `<div class=hint>${I("ShieldCheck")}<span id=storage>${storageLabel()}</span></div>${backup.reminder()}</main>` +
     nav()
   );
 }
@@ -499,6 +536,12 @@ function eventMenu(id) {
         t("Duplicate event", "نسخ المناسبة"),
         "",
         `duplicate(${id})`,
+      ) +
+      row(
+        "FileText",
+        t("Export guest status", "تصدير حالة الضيوف"),
+        "",
+        `exportMenu(${id})`,
       ) +
       row(
         "Archive",
@@ -575,6 +618,14 @@ function choosePhoto() {
   photoInput = el("photoInput");
   photoInput.click();
 }
+// Android's web view cannot open HEIC, so the phone converts those to JPEG.
+function receivePhoto(data) {
+  if (!data) return afterUnlock(() => toast(photoProblem()));
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  if (draft) pickPhoto({ files: [new Blob([bytes], { type: "image/jpeg" })] });
+}
+const photoProblem = () =>
+  t("Couldn’t open this photo. Try another one.", "تعذّر فتح هذه الصورة. جرّب صورة أخرى.");
 async function pickPhoto(input) {
   let f = input.files[0];
   if (!f) return;
@@ -601,7 +652,7 @@ async function pickPhoto(input) {
     keepDraft();
     render();
   } catch {
-    toast(t("Choose a smaller photo", "اختر صورة أصغر"));
+    toast(photoProblem());
   }
 }
 function storeTemplate() {
@@ -630,7 +681,7 @@ function list() {
         )) +
     `<div class=sticky>${
       contacts
-        ? `<div class=between><h1>${t("Contacts", "الأسماء")}</h1>${circle("UserPlus", "contactForm()", t("Add contact", "إضافة اسم"))}</div><div class=between><small>${state.guests.length} ${t("local contacts", "جهة اتصال محلية")}</small>${btn(t("Select", "تحديد"), "chooseAudience(null,false,true,q)", "plain")}${btn(I("RefreshCw") + t("Sync", "مزامنة"), "syncInfo()", "plain")}</div>${lastSync()}`
+        ? `<div class=between><h1>${t("Contacts", "الأسماء")}</h1>${circle("UserPlus", "contactForm()", t("Add contact", "إضافة اسم"))}</div><div class=between><small>${contactsText(state.guests.length)}</small>${btn(t("Select", "تحديد"), "chooseAudience(null,false,true,q)", "plain")}${btn(I("RefreshCw") + t("Sync", "مزامنة"), "syncInfo()", "plain")}</div>${lastSync()}`
         : reviewed(e, true) +
           tabs(
             statuses().map((s, i) => s + " " + totals[i]),
@@ -801,7 +852,8 @@ function empty() {
  <img class="emptyMark peopleArt" alt="" src="art/guests.svg"><h2>${t("Build your guest list", "أنشئ قائمة الضيوف")}</h2>
  <p>${t("Add a name here or import numbers from your phone.", "أضف اسمًا أو استورد الأرقام من هاتفك.")}</p>
  ${btn(I("UserPlus") + t("Add contact", "إضافة اسم"), "contactForm()", "cta")}
- ${btn(I("RefreshCw") + t("Sync contacts", "مزامنة الأسماء"), "syncInfo()", "outline")}</div>`;
+ ${btn(I("RefreshCw") + t("Sync contacts", "مزامنة الأسماء"), "syncInfo()", "outline")}
+ ${btn(I("List") + t("Paste a list", "لصق قائمة"), "pasteList()", "outline")}</div>`;
   return `<div class="center stack" style="text-align:center;align-items:center;padding:32px 8px"><span class=emptyMark aria-hidden=true>${I("CheckCheck")}</span><h3>${q || group !== "" ? t("No matches", "لا توجد نتائج") : t("No guests here", "لا يوجد ضيوف هنا")}</h3>${q || group !== "" ? btn(t("Clear filters", "مسح الفلاتر"), "q='';group='';render()", "plain") : btn(t("Manage contacts", "إدارة الأسماء"), "go('contacts')", "plain")}</div>`;
 }
 function filterMenu() {
@@ -815,33 +867,26 @@ function filterMenu() {
       "group=this.value==0?'':+this.value-1;closeSheet();render()",
     ) +
       space +
-      btn(I("Plus") + t("New group", "مجموعة جديدة"), "addGroup()", "outline"),
-  );
-}
-function addGroup() {
-  sheet(
-    t("New group", "مجموعة جديدة"),
-    input(t("Group name", "اسم المجموعة"), "ng") +
-      space +
-      btn(
-        t("Save", "حفظ"),
-        "if(el('ng').value.trim()){state.custom.push(el('ng').value.trim());closeSheet();render()}",
-        "cta",
-      ),
+      btn(I("UsersRound") + t("Manage groups", "إدارة المجموعات"), "groupMenu()", "outline"),
   );
 }
 function contactForm(id) {
   let g = guest(id) || { en: "", group: 0 };
   sheet(
     id != null
-      ? t("Edit local contact", "تعديل الاسم محليًا")
+      ? t("Edit contact", "تعديل الاسم")
       : t("Add contact", "إضافة اسم"),
-    `<form class=stack onsubmit="saveContact(event,${id})" oninput="greetingExample()"><div id=issue role=alert></div>${input(t("Display name", "الاسم"), "cn", g.en, "text", "dir=auto required maxlength=55")}${arabicTools() ? input(t("Arabic name", "الاسم بالعربية"), "cnAr", g.arab, "text", "dir=rtl maxlength=55") : ""}${input(t("Greeting name", "اسم التحية"), "salute", g.salute)}${arabicTools() ? input(t("Arabic greeting name", "اسم التحية بالعربية"), "saluteAR", g.saluteAR, "text", "dir=rtl") : ""}<output id=greet></output>${input(t("Mobile number", "رقم الهاتف"), "cp", g.phone || "", "tel", "dir=ltr required")}${input(t("Second number (optional)", "رقم ثانٍ (اختياري)"), "ca", g.alt, "tel", "dir=ltr")}${select(t("Group", "المجموعة"), "cg", groupNames(), g.group)}
+    `<form class=stack onsubmit="saveContact(event,${id})" oninput="greetingExample()"><div id=issue role=alert></div>${input(t("Display name", "الاسم"), "cn", g.en, "text", "dir=auto required maxlength=55 autocapitalize=words autocomplete=off")}${arabicTools() ? input(t("Arabic name", "الاسم بالعربية"), "cnAr", g.arab, "text", "dir=rtl maxlength=55") : ""}${input(t("Greeting name", "اسم التحية"), "salute", g.salute, "text", "dir=auto maxlength=55 autocapitalize=words autocomplete=off")}${arabicTools() ? input(t("Arabic greeting name", "اسم التحية بالعربية"), "saluteAR", g.saluteAR, "text", "dir=rtl") : ""}<output id=greet></output>${input(t("Mobile number", "رقم الهاتف"), "cp", g.phone || "", "tel", "dir=ltr required")}${input(t("Second number (optional)", "رقم ثانٍ (اختياري)"), "ca", g.alt, "tel", "dir=ltr")}${select(t("Group", "المجموعة"), "cg", groupNames(), g.group, "newGroupField()")}<div id=cgNew hidden>${input(t("New group name", "اسم المجموعة الجديدة"), "ng", "", "text", "dir=auto maxlength=40 autocomplete=off")}</div>
 <div class=between><small>${t("Guest icon", "صورة الضيف")}</small>${btn(t("View all", "عرض الكل"), "document.querySelector('.portraits').classList.toggle('all')", "plain")}</div>
 <div class="portraits" role="group">
-${[-1, ...Array.from({ length: 16 }, (_, i) => i)].map((i) => `<label><input type="radio" name="portrait" value="${i}" ${(g.avatar ?? -1) === i ? "checked" : ""} aria-label="${i === -1 ? t("Initials", "الأحرف الأولى") : portraitLabel(i)}">${i < 0 ? '<span class="av">' + I("UserRound") + "</span>" : face(i)}</label>`).join("")}</div><small>${t("Only your InviteAll copy will change.", "يُعدَّل الاسم داخل التطبيق فقط.")}</small><button class=cta>${t("Save contact", "حفظ الاسم")}</button>${id ? btn(t("Delete local contact", "حذف الاسم محليًا"), `removePerson(${id},true)`, "danger") : ""}</form>`,
+${[-1, ...Array.from({ length: 16 }, (_, i) => i)].map((i) => `<label><input type="radio" name="portrait" value="${i}" ${(g.avatar ?? -1) === i ? "checked" : ""} aria-label="${i === -1 ? t("Initials", "الأحرف الأولى") : portraitLabel(i)}">${i < 0 ? '<span class="av">' + I("UserRound") + "</span>" : face(i)}</label>`).join("")}</div><small>${t("Only your InviteAll copy will change.", "يُعدَّل الاسم داخل التطبيق فقط.")}</small><button class=cta>${t("Save contact", "حفظ الاسم")}</button>${id ? btn(t("Delete contact", "حذف الاسم"), `removePerson(${id},true)`, "danger") : ""}</form>`,
   );
+  el("cg").add(new Option(t("New group…", "مجموعة جديدة…"), "new"));
   greetingExample();
+}
+function newGroupField() {
+  el("cgNew").hidden = el("cg").value !== "new";
+  if (!el("cgNew").hidden) el("ng").focus();
 }
 function saveContact(x, id) {
   x.preventDefault();
@@ -889,6 +934,13 @@ function saveContact(x, id) {
         ? "cp"
         : "ca",
     );
+  let chosen = +el("cg").value;
+  if (el("cg").value === "new") {
+    const label = el("ng").value.trim();
+    if (!label) return issue(t("Enter a group name.", "أدخل اسم المجموعة."), "ng");
+    chosen = sameGroup(label);
+    if (chosen < 0) chosen = builtInGroups() + state.custom.push(label) - 1;
+  }
   let pic = +document.querySelector("input[name=portrait]:checked").value;
   let o = {
     avatar: pic < 0 ? null : pic,
@@ -900,7 +952,7 @@ function saveContact(x, id) {
     phone,
     alt,
     edited: true,
-    group: +el("cg").value,
+    group: chosen,
   };
   const anchor = listPosition();
   if (id == null) {
@@ -944,7 +996,7 @@ function guestMenu(id) {
       ) +
       row(
         "UserRound",
-        t("Edit local contact", "تعديل الاسم محليًا"),
+        t("Edit contact", "تعديل الاسم"),
         g.phone,
         `contactForm(${id})`,
       ) +
@@ -1131,7 +1183,6 @@ function resetAll() {
   const { installId, planCode } = state;
   replaceState(Object.assign(fresh(), installId ? { installId, planCode } : {}));
   eid = 1;
-  ar = false;
   go("welcome");
 }
 // Swaps in other saved data and forgets everything tied to the old guests.
@@ -1158,14 +1209,7 @@ function templateMenu() {
       esc(message()) +
       "</div>" +
       state.templates
-        .map((m, i) =>
-          row(
-            "Trash2",
-            m,
-            "",
-            `state.templates.splice(${i},1);save();templateMenu()`,
-          ),
-        )
+        .map((m, i) => row("FileText", m.replace(/\s+/g, " ").slice(0, 70), "", `viewTemplate(${i})`))
         .join("") +
       space +
       "<small>" +
@@ -1176,10 +1220,18 @@ function templateMenu() {
       "</small>",
   );
 }
+function viewTemplate(i) {
+  sheet(
+    t("Template", "قالب"),
+    `<div class=msg dir=auto>${esc(state.templates[i])}</div>${space}` +
+      btn(t("Delete template", "حذف القالب"), `state.templates.splice(${i},1);save();templateMenu()`, "danger") +
+      btn(t("Back", "رجوع"), "templateMenu()", "plain"),
+  );
+}
 function settings() {
   return (
     primaryHeader() +
-    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:0">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:8px;padding-block:0">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:8px;padding-block:0">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + backup.rows() + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
+    `<main><h1>${t("Settings", "الإعدادات")}</h1>${space}<div class=box style="padding-block:0">${localeRows() + planRow() + row("MessageCircle", t("Send with", "الإرسال عبر"), appNames[state.channel], "channel()") + row("FileText", t("Message templates", "قوالب الرسائل"), String(1 + state.templates.length), "templateMenu()") + row("UsersRound", t("Groups", "المجموعات"), String(groupNames().length), "groupMenu()")}</div>${space}<div class=label>${t("Motion & touch", "الحركة واللمس")}</div><div class=box style="margin-top:8px;padding-block:0">${preferencesUI()}</div>${space}<div class=label>${t("Privacy & data", "الخصوصية والبيانات")}</div><div class=box style="margin-top:8px;padding-block:0">${row("Fingerprint", t("Device lock", "قفل الجهاز"), state.lock ? t("On", "مفعّل") : t("Off", "معطّل"), "requestLock()") + backup.rows() + row("ShieldCheck", t("Privacy policy","سياسة الخصوصية"), (window.webkit?.messageHandlers?.invite ? "Amnas Ahamed" : "More Good Things"), "privacyPolicy()") + row("Trash2", t("Delete all local data", "حذف جميع البيانات"), "", "resetAsk(true)") + row("CircleHelp", t("How sending works", "طريقة الإرسال"), "", "help()")}</div><p class=privacyNote>${I("ShieldCheck")} ${contactPrivacy()} ${t("Your guest list is encrypted.", "قائمة ضيوفك مشفّرة.")}</p></main>` +
     nav()
   );
 }
@@ -1260,7 +1312,13 @@ function render() {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && el("shade")) {
     e.preventDefault();
-    closeSheet();
+    dismissSheet();
   }
+  // Results update while typing, so Enter only needs to put the keyboard away.
+  if (e.key === "Enter" && e.target.matches("input[type=search]") && !e.defaultPrevented) e.target.blur();
 });
+document.addEventListener("touchmove", (e) => {
+  if (document.activeElement?.matches("input[type=search]") && e.target.closest("#list,#choices"))
+    document.activeElement.blur();
+}, { passive: true });
 native("load");

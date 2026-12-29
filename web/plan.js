@@ -71,18 +71,28 @@ function offerButtons() {
     })
     .join("");
 }
+// The store can take a moment to open, so stop a second tap from starting again.
+let buying = false;
+function setBuying(on) {
+  buying = on;
+  document.querySelectorAll("#modal .offer").forEach((b) => (b.disabled = on));
+}
 function buyPlan(name) {
+  if (buying) return;
+  setBuying(true);
   native("buy", {
     id: storeIds[name],
     again: name === "pass" && !unlimited(),
   });
 }
 function receiveStore(value) {
+  const same = JSON.stringify(value) === JSON.stringify(shop);
   shop = value;
   refreshPlan();
-  if (el("planMeter") && !blocked) showPlan();
+  if (el("planMeter") && !blocked && !same) showPlan();
 }
 function receivePurchase(result) {
+  setBuying(false);
   if (blocked || result === "cancelled" || result === "done") return;
   toast(
     result === "pending"
@@ -153,6 +163,8 @@ function schedulePlan() {
 }
 schedulePlan();
 function showPlan() {
+  // The phone may have been offline when the app opened.
+  if (!shop.offers.length && !el("planMeter")) native("store");
   const paid = unlimited(),
     offers = offerButtons(),
     ends = plan()?.expires,

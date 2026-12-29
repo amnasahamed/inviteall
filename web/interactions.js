@@ -322,8 +322,7 @@ const interactions = (() => {
               (delta > 42 && delta / elapsed > 0.65))
           ) {
             motion.tap("soft");
-            closeSheet();
-            return;
+            if (dismissSheet()) return;
           }
           const from = dialog.style.transform;
           dialog.style.transform = "";

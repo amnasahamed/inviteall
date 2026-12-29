@@ -1,5 +1,5 @@
 <resources><style name="Theme" parent="android:style/Theme.Material.Light.NoActionBar">
 <item name="android:windowLightStatusBar">true</item>
 <item name="android:windowLightNavigationBar">true</item>
-<item name="android:windowBackground">#fffaf9</item>
+<item name="android:windowBackground">#fbf9f5</item>
 </style></resources>

@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
 import android.graphics.Insets;
 import android.hardware.biometrics.*;
 import android.net.Uri;
@@ -112,26 +114,49 @@ public class MainActivity extends Activity {
         super.onActivityResult(code,result,data);
         if(code==11&&picker!=null){
             Uri uri=data==null?null:data.getData();
-            picker.onReceiveValue(result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
+            boolean chosen=result==RESULT_OK&&uri!=null&&"content".equals(uri.getScheme()),heic=chosen&&isHeic(uri);
+            if(heic)worker.execute(()->emit("photo",convertPhoto(uri)));
+            picker.onReceiveValue(chosen&&!heic?new Uri[]{uri}:null);
             picker=null;
         }
-        if(code==13){
+        if(code==13||code==14){
             Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
-            worker.execute(()->writeBackup(uri));
+            worker.execute(()->writeBackup(uri,code==13?"backup":"export"));
         }
     }
-    // The interface has already encrypted this text. It waits in a file because Android
-    // can restart the app while the user picks a place for it.
+    // The web view cannot show HEIC, which many phones use for their own photos.
+    private boolean isHeic(Uri uri){
+        String type=getContentResolver().getType(uri);
+        return type!=null&&(type.startsWith("image/heic")||type.startsWith("image/heif"));
+    }
+    private String convertPhoto(Uri uri){
+        try{
+            Bitmap photo=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{
+                float scale=Math.min(1f,1024f/Math.max(info.getSize().getWidth(),info.getSize().getHeight()));
+                decoder.setTargetSize(Math.max(1,Math.round(info.getSize().getWidth()*scale)),Math.max(1,Math.round(info.getSize().getHeight()*scale)));
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            photo.compress(Bitmap.CompressFormat.JPEG,90,out);
+            photo.recycle();
+            return Base64.getEncoder().encodeToString(out.toByteArray());
+        }catch(IOException|RuntimeException e){return null;}
+    }
+    // A backup is already encrypted. A guest status file is not, but stays in this app's
+    // private storage. It waits there because Android can restart the app while the user
+    // picks a place for it.
     private File backupFile(){return new File(getCacheDir(),"backup.json");}
     private void startBackup(String name,String text){
+        boolean table=name.endsWith(".csv");
+        String kind=table?"export":"backup";
         try(FileOutputStream out=new FileOutputStream(backupFile())){out.write(text.getBytes(StandardCharsets.UTF_8));}
-        catch(IOException e){backupFile().delete();emit("backup","failed");return;}
+        catch(IOException e){backupFile().delete();emit(kind,"failed");return;}
         runOnUiThread(()->{
-            try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,name),13);}
-            catch(ActivityNotFoundException e){backupFile().delete();emit("backup","failed");}
+            try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(table?"text/csv":"application/json").putExtra(Intent.EXTRA_TITLE,name),table?14:13);}
+            catch(ActivityNotFoundException e){backupFile().delete();emit(kind,"failed");}
         });
     }
-    private void writeBackup(Uri uri){
+    private void writeBackup(Uri uri,String kind){
         String result="cancelled";
         if(uri!=null){
             try(InputStream in=new FileInputStream(backupFile());OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
@@ -144,7 +169,7 @@ public class MainActivity extends Activity {
             if("failed".equals(result))try{android.provider.DocumentsContract.deleteDocument(getContentResolver(),uri);}catch(Exception ignored){}
         }
         backupFile().delete();
-        emit("backup",result);
+        emit(kind,result);
     }
     @Override protected void onPause(){
         // Play's payment sheet is part of the app, so it does not lock the guest list.
@@ -247,10 +272,12 @@ public class MainActivity extends Activity {
         }catch(Exception ex){emit("denied",null);}
     }
     private void authenticate(boolean ar){
+        int allowed=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        if(getSystemService(BiometricManager.class).canAuthenticate(allowed)==BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED){emit("auth","none");return;}
         authenticating=true;
         BiometricPrompt prompt=new BiometricPrompt.Builder(this)
           .setTitle(ar?"فتح InviteAll":"Unlock InviteAll")
-          .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+          .setAllowedAuthenticators(allowed)
           .build();
         prompt.authenticate(new CancellationSignal(),getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){authenticating=false;emit("auth",true);}

@@ -136,6 +136,10 @@ const backup = (() => {
     }
   }
 
+  const stamp = () => {
+    const d = new Date(), two = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  };
   const day = (at) => new Date(at).toLocaleDateString(ar ? "ar" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
   const password = (label, id, extra = "") =>
     input(label, id, "", "password", `dir=ltr required autocapitalize=none autocorrect=off spellcheck=false maxlength=200 autocomplete=off ${extra}`);
@@ -179,8 +183,7 @@ const backup = (() => {
     return work(async (current) => {
       const sealed = await seal({ state, ar, eid }, secret);
       if (!current()) return;
-      const d = new Date(), two = (n) => String(n).padStart(2, "0");
-      native("backup", { name: `InviteAll-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`, text: sealed });
+      native("backup", { name: "InviteAll-backup-" + stamp() + ".json", text: sealed });
     });
   }
   // The phone reports whether the file was written.
@@ -262,5 +265,10 @@ const backup = (() => {
       state.lastBackup ? t("Last backup ", "آخر نسخة ") + day(state.lastBackup) : t("Not backed up yet", "لا توجد نسخة بعد"),
       "backup.start()") +
     row("FolderOpen", t("Restore a backup", "استعادة نسخة احتياطية"), "", "backup.choose()");
-  return { start, create, receive, choose: () => chooser.click(), unseal, restore, rows, clean, seal, open, read };
+  // Losing the phone loses the list, so ask once there is something to lose.
+  const reminder = () =>
+    state.guests.length >= 10 && !(Date.now() - state.lastBackup < 30 * 86400000)
+      ? btn(I("Archive") + t("Back up your guest list", "انسخ قائمة ضيوفك احتياطيًا"), "backup.start()", "plain backupHint")
+      : "";
+  return { stamp, reminder, start, create, receive, choose: () => chooser.click(), unseal, restore, rows, clean, seal, open, read };
 })();
