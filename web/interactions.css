@@ -156,15 +156,6 @@
 #phone [aria-invalid="true"] {
   outline: 2px solid var(--red);
 }
-@keyframes breathe {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-  }
-}
 @keyframes glimmer {
   from {
     background-position: 100% 0;
@@ -192,9 +183,6 @@
     transition:
       background-color 0.2s ease,
       border-color 0.18s ease;
-  }
-  html:not(.still) :is(.emptyMark, .emptyStation .monogram) {
-    animation: breathe 3.6s ease-in-out infinite;
   }
   html:not(.still)
     :is(

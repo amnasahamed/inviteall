@@ -12,7 +12,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plans"] }],
   "rules": [
     { "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.svg"], "fallthrough": false },
-    { "type": "Data", "globs": ["**/*.png", "**/*.woff2"], "fallthrough": false }
+    { "type": "Data", "globs": ["**/*.png", "**/*.webp", "**/*.woff2"], "fallthrough": false }
   ],
   "vars": {
     "PLAN_MODE": "live",

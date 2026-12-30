@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 120" fill="none" stroke="#b28247" stroke-linecap="round">
+ <defs>
+  <g id="leaf"><path d="M0 0Q-10-13 0-27Q9-15 0 0Z" fill="#f7e7cd"/><path d="M0 0V-22M0-6L-3-12M0-11L3-17" stroke-width=".7"/></g>
+  <g id="stem">
+   <path d="M11 11Q14 65 38 91M16 45Q32 65 33 79M17 49Q12 75 20 97"/>
+   <use xlink:href="#leaf" transform="translate(16 43) rotate(157) scale(.9)"/>
+   <use xlink:href="#leaf" transform="translate(27 74) rotate(192)"/>
+   <use xlink:href="#leaf" transform="translate(30 66) rotate(155) scale(.65)"/>
+   <circle cx="20" cy="98" r="2" fill="#b28247"/><circle cx="39" cy="93" r="2"/>
+  </g>
+ </defs>
+ <use xlink:href="#stem"/><use xlink:href="#stem" transform="matrix(0 1 1 0 0 0)"/>
+ <path d="M12 12Q50 28 26 40Q19 36 12 12Q36 19 40 26Q28 50 12 12Z" fill="#fffbf4"/>
+ <path d="M12 12L48 48M40 40Q44 31 54 35Q50 43 40 40M40 40Q31 44 35 54Q43 50 40 40"/>
+ <circle cx="50" cy="50" r="2.5" fill="#94254b" stroke="none"/>
+</svg>

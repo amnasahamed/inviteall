@@ -52,7 +52,7 @@ async function outside(request) {
     modules: fs.readdirSync(out).filter((f) => !/\.(map|md)$/.test(f))
       .sort((a, b) => b.endsWith(".js") - a.endsWith(".js"))
       .map((f) => ({
-        type: f.endsWith(".js") ? "ESModule" : /\.(png|woff2)$/.test(f) ? "Data" : "Text",
+        type: f.endsWith(".js") ? "ESModule" : /\.(png|webp|woff2)$/.test(f) ? "Data" : "Text",
         path: path.join(out, f),
       })),
     compatibilityDate: "2026-12-01",
@@ -63,7 +63,7 @@ async function outside(request) {
       PLAN_MODE: "live", PUBLIC_ORIGIN: origin, REGIONAL_PRICES: "1",
       PLAN_SIGNING_KEY: privateKey.export({ format: "pem", type: "pkcs8" }),
       RAZORPAY_KEY_ID: "rzp_live_1", RAZORPAY_KEY_SECRET: secret, RAZORPAY_WEBHOOK_SECRET: webhookSecret,
-      GOOGLE_CLIENT_ID: "g", GOOGLE_CLIENT_SECRET: "gs", ADMIN_TOKEN: adminToken, ...extra,
+      GOOGLE_CLIENT_ID: "g", GOOGLE_CLIENT_SECRET: "gs", ADMIN_TOKEN: adminToken, ADMIN_EMAIL: "hana@example.com", ...extra,
     },
     }),
     resourcePersistencePath: path.join(temp, "data"),
@@ -80,7 +80,10 @@ async function outside(request) {
   };
   const jar = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
   try {
-    for (const [route, type] of [["/", "text/html"], ["/admin", "text/html"], ["/connected", "text/html"], ["/site.css", "text/css"], ["/icon.png", "image/png"], ["/logo.svg", "image/svg"], ["/sans.woff2", "font/woff2"]]) {
+    for (const [route, type] of [["/", "text/html"], ["/admin", "text/html"], ["/connected", "text/html"], ["/site.css", "text/css"],
+      ["/plans.css", "text/css"], ["/letter.webp", "image/webp"], ["/seal.webp", "image/webp"], ["/regular.woff2", "font/woff2"],
+      ["/italic.woff2", "font/woff2"], ["/wax.svg", "image/svg"], ["/engraving.svg", "image/svg"],
+      ["/icon.png", "image/png"], ["/logo.svg", "image/svg"], ["/sans.woff2", "font/woff2"]]) {
       const r = await get(route);
       assert.equal(r.status, 200, route);
       assert.ok(r.headers.get("content-type").startsWith(type), route);
@@ -116,7 +119,17 @@ async function outside(request) {
     assert.equal((await hook("bad")).status, 403);
     const [receipt, hooked] = await Promise.all([post("/verify", paid, { cookie }), hook(hmac(webhookSecret, event))]);
     assert.deepEqual([receipt.status, hooked.status], [200, 200]);
-    const admin = { headers: { Authorization: "Bearer " + adminToken } };
+    // A customer sign-in, even for the owner, has no admin rights.
+    assert.equal((await post("/admin/list", {}, { cookie,headers:{Authorization:"Bearer "+adminToken} })).status,401);
+    const challenge=await get("/admin/signin");
+    const state=new URL(challenge.headers.get("location")).searchParams;
+    nonce=state.get("nonce");
+    const signed=await get("/auth/callback?code=x&state="+state.get("state"),{cookie:jar(challenge)});
+    assert.equal(signed.headers.get("location"),"/admin");
+    const session=signed.headers.getSetCookie().find(c=>c.startsWith("__Host-InviteAllAdmin="));
+    for(const attribute of ["HttpOnly","Secure","SameSite=Strict","Path=/","Max-Age=1800"])assert.ok(session.includes(attribute));
+    const admin={cookie:jar(signed)};
+    assert.equal((await (await get("/config",admin)).json()).account,undefined);
     assert.equal((await post("/admin/list", {}, admin)).grants.length, 1);
 
     // Cloudflare unloads idle objects. Sign-in and plans must survive that.
@@ -136,6 +149,41 @@ async function outside(request) {
     assert.equal((await post("/admin/list", {})).status, 401);
     const given = await post("/admin/grant", { account: "guest@example.com", plan: "lifetime" }, admin);
     assert.equal(given.grant.account, "guest@example.com");
+
+    assert.equal((await post("/admin/users",{search:"guest"},admin)).users[0].current.plan,"lifetime");
+    assert.equal((await post("/admin/revoke",{id:given.grant.id},admin)).status,200);
+    assert.equal((await post("/admin/list",{status:"revoked"},admin)).total,1);
+    assert.equal((await post("/admin/logout",{},admin)).status,200);
+    assert.equal((await post("/admin/list",{},admin)).status,401);
+
+    const planStatus = async (code, device=phone) => {
+      const response=await mf.dispatchFetch(origin+"/plan/status", {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({device,code,nonce:"c".repeat(32)})
+      });
+      return {http:response.status,...await response.json()};
+    };
+    assert.equal((await planStatus(active.code)).status,"unchanged");
+    assert.equal((await planStatus(active.code,"b".repeat(24))).http,400);
+    assert.equal((await post("/plan/status",{code:active.code,device:phone,nonce:"c".repeat(32)},{cookie})).status,403);
+    const again=await get("/admin/signin");
+    const params=new URL(again.headers.get("location")).searchParams;
+    nonce=params.get("nonce");
+    const signedAgain=await get("/auth/callback?code=x&state="+params.get("state"),{cookie:jar(again)});
+    const manager={cookie:jar(signedAgain)};
+    const grant=await post("/admin/grant",{account:"hana@example.com",plan:"lifetime"},manager);
+    const premium=await post("/activate",{device:phone},{cookie});
+    assert.equal(premium.plan,"lifetime");
+    assert.equal((await planStatus(premium.code)).status,"unchanged");
+    assert.equal((await post("/admin/revoke",{id:grant.grant.id},manager)).status,200);
+    await mf.unsafeEvictDurableObject("pay","Plans",{name:"plans"});
+    const removed=await planStatus(premium.code);
+    assert.equal(removed.status,"revoked");
+    assert.ok(removed.replacement.startsWith("pass."+active.expires+"."));
+    assert.ok(crypto.verify("sha256",
+      Buffer.from(["InviteAll","live","revoked",phone,"c".repeat(32),premium.code,removed.replacement].join(":")),
+      { key:publicKey,dsaEncoding:"ieee-p1363" },Buffer.from(removed.proof,"base64")));
+    assert.equal((await planStatus(removed.replacement)).status,"unchanged");
 
     // Recover on a different device without a browser callback or a webhook.
     const lost = await post("/order", { plan: "lifetime" }, { cookie });

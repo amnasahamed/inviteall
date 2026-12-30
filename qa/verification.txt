@@ -1,0 +1,120 @@
+Repository tests
+npm notice run inviteall-mobile@0.6.0 test
+npm notice run node tests/run.cjs
+ok   checkout
+     Checkout, Google accounts, webhook, recovery, refund and activation checks passed
+     Local price checks passed
+     Payment outage and page protection checks passed
+ok   contacts
+     Large import, reload, navigation, scrolling, search and selection passed
+ok   backup
+     Backup contents, encryption, restore, lock and hostile file checks passed
+ok   countries
+     Country search and selection checks passed
+ok   interactions
+     Sheet drag, editor, selection, milestone, validation and reduced-motion checks passed
+ok   flows
+     Offline UI and bridge contract tests passed
+ok   link-cover
+     Open Graph redirect, thumbnail, offline cache, stale link, fallback and manual cover checks passed
+ok   iphone
+     iPhone private account registration, login, signed activation and deletion passed
+ok   lists
+     Groups, pasted lists, status file and unsaved edit checks passed
+ok   pricing
+     Country price checks passed
+ok   cloudflare
+     Cloudflare checkout, local prices, sign-in, activation and restart checks passed
+ok   recovery
+     Greeting, storage warning and locked photo checks passed
+ok   plans
+     Daily limit, recovery, rollover and plan checks passed
+ok   upgrade
+     Upgrade, audience, studio, interruption and recovery tests passed
+ok   locale
+     Country, language, persistence and rotation checks passed
+
+All suites passed
+
+Regression tests
+PASS Alternate number is passed to WhatsApp
+PASS List shows remembered destination before sending
+PASS Removed alternate disappears from CSV
+PASS Removed alternate cannot be used on a new draft
+PASS Changing name updates default greeting
+PASS Changed greeting does not silently send outdated personal salutation
+PASS Changed event URL prompts review of personal message
+PASS A different URL sharing a prefix does not suppress the event URL
+PASS Same-name import counts two changed records
+PASS Repeated import with no changes adds nobody
+PASS Paste preserves two formatted US numbers separated by a space
+PASS Paste preserves comma-separated numbers
+PASS Invalid pasted rows appear in review
+PASS Cancel import leaves data intact
+PASS Re-adding removed guest retains status
+PASS Delete contact removes status and preferences for both events
+PASS Draft recovery retains changes made to membership
+PASS Backup preserves long accepted message including final link
+PASS Unsaved manual entry survives app lock and unlock
+PASS Event editor retains unsaved fields across lock
+PASS Archive and restore preserve progress
+PASS Failed draft on both clients leaves quota and status unchanged
+PASS Repeated foreground counts one draft
+PASS Lifetime owner is not prompted to buy Lifetime again
+PASS Active pass owner can upgrade to Lifetime
+PASS iPhone restore remains available without product prices
+PASS iPhone restore button sends correct bridge action with offers
+PASS Export uses the selected event even when another event is open
+PASS Legacy preferences are cleaned on load and backup
+PASS Cancelled sync never invalidates messages, committed rename does
+PASS Correct URL with punctuation appears only once
+PASS A cancelled unlock keeps the contact draft private and recoverable
+PASS Lifetime rejects a stale purchase tap
+PASS iPhone restore distinguishes errors from no purchases
+PASS Crest is embedded and decodes without file access
+PASS English and Arabic main screens fit 375x730
+PASS English and Arabic main screens fit 820x375
+PASS Site demo, screen selector and local links at 320
+PASS Site demo, screen selector and local links at 390
+PASS Site demo, screen selector and local links at 1280
+{ passed: 40, failed: 0 }
+
+Archive inspection
+Version 16 APK originally included Fragment 1.1.0
+build/InviteAll.apk includes Fragment 1.9.2 and 51 matching web assets
+build/gradle/outputs/bundle/release/InviteAll-release.aab includes Fragment 1.9.2 and 51 matching web assets
+Bundle signature files []
+iPhone simulator build includes all 51 matching web assets
+package: name='app.inviteall.mobile' versionCode='17' versionName='0.7.3' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'30'
+targetSdkVersion:'37'
+
+Upgrade to 0.7.3
+versionCode=17 minSdk=30 targetSdk=37
+    versionName=0.7.3
+Starting: Intent { cmp=app.inviteall.mobile/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: app.inviteall.mobile/.MainActivity
+TotalTime: 1565
+WaitTime: 1569
+Complete
+
+Android debug lint
+No issues found.
+
+Build output
+Note: Some input files use or override a deprecated API.
+Note: Some input files use or override a deprecated API.
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+BUILD SUCCESSFUL in 2m 39s
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+BUILD SUCCESSFUL in 828ms
+Verified using v2 scheme (APK Signature Scheme v2): true
+** BUILD SUCCEEDED **
+
+Android emulator observations
+v16-entry   Mira +14155550115   [253,906][800,1018]
+contacts37   Mira +14155550115   [253,906][800,1018]
+rotated37   Mira +14155550115   [523,874][1780,987]
+events37   My events   [380,220][691,308]

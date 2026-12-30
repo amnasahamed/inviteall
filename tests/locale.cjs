@@ -35,17 +35,15 @@ async function run() {
     const noArabic = async () =>
       assert.doesNotMatch(await text(), /[\u0600-\u06ff]|Arabic/);
     await noArabic();
-    const start = await ev(
-      "document.querySelector('.satellite').getBoundingClientRect().x",
-    );
-    await p.waitForFunction(
-      (x) =>
-        Math.abs(
-          document.querySelector(".satellite").getBoundingClientRect().x - x,
-        ) > 7,
-      { timeout: 5500 },
-      start,
-    );
+    assert.equal(await ev("document.getAnimations().length"), 0,
+      "show the complete welcome screen immediately at launch");
+    assert.equal(await ev("document.querySelectorAll('.satellite .face').length"), 8);
+    await p.click(".welcome .cta");
+    await ev("go('welcome')");
+    assert.equal(await ev("getComputedStyle(document.querySelector('.portraitRing')).animationName"), "guestDrift",
+      "navigation back to welcome retains its animation");
+    assert.equal(await ev("document.getAnimations().some(a => !isFinite(a.effect.getTiming().iterations))"), false,
+      "decorative motion must stop when the welcome screen is idle");
     await p.click(".welcome .cta");
     await noArabic();
     await p.click(".setup .cta");

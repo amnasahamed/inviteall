@@ -1,21 +1,73 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-<key>CFBundleName</key><string>InviteAll</string>
-<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>20</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>ITSAppUsesNonExemptEncryption</key><false/>
-<key>CFBundleLocalizations</key><array><string>en</string><string>ar</string></array>
-<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>app.inviteall.mobile</string><key>CFBundleURLSchemes</key><array><string>app.inviteall.mobile</string></array></dict></array>
-<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Canvas</string></dict>
-<key>UIUserInterfaceStyle</key><string>Light</string>
-<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
-<key>NSContactsUsageDescription</key><string>InviteAll uses names and phone numbers to build your guest list. We store your contacts only on this device and never upload them to our servers.</string>
-<key>NSFaceIDUsageDescription</key><string>Unlock your private invitation list.</string>
-<key>NSPhotoLibraryUsageDescription</key><string>Choose a wedding cover from your photos.</string>
-<key>LSApplicationQueriesSchemes</key><array><string>whatsapp</string><string>whatsapp-smb</string></array>
-<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key><string>Default</string><key>UISceneDelegateClassName</key><string>$(PRODUCT_MODULE_NAME).SceneDelegate</string></dict></array></dict></dict>
-</dict></plist>
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ar</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>InviteAll</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1.1</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.inviteall.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app.inviteall.mobile</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>21</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>whatsapp-smb</string>
+	</array>
+	<key>NSContactsUsageDescription</key>
+	<string>InviteAll uses names and phone numbers to build your guest list. We store your contacts only on this device and never upload them to our servers.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock your private invitation list.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a wedding cover from your photos.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Canvas</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

@@ -1,7 +1,8 @@
 package app.inviteall.mobile;
 
 import android.Manifest;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -10,8 +11,14 @@ import android.graphics.ImageDecoder;
 import android.graphics.Insets;
 import android.hardware.biometrics.*;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import java.net.URL;
+import javax.net.ssl.HttpsURLConnection;
 import android.os.*;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.provider.ContactsPickerSessionContract;
 import android.security.keystore.*;
 import android.util.AtomicFile;
 import android.view.*;
@@ -26,11 +33,12 @@ import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.*;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     private WebView web;
     // Shared by a recreated activity, so it loads only after the last save is written.
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService covers = Executors.newFixedThreadPool(2);
+    private ConnectivityManager.NetworkCallback planNetwork;
     private boolean paused, authenticating, loaded, buying;
     private Billing billing;
     private String returnedCode;
@@ -52,7 +60,6 @@ public class MainActivity extends Activity {
         frame.addView(web);
         setContentView(frame);
         WebSettings settings=web.getSettings();
-        settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
@@ -83,14 +90,26 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        billing=new Billing(this,(action,value)->{
+        enableBundledInterface(settings);
+        if(state==null)receiveLink(getIntent());
+        web.loadUrl(START);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed(){emit("back",null);}
+        });
+    }
+    // Wait for the bundled interface to load before starting Play Billing.
+    private Billing billing(){
+        if(billing==null)billing=new Billing(this,(action,value)->{
             if("purchase".equals(action))buying=false;
             emit(action,value);
         });
+        return billing;
+    }
+    // Only the packaged UI runs scripts. Navigation and network loads are blocked above.
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private void enableBundledInterface(WebSettings settings){
+        settings.setJavaScriptEnabled(true);
         web.addJavascriptInterface(new Bridge(),"Invite");
-        if(state==null)receiveLink(getIntent());
-        web.loadUrl(START);
-        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->emit("back",null));
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);receiveLink(intent);}
     // Any app or page can open this link. The interface accepts only a code signed for this phone.
@@ -109,7 +128,6 @@ public class MainActivity extends Activity {
         emit("activation",returnedCode);
         returnedCode=null;
     }
-    @Override public void onBackPressed(){emit("back",null);}
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(code==11&&picker!=null){
@@ -118,6 +136,16 @@ public class MainActivity extends Activity {
             if(heic)worker.execute(()->emit("photo",convertPhoto(uri)));
             picker.onReceiveValue(chosen&&!heic?new Uri[]{uri}:null);
             picker=null;
+        }
+        if(code==15 && Build.VERSION.SDK_INT>=37){
+            Uri uri=data==null?null:data.getData();
+            // The picker can prefix the provider authority with the profile ID
+            // (for example 0@). Keep that prefix on the URI used for the query.
+            if(result!=RESULT_OK)emit("contactsCancelled",null);
+            else if(uri==null||!"content".equals(uri.getScheme())||
+                    !ContactsPickerSessionContract.AUTHORITY.equals(uri.getHost())||uri.getPort()!=-1||
+                    (uri.getUserInfo()!=null&&!uri.getUserInfo().matches("[0-9]+")))emit("pickerFailed",null);
+            else worker.execute(()->contacts(uri));
         }
         if(code==13||code==14){
             Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
@@ -171,6 +199,13 @@ public class MainActivity extends Activity {
         backupFile().delete();
         emit(kind,result);
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);
+        boolean dark=configuration.isNightModeActive();
+        int bars=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        getWindow().getInsetsController().setSystemBarsAppearance(dark?0:bars,bars);
+        getWindow().getDecorView().setBackgroundColor(dark?0xff1b1519:0xfffbf9f5);
+    }
     @Override protected void onPause(){
         // Play's payment sheet is part of the app, so it does not lock the guest list.
         if(!authenticating&&!buying){paused=true;emit("background",null);}
@@ -181,7 +216,14 @@ public class MainActivity extends Activity {
         buying=false;
         if(paused){paused=false;emit("foreground",null);}
     }
-    @Override protected void onDestroy(){billing.close();covers.shutdownNow();((ViewGroup)web.getParent()).removeView(web);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){
+        if(billing!=null)billing.close();
+        if(planNetwork!=null)getSystemService(ConnectivityManager.class).unregisterNetworkCallback(planNetwork);
+        covers.shutdownNow();
+        ((ViewGroup)web.getParent()).removeView(web);
+        web.destroy();
+        super.onDestroy();
+    }
     private void emit(String action,Object value){
         String js="window.receive && window.receive("+JSONObject.quote(action)+","+encode(value)+")";
         runOnUiThread(()->{if(!isDestroyed()&&START.equals(web.getUrl()))web.evaluateJavascript(js,null);});
@@ -190,6 +232,59 @@ public class MainActivity extends Activity {
         if(obj==null)return "null";
         if(obj instanceof Boolean || obj instanceof JSONArray || obj instanceof JSONObject)return obj.toString();
         return JSONObject.quote(obj.toString());
+    }
+    // Only installations with web access need connectivity notifications.
+    private void observePlanNetwork(){
+        if(planNetwork!=null)return;
+        ConnectivityManager manager=getSystemService(ConnectivityManager.class);
+        NetworkCapabilities initial=manager.getNetworkCapabilities(manager.getActiveNetwork());
+        ConnectivityManager.NetworkCallback listener=new ConnectivityManager.NetworkCallback(){
+            private boolean online=initial!=null && initial.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            @Override public void onLost(Network network){online=false;}
+            @Override public void onCapabilitiesChanged(Network network,NetworkCapabilities capabilities){
+                boolean valid=capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                if(!online && valid)emit("planOnline",null);
+                online=valid;
+            }
+        };
+        try{
+            manager.registerDefaultNetworkCallback(listener);
+            planNetwork=listener;
+        }catch(RuntimeException unavailable){ /* foreground checks still run */ }
+    }
+    // Never allow an invitation URL, cookies or a redirect to receive a plan.
+    private void checkPlan(JSONObject m){
+        String nonce=m.optString("nonce"),device=m.optString("device"),code=m.optString("code");
+        if(!nonce.matches("[a-f0-9]{32}")||!device.matches("[a-f0-9]{24}")||code.length()>128)return;
+        observePlanNetwork();
+        covers.execute(()->{
+            JSONObject result=new JSONObject();
+            HttpsURLConnection conn=null;
+            try{
+                byte[] body=new JSONObject().put("device",device).put("code",code).put("nonce",nonce)
+                    .toString().getBytes(StandardCharsets.UTF_8);
+                conn=(HttpsURLConnection)new URL("https://pay.inviteall.app/plan/status").openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setUseCaches(false);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(7000);
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type","application/json");
+                conn.setDoOutput(true);
+                conn.setFixedLengthStreamingMode(body.length);
+                try(OutputStream out=conn.getOutputStream()){out.write(body);}
+                if(conn.getResponseCode()==200){
+                    try(InputStream in=conn.getInputStream()){
+                        byte[] data=new byte[2049];
+                        int n=0, count;
+                        while(n<data.length && (count=in.read(data,n,data.length-n))>0)n+=count;
+                        if(n<data.length)result=new JSONObject(new String(data,0,n,StandardCharsets.UTF_8));
+                    }
+                }
+            }catch(IOException|JSONException|RuntimeException unavailable){ /* retry without changing access */ }
+            finally{if(conn!=null)conn.disconnect();}
+            try{emit("planStatus",result.put("nonce",nonce));}catch(JSONException ignored){}
+        });
     }
     private class Bridge{
         @JavascriptInterface public void post(String input){
@@ -216,20 +311,28 @@ public class MainActivity extends Activity {
                             // A link can start the app, so hold its code until the saved data is in place.
                             worker.execute(()->{store(null);runOnUiThread(()->{loaded=true;deliverCode();});});
                             break;
+                        case "drawn":
+                            web.postVisualStateCallback(0,new WebView.VisualStateCallback(){
+                                @Override public void onComplete(long id){
+                                    if(!isDestroyed() && loaded)reportFullyDrawn();
+                                }
+                            });
+                            break;
                         case "save":worker.execute(()->store(m.optString("json")));break;
                         case "backup":worker.execute(()->startBackup(m.optString("name"),m.optString("text")));break;
                         case "auth":authenticate(m.optBoolean("ar"));break;
                         case "settings":
                             startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
                             break;
-                        case "store":billing.refresh();break;
+                        case "checkPlan":checkPlan(m);break;
+                        case "store":billing().refresh();break;
                         case "buy":
                             buying=true;
-                            billing.buy(m.optString("id"),m.optBoolean("again"));
+                            billing().buy(m.optString("id"),m.optBoolean("again"));
                             break;
                         case "signin":
                             Uri site=Uri.parse(m.optString("url"));
-                            if(!"https".equals(site.getScheme())||!Arrays.asList("/connect","/account").contains(site.getPath())){emit("signinFailed",null);break;}
+                            if(!"https".equals(site.getScheme())||!"pay.inviteall.app".equals(site.getEncodedAuthority())||!Arrays.asList("/connect","/account").contains(site.getPath())){emit("signinFailed",null);break;}
                             try{startActivity(new Intent(Intent.ACTION_VIEW,site).addCategory(Intent.CATEGORY_BROWSABLE));}
                             catch(RuntimeException e){emit("signinFailed",null);}
                             break;
@@ -238,7 +341,15 @@ public class MainActivity extends Activity {
                             emit("copied",null);
                             break;
                         case "contacts":
-                            if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts());
+                            if(Build.VERSION.SDK_INT>=37){
+                                Intent select=new Intent(ContactsPickerSessionContract.ACTION_PICK_CONTACTS)
+                                    .putExtra(Intent.EXTRA_USE_SYSTEM_CONTACTS_PICKER,true)
+                                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true)
+                                    .putStringArrayListExtra(ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_REQUESTED_DATA_FIELDS,
+                                        new ArrayList<>(Collections.singletonList(Phone.CONTENT_ITEM_TYPE)));
+                                try{startActivityForResult(select,15);}
+                                catch(RuntimeException ex){emit("pickerFailed",null);}
+                            }else if(checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts(null));
                             else requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},12);
                             break;
                         case "open":
@@ -256,20 +367,25 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(code,permissions,grants);
-        if(code==12&&grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts());
+        if(code==12&&grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)worker.execute(()->contacts(null));
         else emit("denied",null);
     }
-    private void contacts(){
-        Map<Long,JSONObject> rows=new LinkedHashMap<>();
-        try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.CONTACT_ID,Phone.DISPLAY_NAME,Phone.NUMBER},null,null,Phone.DISPLAY_NAME)){
-            if(c==null){emit("denied",null);return;}
+    // Android 17 grants a temporary session for the chosen phone rows. Older
+    // Android versions use the contacts provider after a runtime permission.
+    private void contacts(Uri session){
+        boolean picked=session!=null;
+        String error=picked?"pickerFailed":"denied";
+        String[] columns={picked?Phone.LOOKUP_KEY:Phone.CONTACT_ID,Phone.DISPLAY_NAME_PRIMARY,Phone.NUMBER};
+        Map<String,JSONObject> rows=new LinkedHashMap<>();
+        try(Cursor c=getContentResolver().query(picked?session:Phone.CONTENT_URI,columns,null,null,picked?null:Phone.DISPLAY_NAME)){
+            if(c==null){emit(error,null);return;}
             while(c.moveToNext()){
-                long id=c.getLong(0);
+                String id=c.isNull(0)?"row:"+c.getPosition():c.getString(0);
                 if(!rows.containsKey(id))rows.put(id,new JSONObject().put("name",c.isNull(1)?"":c.getString(1)).put("phones",new JSONArray()));
                 if(!c.isNull(2))rows.get(id).getJSONArray("phones").put(c.getString(2));
             }
             emit("contacts",new JSONArray(rows.values()));
-        }catch(Exception ex){emit("denied",null);}
+        }catch(Exception ex){emit(error,null);}
     }
     private void authenticate(boolean ar){
         int allowed=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;

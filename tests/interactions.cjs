@@ -32,6 +32,9 @@ async function run() {
     const ev = (s) => p.evaluate(s);
     await p.waitForSelector(".welcome .cta", { timeout: 3000 });
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await ev("go('home')");
+    assert.equal(await p.evaluate(() => document.getAnimations().some(
+      a => a.effect.getTiming().iterations === Infinity)), false, "empty dashboard must stop drawing");
     await ev("go('setup');selectCountry('GB');prefs()");
     async function drag(dy) {
       const { x, y, width } = await (await p.$(".sheetTop")).boundingBox();

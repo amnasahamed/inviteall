@@ -77,9 +77,23 @@ function remember() {
   ev().session = { page, q, group, tab, current, anchor: listPosition(), scroll: list?.scrollTop || 0 };
   state.active = eid;
 }
+// Use the same destination for the dashboard label and its Continue action.
+// After the last restore, keep the search and group but drop the old tab's position.
+function resumeSession(e) {
+  const s = e.session;
+  if (!s?.tab) return s;
+  const match = guestMatcher(s.q);
+  let pendingMatch = false;
+  for (const g of members(e)) {
+    if ((s.group !== "" && g.group != s.group) || !match(g)) continue;
+    const status = stat(g, e);
+    if (status === s.tab) return s;
+    if (status === 0) pendingMatch = true;
+  }
+  return pendingMatch ? { page: "guests", tab: 0, group: s.group, q: s.q, scroll: 0 } : s;
+}
 function resume(id) {
-  let e = eventBy(id),
-    s = e.session;
+  const s = resumeSession(eventBy(id));
   go("guests", id);
   if (!s) return;
   q = s.q;
@@ -135,7 +149,7 @@ function reviewed(e, summary = false) {
   </div>`;
 }
 function dashboard(e) {
-  const s = e.session;
+  const s = resumeSession(e);
   const totalPending = count(e)[0];
   const left = s && (s.q || s.group !== "") ? queue(e, 0, s.q, s.group).length : totalPending;
   let label = left
@@ -237,7 +251,7 @@ function pickLang(id) {
           "Languages",
           label,
           formatted(g, ev(), l).errors[0] || "",
-          `(ev().languages??={})[${id}]=${l};closeSheet();render();if(!personal(guest(${id}))||formatted(guest(${id})).errors.length)editOne(${id})`,
+          `(ev().languages=ev().languages??{})[${id}]=${l};closeSheet();render();if(!personal(guest(${id}))||formatted(guest(${id})).errors.length)editOne(${id})`,
           language(g) === l ? I("Check") : "",
         ),
       )
@@ -256,7 +270,7 @@ function editOne(id) {
       ? btn(lang ? "العربية" : "English", `pickLang(${id})`, "pill")
       : "") +
       (stale
-        ? `<p class=warn>${t("Event details changed. Compare before sending.", "تغيرت بيانات المناسبة. قارن قبل الإرسال.")}</p>${messageView(fresh.text, lang)}`
+        ? `<p class=warn>${t("Event details changed or the guest’s name was updated. Compare before sending.", "تغيرت بيانات المناسبة أو اسم الضيف. قارن قبل الإرسال.")}</p>${messageView(fresh.text, lang)}`
         : "") +
       field(
         t("For this guest only", "لهذا الضيف فقط"),
@@ -288,16 +302,16 @@ function saveOne(id, reset = false) {
     text = reset ? baseLetter(e, l) : el("one").value.trim(),
     r = compose(g, e, l, text);
   if (r.errors.length) return issue(r.errors.join(" "));
-  e.personal ??= {};
-  e.personal[id] ??= {};
+  if (e.personal == null) e.personal = {};
+  if (e.personal[id] == null) e.personal[id] = {};
   if (reset) delete e.personal[id][l];
   else e.personal[id][l] = text;
   if (e.stale) delete e.stale[id + "-" + l];
   closeSheet();
   render();
 }
-function chosenNumber(g) {
-  return ev()?.numbers?.[g.id] === g.alt && g.alt ? g.alt : g.phone;
+function chosenNumber(g, event = ev()) {
+  return g.alt && event?.numbers?.[g.id] === g.alt ? g.alt : g.phone;
 }
 function pickNumber(id, send = false) {
   const g = guest(id);
@@ -321,7 +335,7 @@ function pickNumber(id, send = false) {
 function setNumber(id, index, send) {
   const e = ev(),
     g = guest(id);
-  e.numbers ??= {};
+  if (e.numbers == null) e.numbers = {};
   if (el("remember").checked || !send) e.numbers[id] = index ? g.alt : g.phone;
   closeSheet();
   save();

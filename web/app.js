@@ -9,10 +9,10 @@ const imgs = [
   el = (id) => document.getElementById(id),
   esc = (x) =>
     String(x ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
 let page = "welcome",
   ar = false,
   tab = 0,
@@ -33,7 +33,7 @@ function people(e) {
   const pendingGuests = members(e).filter(g => !stat(g, e));
   const ids = pendingGuests.slice(0, 4);
   return ids.length
-    ? `<button class=faces data-event="${e.id}" onclick="go('guests',${e.id})" aria-label="${t("Pending guests", "الضيوف المتبقون")}">${ids.map(av).join("")}${pendingGuests.length > 4 ? '<span class="av more">+' + (pendingGuests.length - 4) + "</span>" : ""}</button>`
+    ? `<button class=faces data-event="${e.id}" onclick="go('guests',${e.id})"><span class=srOnly>${t("Pending guests", "الضيوف المتبقون")} · ${pendingGuests.length}</span>${ids.map(av).join("")}${pendingGuests.length > 4 ? '<span aria-hidden="true" class="av more">+' + (pendingGuests.length - 4) + "</span>" : ""}</button>`
     : "";
 }
 const t = (en, arabic) => (ar ? arabic : en),
@@ -122,9 +122,15 @@ const storageLabel = () =>
 function paintStorage() {
   if (el("storage")) el("storage").textContent = storageLabel();
 }
+let suspendedContact;
 function lockScreen() {
   motion.stopPortraits();
   motion.cleanup();
+  // Keep typed contact fields in memory only, outside the locked document.
+  if (el("cn") && el("shade")?.dataset.dirty) {
+    suspendedContact = el("shade");
+    suspendedContact.remove();
+  }
   closeSheet();
   clearToast();
   el("app").dataset.p = "locked";
@@ -171,6 +177,10 @@ function receive(action, payload) {
           recover();
           receiveCode();
         }
+        // Android's first activity frame is just the WebView container.
+        if (window.Invite) requestAnimationFrame(() => {
+          document.fonts.ready.then(() => native("drawn"));
+        });
       } catch {
         ready = false;
         receive("loadError");
@@ -216,7 +226,14 @@ function receive(action, payload) {
       persist = true;
       paintStorage();
       break;
+    case "planOnline":
+      checkPlan(true);
+      break;
+    case "planStatus":
+      return planResponse(payload);
     case "background":
+      planPaused = true;
+      clearTimeout(statusTimer);
       motion.cleanup();
       if (!blocked && page === "form") keepDraft();
       remember();
@@ -232,6 +249,8 @@ function receive(action, payload) {
       }
       break;
     case "foreground":
+      planPaused = false;
+      checkPlan(true);
       setBuying(false);
       refreshPlan();
       native("store");
@@ -255,6 +274,7 @@ function receive(action, payload) {
       }
       if (why === "toggle") state.lock = !state.lock;
       blocked = false;
+      checkPlan(true);
       render();
       if (pending && why === "unlock") finishHandoff(true);
       else recover();
@@ -262,6 +282,13 @@ function receive(action, payload) {
       else if (permissionDenied) {
         permissionDenied = false;
         denied();
+      } else if (suspendedContact) {
+        setSheetOpen(true);
+        el("modal").textContent = "";
+        el("modal").append(suspendedContact);
+        suspendedContact = null;
+        discardUntil = 0;
+        el("sheetName").focus({ preventScroll: true });
       } else if (onUnlock) {
         const next = onUnlock;
         onUnlock = null;
@@ -280,6 +307,15 @@ function receive(action, payload) {
       break;
     case "signinFailed":
       toast(t("Couldn’t open your browser", "تعذّر فتح المتصفح"));
+      break;
+    case "contactsCancelled":
+    case "pickerFailed":
+      waiting = false;
+      el("phone").classList.remove("syncing");
+      if (!blocked) closeSheet();
+      if (action === "pickerFailed") afterUnlock(() =>
+        toast(t("Couldn’t open contacts. Paste a list or add names manually.",
+          "تعذّر فتح الأسماء. الصق قائمة أو أضف الأسماء يدويًا.")));
       break;
     case "contacts":
       waiting = false;
@@ -333,7 +369,7 @@ const eventBy = (id) => state.events.find((e) => e.id === id),
   av = (g) =>
     g.avatar != null
       ? face(g.avatar)
-      : `<span class="av a${g.id % 5}">${esc(
+      : `<span aria-hidden="true" class="av a${g.id % 5}">${esc(
           String(name(g) || g.phone || "")
             .split(" ")
             .slice(0, 2)
@@ -358,10 +394,16 @@ function toast(msg, undo = false) {
   timer = setTimeout(clearToast, 5000);
 }
 let trigger;
+function setSheetOpen(open) {
+  const app = el("app");
+  if ("inert" in app) app.inert = open;
+  else if (open) app.setAttribute("aria-hidden", "true");
+  else app.removeAttribute("aria-hidden");
+}
 function closeSheet() {
   interactions.leaveSheet();
   el("modal").innerHTML = "";
-  el("app").inert = false;
+  setSheetOpen(false);
   if (!blocked && trigger?.isConnected) trigger.focus({ preventScroll: true });
   trigger = null;
   selection = null;
@@ -381,7 +423,7 @@ function dismissSheet() {
   return true;
 }
 document.addEventListener("input", (e) => {
-  if (e.target.matches("#shade :is(input:not([type=search],[type=password],#remember,[name=join]),textarea,#cg)")) {
+  if (e.target.matches("#shade input:not([type=search]):not([type=password]):not(#remember):not([name=join]), #shade textarea, #shade #cg")) {
     el("shade").dataset.dirty = 1;
     discardUntil = 0;
   }
@@ -391,7 +433,7 @@ function sheet(title, body) {
   document.querySelectorAll(".outShade").forEach((node) => node.remove());
   if (!el("shade")) trigger = document.activeElement;
   clearToast();
-  el("app").inert = true;
+  setSheetOpen(true);
   el("modal").innerHTML =
     `<div id="shade" onclick="if(event.target===this)dismissSheet()"><dialog open aria-modal=true aria-labelledby=sheetName><div class="between sheetTop"><h2 tabindex=-1 id=sheetName>${esc(title)}</h2>${circle("X", "closeSheet()", t("Close", "إغلاق"))}</div>${space}${body}</dialog></div>`;
   interactions.connectSheet();
@@ -729,13 +771,14 @@ function renderBlocks(list, items, row, estimate) {
     blocks.push(node);
     fragment.append(node);
   }
-  list.replaceChildren(fragment);
+  list.textContent = "";
+  list.append(fragment);
   function show(index) {
     for (const n of live) {
       if (Math.abs(n - index) <= 1) continue;
       const node = blocks[n];
       node.style.height = node.getBoundingClientRect().height + "px";
-      node.replaceChildren();
+      node.textContent = "";
       live.delete(n);
     }
     for (let n = Math.max(0, index - 1); n <= index + 1 && n < blocks.length; n++) {
@@ -774,6 +817,8 @@ function paintList() {
   const arr = listData(), contacts = page === "contacts",
     groups = groupNames(), event = contacts ? null : ev();
   const ensure = renderBlocks(el("list"), arr, (g, index) => {
+    const number = contacts ? g.phone : chosenNumber(g, event);
+    const second = !contacts && number === g.alt ? t("Second · ", "الثاني · ") : "";
     const l = initial(g),
       title = (!contacts && tab) || (index && initial(arr[index - 1]) === l)
         ? ""
@@ -781,7 +826,7 @@ function paintList() {
     const time = event?.status?.[g.id]?.at;
     return (
       title +
-      `<div class=item data-guest="${g.id}">${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b dir=auto>${esc(name(g))}</b><small><bdi dir=ltr>${esc(g.phone.slice(0, -4))}<strong>${esc(g.phone.slice(-4))}</strong></bdi></small>${contacts ? "" : `<small>${esc(groups[g.group])}</small>`}${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
+      `<div class=item data-guest="${g.id}">${av(g)}<button class=grow onclick="${contacts ? "contactForm" : "guestMenu"}(${g.id})"><b dir=auto>${esc(name(g))}</b><small>${second}<bdi dir=ltr>${esc(number.slice(0, -4))}<strong>${esc(number.slice(-4))}</strong></bdi></small>${contacts ? "" : `<small>${esc(groups[g.group])}</small>`}${!contacts && tab && time ? "<small>" + new Date(time).toLocaleString(ar ? "ar-AE" : "en-GB", { dateStyle: "short", timeStyle: "short" }) + "</small>" : ""}</button>` +
       (contacts
         ? btn(esc(groups[g.group]), `contactForm(${g.id})`, "pill")
         : tab === 0
@@ -962,7 +1007,11 @@ function saveContact(x, id) {
       tab = 0;
       q = group = "";
     }
-  } else Object.assign(guest(id), o);
+  } else {
+    const previous = guest(id);
+    updateContactHistory(previous, o);
+    Object.assign(previous, o);
+  }
   closeSheet();
   render();
   restorePosition(id == null ? { id: o.id, offset: 12 } : anchor);
@@ -1180,14 +1229,15 @@ function resetAll() {
   if (waiting) return;
   // Erasing guests must not cost someone the plan they paid for, and a code
   // they have not pasted yet still needs this ID.
-  const { installId, planCode } = state;
-  replaceState(Object.assign(fresh(), installId ? { installId, planCode } : {}));
+  const { installId, planCode, revokedCodes } = state;
+  replaceState(Object.assign(fresh(), installId ? { installId, planCode, revokedCodes } : {}));
   eid = 1;
   go("welcome");
 }
 // Swaps in other saved data and forgets everything tied to the old guests.
 function replaceState(next) {
   state = next;
+  suspendedContact = null;
   restorePlan();
   onUnlock = null;
   permissionDenied = false;
@@ -1243,7 +1293,7 @@ function welcome() {
     <div class="welcome orbit">
       <div class="welcomeBar">
         ${logo()}
-        ${btn(I("Languages") + (ar ? "العربية" : "English"), "chooseLanguage()", "welcomeLocale", t("App language", "لغة التطبيق"))}
+        ${btn(I("Languages") + (ar ? "العربية" : "English"), "chooseLanguage()", "welcomeLocale", t("English, app language", "العربية، لغة التطبيق"))}
       </div>
       <div class="stationery">
         <img class="seal" src="art/envelope.svg" alt="">

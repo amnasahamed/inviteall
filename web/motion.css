@@ -1,3 +1,7 @@
+/* No automatic artwork animations on the first frame of a fresh WebView. */
+#app[data-launch] :is(.portraitRing, .stationery .seal, .faces .av, .reviewDial circle) {
+  animation: none;
+}
 .fleck,
 .depart,
 .stamp {

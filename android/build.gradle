@@ -1,22 +1,22 @@
 plugins {
-    id 'com.android.application' version '8.13.0'
+    id 'com.android.application' version '9.5.3'
 }
 // Keep every generated file in the repository's ignored build folder.
 layout.buildDirectory = file('../build/gradle')
 android {
-    namespace 'app.inviteall.mobile'
-    compileSdk 36
-    buildToolsVersion '36.0.0'
+    namespace = 'app.inviteall.mobile'
+    compileSdk = 37
+    buildToolsVersion = '36.0.0'
     defaultConfig {
-        applicationId 'app.inviteall.mobile'
-        minSdk 30
-        targetSdk 36
-        versionCode 16
-        versionName '0.7.2'
+        applicationId = 'app.inviteall.mobile'
+        minSdk = 30
+        targetSdk = 37
+        versionCode = 17
+        versionName = '0.7.3'
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'
@@ -29,7 +29,13 @@ android {
     }
 }
 dependencies {
+    implementation 'androidx.activity:activity:1.13.1'
     implementation 'com.android.billingclient:billing:9.2.1'
+    constraints {
+        implementation('androidx.fragment:fragment:1.9.2') {
+            because 'Play Billing pulls in Fragment 1.1.0 through Play services, which Google Play flags as outdated'
+        }
+    }
     // Billing pulls in mixed Kotlin versions with duplicate classes. This aligns them.
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }

@@ -702,7 +702,7 @@ dialog .outline {
 @media (prefers-reduced-motion: no-preference) {
   html:not(.still) .faces .av:not(.more),
   html:not(.still) .trio .face {
-    animation: photoRise 3.6s ease-in-out infinite;
+    animation: photoRise 3.6s ease-in-out;
   }
   html:not(.still) :is(.faces, .trio) .av:nth-child(2) {
     animation-delay: -0.55s;

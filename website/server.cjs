@@ -13,6 +13,13 @@ const assets = {
   "/connected": "connected.html",
   "/private": "private.html",
   "/account": "connected.html",
+  "/plans.css": "plans.css",
+  "/regular.woff2": "../web/fonts/nunito-latin-400-normal.woff2",
+  "/italic.woff2": "../public/inviteall/italic.woff2",
+  "/seal.webp": "../public/inviteall/seal.webp",
+  "/letter.webp": "../public/inviteall/letter.webp",
+  "/engraving.svg": "../web/art/engraving.svg",
+  "/wax.svg": "../web/art/wax.svg",
   "/site.css": "site.css",
   "/icon.png": "../web/art/icon.png",
   "/logo.svg": "../web/art/Signature.svg",
@@ -24,6 +31,7 @@ const types = {
   css: "text/css",
   svg: "image/svg+xml",
   png: "image/png",
+  webp: "image/webp",
   woff2: "font/woff2",
 };
 // Scripts run only from our own pages, matched by hash, and from Razorpay on the
@@ -53,6 +61,7 @@ function server({
   secret,
   webhookSecret,
   adminToken,
+  adminEmail = "",
   googleId,
   googleSecret,
   iphone = false,
@@ -100,7 +109,18 @@ function server({
   const passkeys = require("./passkeys.cjs")(store);
   // Without sign-in a buyer would have to copy codes by hand, so nothing is sold.
   const enabled = !!(id && secret && accounts),
-    admin = !!(adminToken && key);
+    owner = adminEmail.toLowerCase().trim(),
+    admin = owner ? !!accounts : !!(adminToken && key);
+  // The admin session is independent of customer checkout and passkey sessions.
+  const secure = origin.startsWith("https:");
+  const adminName = secure ? "__Host-InviteAllAdmin" : "InviteAllAdmin";
+  const sessionTTL = 1800;
+  const adminCookie = (value, age) =>
+    adminName + "=" + value + "; Path=/; Max-Age=" + age +
+    "; HttpOnly; SameSite=Strict" + (secure ? "; Secure" : "");
+  const digest = value => crypto.createHash("sha256").update(value).digest("hex");
+  const adminDigest = req => digest((req.headers.cookie || "").split(/;\s*/)
+    .find(v => v.startsWith(adminName + "="))?.slice(adminName.length + 1) || "");
 
   // Cloudflare says which country the visitor is in. Never take it from the page.
   // An unknown country pays the US price, so hiding it is not a discount.
@@ -240,6 +260,10 @@ function server({
         res.writeHead(302, { Location: location, "Set-Cookie": cookies });
         res.end();
       };
+      if (page === "/admin/signin" && owner) {
+        const { location, cookies } = accounts.start("/admin");
+        return go(location, cookies);
+      }
       // The app opens /connect. The checkout and account page open /signin.
       if (page === "/connect" || page === "/signin") {
         const device = query.get("device");
@@ -267,6 +291,15 @@ function server({
         } catch (e) {
           console.error(page, e.message);
         }
+        if (owner && person?.to === "/admin") {
+          const clear = "signin=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax" + (secure ? "; Secure" : "");
+          store.adminLogout(adminDigest(req));
+          if (!person.sub || person.email.toLowerCase() !== owner)
+            return go("/admin?error=signin", [clear, adminCookie("", 0)]);
+          const token = crypto.randomBytes(32).toString("hex");
+          store.adminLogin(owner, digest(token), sessionTTL);
+          return go("/admin", [clear, adminCookie(token, sessionTTL)]);
+        }
         const account = person?.sub && store.signIn(person.sub, person.email);
         if (account) return go(person.to, accounts.session(account));
         // When unsure where this began, avoid the checkout: the app may not lead there.
@@ -290,6 +323,16 @@ function server({
       const raw = Buffer.concat(chunks).toString("utf8");
       if (req.url === "/webhook")
         return json(await webhook(raw, req.headers["x-razorpay-signature"]));
+      // Native clients present a device-bound signed code. This endpoint
+      // does not use or accept web sessions, cookies or a chosen account.
+      if (req.url === "/plan/status" && key) {
+        if (req.headers.origin || req.headers.cookie || req.headers["content-type"] !== "application/json")
+          return json(403);
+        let input;
+        try { input = JSON.parse(raw); } catch { return json(400); }
+        const status = store.planStatus(input || {});
+        return status ? json(200, status) : json(400);
+      }
       if (
         req.headers.origin !== origin ||
         req.headers["content-type"] !== "application/json"
@@ -304,15 +347,43 @@ function server({
       if (accounts && ["/passkey/start", "/passkey/finish"].includes(req.url))
         return await passkeys(req, res, origin, accounts, data, json);
       if (req.url.startsWith("/admin/")) {
-        const [, token] = (req.headers.authorization || "").split("Bearer ");
-        if (!admin || !token || !same(token, adminToken)) return json(401);
-        if (req.url === "/admin/list")
-          return json(200, { grants: store.list(data.search ?? "") });
+        if (!admin) return json(401);
+        let expires;
+        if (owner) {
+          expires = store.adminExpiry(owner, adminDigest(req));
+          if (!expires) return json(401);
+        } else {
+          // Local installations without an email can still use their original API.
+          const [, token] = (req.headers.authorization || "").split("Bearer ");
+          if (!token || !same(token, adminToken)) return json(401);
+        }
+        if (!data || typeof data !== "object" || Array.isArray(data)) return json(400);
+        if (req.url === "/admin/logout") {
+          store.adminLogout(adminDigest(req));
+          res.setHeader("Set-Cookie", adminCookie("", 0));
+          return json(200);
+        }
+        if (req.url === "/admin/list" || req.url === "/admin/users") {
+          if (!owner) return json(200, { grants: store.list(data.search ?? "") });
+          if (data.page !== undefined && (!Number.isSafeInteger(data.page) || data.page < 1)) return json(400);
+          const results = req.url === "/admin/users" ? store.users(data) : store.dashboard(data);
+          return json(200, { ...results, owner, ttl: expires - Math.floor(Date.now()/1000) });
+        }
+        if (req.url === "/admin/revoke" || req.url === "/admin/code") {
+          if (!Number.isSafeInteger(data.id) || data.id <= 0) return json(400);
+          const result = req.url === "/admin/code" ? store.deviceCode(data.id) : store.revoke(data.id);
+          return result ? json(200, result) : json(409, {error: "This activation is no longer eligible. Refresh the list."});
+        }
         if (req.url === "/admin/reset-phones") {
+          if (typeof data.account !== "string" || !data.account || data.account === "deleted") return json(400);
           store.resetPhones(data.account);
           return json(200);
         }
         if (req.url !== "/admin/grant") return json(404);
+        if (data.account !== undefined && (typeof data.account !== "string" || !data.account.includes("@") || /[;,]/.test(data.account)))
+          return json(400, { error: "Enter a valid Google email." });
+        if (data.plan === "lifetime" && data.days !== undefined) return json(400);
+        if (data.note !== undefined && (typeof data.note !== "string" || data.note.length > 200)) return json(400);
         try {
           return json(200, {
             grant: store.grant({
@@ -320,6 +391,7 @@ function server({
               account: data.account,
               plan: data.plan,
               days: data.days,
+              until: data.until,
               note: data.note,
               source: "admin",
             }),

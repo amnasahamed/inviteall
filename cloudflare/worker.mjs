@@ -14,7 +14,21 @@ import icon from "../web/art/icon.png";
 import logo from "../web/art/Signature.svg";
 import sans from "../web/fonts/nunito-latin-700-normal.woff2";
 import serif from "../web/fonts/cormorant-garamond-latin-600-normal.woff2";
+import pricing from "../website/plans.css";
+import regular from "../web/fonts/nunito-latin-400-normal.woff2";
+import italic from "../public/inviteall/italic.woff2";
+import seal from "../public/inviteall/seal.webp";
+import letter from "../public/inviteall/letter.webp";
+import engraving from "../web/art/engraving.svg";
+import wax from "../web/art/wax.svg";
 const files = {
+  "plans.css": pricing,
+  "../web/fonts/nunito-latin-400-normal.woff2": regular,
+  "../public/inviteall/italic.woff2": italic,
+  "../public/inviteall/seal.webp": seal,
+  "../public/inviteall/letter.webp": letter,
+  "../web/art/engraving.svg": engraving,
+  "../web/art/wax.svg": wax,
   "index.html": index,
   "admin.html": admin,
   "connected.html": connected,
@@ -44,6 +58,8 @@ export class Plans extends DurableObject {
     this.port = ++port;
     server({
       ...config,
+      // The hosted admin panel only accepts a verified Google identity.
+      adminToken: undefined,
       store: openStore({ ...config, db: database(ctx.storage.sql) }),
       read: (name) => Buffer.from(files[name]),
     }).listen(this.port);

@@ -1,7 +1,9 @@
 // Animate only the visible UI. State changes and native launches never wait for motion.
 const motion = (() => {
   const system = matchMedia("(prefers-reduced-motion: reduce)");
-  const reduced = () => system.matches || state.reduceMotion;
+  // Older Android WebViews throw on partial keyframes during navigation.
+  const supportsMotion = CSS.supports("translate", "0 1px") && !!document.getAnimations;
+  const reduced = () => !supportsMotion || system.matches || state.reduceMotion;
   const one = (s) => document.querySelector(s);
   const spring = "cubic-bezier(.22,1.36,.38,1)";
   function play(
@@ -34,8 +36,10 @@ const motion = (() => {
     if (!strip || reduced() || document.hidden || blocked) return;
     const event = eventBy(+strip.dataset.event);
     const pool = members(event).filter((g) => !stat(g, event));
-    if (pool.length < 2) return;
-    let head = Math.min(pool.length, 4);
+    // All four visible portraits already fit. For larger lists, show a
+    // short sample and then stop rendering while the dashboard is idle.
+    if (pool.length <= 4) return;
+    let head = 4;
     portraitTimer = setInterval(() => {
       if (!strip.isConnected || reduced() || blocked) return stopPortraits();
       if (el("shade") || document.hidden || strip.matches(":active")) return;
@@ -60,7 +64,8 @@ const motion = (() => {
           if (!strip.isConnected || reduced() || blocked) return;
           outgoing.remove();
           const extra = strip.querySelector(".more");
-          const next = av(pool[head++ % pool.length]);
+          const next = av(pool[head++]);
+          if (head >= Math.min(pool.length, 8)) stopPortraits();
           if (extra) extra.insertAdjacentHTML("beforebegin", next);
           else strip.insertAdjacentHTML("beforeend", next);
           nodes.forEach((n) =>
@@ -90,7 +95,7 @@ const motion = (() => {
     document.documentElement.classList.toggle("still", !!reduced());
     if (reduced()) {
       cleanup();
-      document.getAnimations().forEach((a) => a.cancel());
+      document.getAnimations?.().forEach((a) => a.cancel());
     }
   }
   system.addEventListener("change", () => {
@@ -137,7 +142,11 @@ const motion = (() => {
   }
   function mount(previous) {
     preferences();
-    const enter = previous !== page;
+    // Present a complete first screen while the WebView loads fonts and art.
+    // Keep navigation and user-triggered effects, including taps on the seal.
+    const launch = previous === undefined;
+    el("app").toggleAttribute("data-launch", launch);
+    const enter = !launch && previous !== page;
     if (enter) {
       cleanup();
       interactions.enter(previous);
@@ -159,7 +168,7 @@ const motion = (() => {
           play(bar, [{ width: "0%" }, { width: bar.style.width }], 550),
         );
     }
-    rotatePortraits();
+    if (!launch) rotatePortraits();
     if (enter) {
       document.querySelectorAll(".faces .av").forEach((n, i) =>
         play(
@@ -254,7 +263,7 @@ const motion = (() => {
           return;
         }
         origin.horizontal = true;
-        card.getAnimations().forEach((a) => a.cancel());
+        card.getAnimations?.().forEach((a) => a.cancel());
       }
       const amount = Math.min(Math.abs(dx) / 66, 1);
       if (!reduced()) {

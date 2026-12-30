@@ -14,17 +14,19 @@ const backup = (() => {
   const whole = (v, max, other = 0) => (Number.isInteger(v) && v >= 0 && v <= max ? v : other);
   const list = (v) => (Array.isArray(v) ? v : []);
   const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const letters = 20000, biggest = Number.MAX_SAFE_INTEGER;
+  // The file size limit bounds free-form text. Never cut off a saved message.
+  const letter = (v) => typeof v === "string" ? v : "";
+  const biggest = Number.MAX_SAFE_INTEGER;
   function clean(data) {
     const from = object(object(data).state);
     const custom = list(from.custom).map((n) => text(n)).filter(Boolean);
     const groups = 4 + custom.length;
     const phone = (v) => (/^\+[1-9]\d{6,14}$/.test(v) ? v : "");
-    const guests = [], known = new Set();
+    const guests = [], known = new Map();
     for (const g of list(from.guests).map(object)) {
       const id = whole(g.id, biggest, -1);
       if (id < 0 || known.has(id) || !phone(g.phone)) continue;
-      known.add(id);
+      known.set(id, [g.phone, g.alt]);
       guests.push({
         id, en: text(g.en) || text(g.name), arab: text(g.arab), salute: text(g.salute), saluteAR: text(g.saluteAR),
         phone: g.phone, alt: phone(g.alt), group: whole(g.group, groups - 1, 3),
@@ -46,16 +48,16 @@ const backup = (() => {
         name: text(e.name), arab: text(e.arab), en: text(e.en) || undefined,
         type: whole(e.type, 4), theme: whole(e.theme, 2), lang: whole(e.lang, 1),
         date: /^\d{4}-\d\d-\d\d$/.test(e.date) ? e.date : "", url: text(e.url, 8192),
-        msg: text(e.msg, letters), msgAR: text(e.msgAR, letters), photo, pos: whole(e.pos, 100, 50),
+        msg: letter(e.msg), msgAR: letter(e.msgAR), photo, pos: whole(e.pos, 100, 50),
         arch: !!e.arch, milestones: list(e.milestones).filter((n) => [25, 50, 75].includes(n)),
-        ids: e.ids ? [...new Set(list(e.ids))].filter((id) => known.has(id)) : [...known],
+        ids: e.ids ? [...new Set(list(e.ids))].filter((id) => known.has(id)) : [...known.keys()],
         status: each(e.status, (v) =>
           [1, 2].includes(v?.s) ? { s: v.s, at: whole(v.at, 8.64e15) } : undefined),
         languages: each(e.languages, (v) => ([0, 1].includes(v) ? v : undefined)),
-        numbers: each(e.numbers, (v) => phone(v) || undefined),
+        numbers: each(e.numbers, (v, id) => phone(v) && known.get(id).includes(v) ? v : undefined),
         personal: each(e.personal, (v) => {
           const own = {};
-          for (const l of [0, 1]) if (text(v?.[l])) own[l] = text(v[l], letters);
+          for (const l of [0, 1]) if (letter(v?.[l])) own[l] = v[l];
           return own;
         }),
         stale: Object.fromEntries(Object.keys(object(e.stale))
@@ -74,7 +76,7 @@ const backup = (() => {
       guests, events, custom, country,
       code: country ? callingCode(country) : /^\+\d{1,4}$/.test(from.code) ? from.code : "",
       channel: whole(from.channel, 1), languageChosen: !!from.languageChosen,
-      templates: list(from.templates).map((m) => text(m, letters)).filter(Boolean),
+      templates: list(from.templates).map(letter).filter(Boolean),
       next: Math.max(whole(from.next, biggest, 1), 1 + guests.reduce((n, g) => Math.max(n, g.id), 0)),
       active: ids.has(from.active) ? from.active : undefined,
       haptics: from.haptics !== false, reduceMotion: !!from.reduceMotion, sentTip: !!from.sentTip,
@@ -111,7 +113,10 @@ const backup = (() => {
       iv = crypto.getRandomValues(new Uint8Array(12)),
       plain = new TextEncoder().encode(JSON.stringify({ ...clean(data), made: Date.now() }));
     const box = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await secretKey(password, salt, rounds), plain);
-    return JSON.stringify({ format, version, iterations: rounds, salt: encode(salt), iv: encode(iv), data: encode(new Uint8Array(box)) });
+    const file = JSON.stringify({ format, version, iterations: rounds, salt: encode(salt), iv: encode(iv), data: encode(new Uint8Array(box)) });
+    if (file.length > maxFile)
+      throw t("This backup exceeds 64 MB. Remove some cover photos and try again.", "تتجاوز النسخة الاحتياطية 64 ميغابايت. أزل بعض صور الغلاف وحاول مجددًا.");
+    return file;
   }
   // Returns the parsed file, or throws a message to show.
   function read(raw) {
@@ -252,8 +257,8 @@ const backup = (() => {
     const data = opened;
     opened = null;
     // These belong to this phone, not to the guest list.
-    const { installId, planCode, usage, lock } = state;
-    replaceState({ ...fresh(), ...data.state, lock, ...(installId && { installId, planCode }), ...(usage && { usage }) });
+    const { installId, planCode, revokedCodes, usage, lock } = state;
+    replaceState({ ...fresh(), ...data.state, lock, ...(installId && { installId, planCode, revokedCodes }), ...(usage && { usage }) });
     ar = data.ar;
     eid = data.eid;
     go("home");

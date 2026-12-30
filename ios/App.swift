@@ -2,6 +2,7 @@ import AuthenticationServices
 import Contacts
 import CryptoKit
 import LocalAuthentication
+import Network
 import Security
 import StoreKit
 import UIKit
@@ -94,6 +95,8 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
   private var loaded = false
   private var returnedCode: String?
   private var signIn: ASWebAuthenticationSession?
+  private var planNetwork: NWPathMonitor?
+  private var wasOnline: Bool?
   private var purchases: Task<Void, Never>?
   private var backupFile: URL?
   let shield = UIView()
@@ -110,7 +113,7 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
     web.scrollView.bounces = false
     web.translatesAutoresizingMaskIntoConstraints = false
     web.allowsLinkPreview = false
-    // The interface is light in every mode, so the areas around it must match.
+    // Match the bundled interface when the device appearance changes.
     view.backgroundColor = UIColor(named: "Canvas")
     view.addSubview(web)
     for edge in [UIRectEdge.left, .right] {
@@ -271,6 +274,43 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
       "receive(eventName,value)", arguments: ["eventName": event, "value": data ?? NSNull()],
       in: nil, in: .page, completionHandler: nil)
   }
+  deinit { planNetwork?.cancel() }
+  private func checkPlan(_ msg: [String: Any]) {
+    guard let device = msg["device"] as? String, device.count == 24,
+          let code = msg["code"] as? String, code.utf8.count <= 128,
+          let nonce = msg["nonce"] as? String, nonce.count == 32 else { return }
+    if planNetwork == nil {
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { [weak self] path in
+        let online = path.status == .satisfied
+        DispatchQueue.main.async {
+          if self?.wasOnline == false && online { self?.emit("planOnline") }
+          self?.wasOnline = online
+        }
+      }
+      monitor.start(queue: .main)
+      planNetwork = monitor
+    }
+    var request = URLRequest(url: URL(string: "https://pay.inviteall.app/plan/status")!)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = try? JSONSerialization.data(withJSONObject: ["code":code, "device":device, "nonce":nonce])
+    let config = URLSessionConfiguration.ephemeral
+    config.httpCookieStorage = nil
+    config.urlCredentialStorage = nil
+    config.urlCache = nil
+    config.timeoutIntervalForResource = 13
+    let session = URLSession(configuration: config, delegate: PlanNoRedirect(), delegateQueue: nil)
+    session.dataTask(with: request) { [weak self] data, response, _ in
+      var result = ["nonce":nonce]
+      if (response as? HTTPURLResponse)?.statusCode == 200, let data, data.count <= 2048,
+         let json = (try? JSONSerialization.jsonObject(with:data)) as? [String:String] {
+        for field in ["status", "proof", "replacement"] { result[field] = json[field] }
+      }
+      DispatchQueue.main.async { [result] in self?.emit("planStatus", result) }
+    }.resume()
+    session.finishTasksAndInvalidate()
+  }
   func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
     guard m.frameInfo.isMainFrame, web.url == start, let raw = m.body as? String,
       let msg = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any]
@@ -334,14 +374,22 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         UIPasteboard.general.setItems([["public.utf8-plain-text":text]], options:[.localOnly:true])
         emit("copied")
       }
+    case "checkPlan": checkPlan(msg)
     case "store": Task { await reportStore() }
     case "buy":
       let id = msg["id"] as? String ?? ""
       Task { await buy(id) }
     case "restore":
       Task {
-        try? await AppStore.sync()
-        if await !reportStore() { emit("purchase", "nothing") }
+        do {
+          try await AppStore.sync()
+          let restored = await reportStore()
+          emit("purchase", restored ? "restored" : "nothing")
+        } catch StoreKitError.userCancelled {
+          emit("purchase", "cancelled")
+        } catch {
+          emit("purchase", "restoreFailed")
+        }
       }
     case "signin": openSignIn(msg["url"] as? String)
     case "contacts": importContacts()
@@ -423,6 +471,14 @@ final class InviteController: UIViewController, WKScriptMessageHandler, WKNaviga
         } catch { DispatchQueue.main.async { self.emit("denied") } }
       }
     }
+  }
+}
+
+private final class PlanNoRedirect: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask,
+                  willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
   }
 }
 

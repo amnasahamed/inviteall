@@ -58,10 +58,15 @@ function validInviteLink(text) {
     return false;
   }
 }
+function includesInviteLink(text, link) {
+  // Ignore surrounding prose punctuation, but keep paths, queries and fragments distinct.
+  const links = text.match(/https?:\/\/[^\s<>"“”]+/gi) || [];
+  return links.some(url => url.startsWith(link) && /^[.,!;:،؛。…)\]}'’]*$/.test(url.slice(link.length)));
+}
 function compose(g, e, lang, raw) {
   let text = (raw || "").trim();
   if (!e.date)
-    text = text.replaceAll(" on {date}", "").replaceAll(" يوم {date}", "");
+    text = text.replace(/ on \{date\}/g, "").replace(/ يوم \{date\}/g, "");
   const vals = values(g, e, lang);
   const errors = [];
   if (!text)
@@ -77,7 +82,7 @@ function compose(g, e, lang, raw) {
         "اختر التاريخ أو احذف حقله.",
       ),
     );
-  if (text && !text.includes("{link}") && e.url && !text.includes(e.url))
+  if (text && !text.includes("{link}") && e.url && !includesInviteLink(text, e.url))
     text += "\n\n{link}";
   text = text.replace(
     /\{(name|first_name|date|event|link)\}/g,
@@ -373,7 +378,7 @@ function ownMessage() {
 }
 function applyTemplate() {
   const n = +el("temp").value;
-  ownText ??= baseLetter(draft, editLang);
+  if (ownText == null) ownText = baseLetter(draft, editLang);
   const own = ownText;
   if (n === 0) ownText = null;
   el("text").value =
@@ -422,7 +427,7 @@ function saveEvent() {
       existing.name !== d.name ||
       existing.arab !== d.arab)
   ) {
-    d.stale ??= {};
+    if (d.stale == null) d.stale = {};
     for (const [id, letters] of Object.entries(d.personal || {}))
       for (const l of Object.keys(letters))
         if (letters[l]) d.stale[id + "-" + l] = true;

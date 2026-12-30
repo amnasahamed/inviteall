@@ -79,6 +79,22 @@ function pasteList() {
   );
 }
 const phonePattern = /[+＋]?\(?[\d٠-٩۰-۹][\d٠-٩۰-۹ \u00a0().\-–]{5,}[\d٠-٩۰-۹]/g;
+function splitPhones(found) {
+  if (normalizePhone(found)) return [found];
+  const parts = found.split(/[ \u00a0]+/);
+  if (parts.length < 2) return [found];
+  if (parts.every(normalizePhone)) return parts;
+  // Two formatted numbers can each contain spaces. Only accept a unique split.
+  if (parts.length > 30) return [found];
+  let pair;
+  for (let i = 1; i < parts.length; i++) {
+    const left = parts.slice(0, i).join(" "), right = parts.slice(i).join(" ");
+    if (!normalizePhone(left) || !normalizePhone(right)) continue;
+    if (pair) return [found];
+    pair = [left, right];
+  }
+  return pair || [found];
+}
 function parseList(text) {
   const rows = [];
   for (let line of text.split(/[\r\n]+/)) {
@@ -89,10 +105,7 @@ function parseList(text) {
     let start = line.length, end = 0;
     for (const m of line.matchAll(phonePattern)) {
       const found = m[0].replace("＋", "+");
-      // Two numbers with only a space between them read as one long number.
-      const parts = found.split(/[ \u00a0]+/);
-      if (!normalizePhone(found) && parts.length > 1 && parts.every(normalizePhone)) phones.push(...parts);
-      else phones.push(found);
+      phones.push(...splitPhones(found));
       start = Math.min(start, m.index);
       end = m.index + m[0].length;
     }
@@ -125,7 +138,7 @@ function statusFile(e) {
   // Spreadsheets run text that starts with these signs as a formula.
   const cell = (v) => {
     const text = String(v ?? "");
-    return '"' + (/^[=+\-@\t]/.test(text) ? "'" : "") + text.replaceAll('"', '""') + '"';
+    return '"' + (/^[=+\-@\t]/.test(text) ? "'" : "") + text.replace(/"/g, '""') + '"';
   };
   // Spaces keep spreadsheets from turning a number into 9.7E+11.
   const number = (v) => {
@@ -138,7 +151,7 @@ function statusFile(e) {
   const lines = [[t("Name", "الاسم"), t("Number", "الرقم"), t("Group", "المجموعة"), t("Status", "الحالة"), t("Updated", "آخر تحديث")].map(cell)];
   for (const g of members(e).slice().sort(compareNames)) {
     const s = stat(g, e);
-    lines.push([cell(name(g)), number(e.numbers?.[g.id] || g.phone), cell(groupNames()[g.group]), cell(statuses()[s]),
+    lines.push([cell(name(g)), number(chosenNumber(g, e)), cell(groupNames()[g.group]), cell(statuses()[s]),
       cell(s && e.status[g.id].at ? time(e.status[g.id].at) : "")]);
   }
   // The mark at the start makes Excel read Arabic correctly.

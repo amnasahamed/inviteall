@@ -1,202 +1,449 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="robots" content="noindex" />
-  <title>InviteAll · Activate a user</title>
-  <link rel="icon" href="/icon.png" />
-  <link rel="stylesheet" href="/site.css" />
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Premium access · InviteAll Admin</title>
+  <link rel="icon" href="/seal.webp">
+  <link rel="stylesheet" href="/plans.css">
   <style>
-    #rows {
-      text-align: start;
-      list-style: none;
-      padding: 0;
-      font-size: 14px;
+    button { background: none; cursor: pointer; border: none; padding: 0; }
+    button:disabled { opacity: .52; cursor: default; }
+    :focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+    #accountName, .small, time { font-size: 14px; color: var(--muted); }
+    #accountName { overflow-wrap: anywhere; }
+    #welcome article { padding-block: 60px 42px; }
+    #welcome article p { margin: 16px auto 24px; max-width: 29ch; }
+    #welcome article small { display:block; margin-top:22px; color:var(--muted); }
+    #welcome .intro::after { width: min(72%,310px); }
+    #desk { display: block; max-width:1240px; padding-top: 34px; }
+    .spread, .toolbar, .actions, .identity { display:flex; align-items:center; gap:16px; }
+    .spread { justify-content:space-between; }
+    #desk h1 { font-size:clamp(46px,5.2vw,76px); margin: 12px 0 0; }
+    .spread .action { margin:0; width:auto; padding-inline:24px; }
+    .stats, .paper, dialog {
+      border:1px solid #dfc8bd; border-radius:22px;
+      box-shadow:0 12px 38px -23px #68223a40;
+      background: linear-gradient(130deg,#fffaf4,#fffefd 50%,#fffbf6);
     }
-    #rows li {
-      padding: 12px 0;
-      border-top: 1px solid #eadde2;
-      overflow-wrap: anywhere;
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); padding:22px 0; margin:28px 0; }
+    .stats button { padding:0 12%; text-align:left; border-right:1px solid var(--line); border-radius:0; color:var(--muted); }
+    .stats button:last-child { border:0; }
+    .stats b { display:block; font:600 48px/1.1 Cormorant,Georgia,serif; color:var(--ink); }
+    .stats button:hover b,.stats [aria-pressed=true] b { color:var(--rose); }
+    .stats [aria-pressed=true] { text-decoration:underline; text-underline-offset:4px; }
+    .paper { padding: clamp(18px, 2.6vw,38px); }
+    .paper h2 { font-size:clamp(32px,3vw,42px); }
+    input,select,textarea {
+      min-width:0; width:100%; padding:11px 14px; color:var(--ink); background:white; border:1px solid #bdaeb1;
+      border-radius:13px; font:400 16px/1.45 Nunito, sans-serif;
     }
-    #rows button {
-      width: auto;
-      padding: 6px 16px;
-      margin: 8px 0 0;
+    input::placeholder { color:#79636a; }
+    .toolbar { gap:10px; }
+    #search { width:clamp(180px,22vw,320px); }
+    #filter { width:auto; }
+    .row { display:grid; grid-template-columns: minmax(0,2.3fr) minmax(0,1.35fr) 1fr minmax(0,1.25fr) 80px; gap:12px; align-items:center; padding:19px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; font-size:15px; }
+    .labels { margin-top:18px; padding-block:14px; text-transform:uppercase; color:var(--muted); font:700 11px Nunito,sans-serif; letter-spacing:.12em; }
+    .row small { display:block; font-size:13px; color:var(--muted); margin-top:3px; }
+    .tag { justify-self:start; border-radius:30px; padding:5px 12px; background:#f4edea; color:#664a53; font-size:13px; font-weight:700; }
+    .active { background:#e5f3ec; color:#215641; }
+    .revoked,.refunded { background:#fbe8e9; color:var(--wine); }
+    .link { color:var(--wine); font-weight:700; min-height:44px; text-decoration:underline; text-underline-offset:4px; }
+    #empty { text-align:center; padding:48px 0 38px; color:var(--muted); }
+    .paging { margin-top:15px; font-size:14px; color:var(--muted); }
+    .paging button { min-height:44px; color:var(--wine); }
+    #notice:not(:empty) { margin:16px 0; color:var(--wine); font-weight:700; overflow-wrap:anywhere; }
+    dialog { width:min(94vw,512px); max-height:92svh; color:var(--ink); padding:clamp(19px,3vw,34px); }
+    dialog::backdrop { background:#2d101c77; backdrop-filter:blur(4px); }
+    body:has(dialog[open]) { overflow:hidden; }
+    dialog h2 { font-size:39px; }
+    dialog p { margin-top:12px; overflow-wrap:anywhere; }
+    dialog label { display:block; padding:0; font-size:15px; border:none; margin-top:16px; background:none; cursor:auto; }
+    dialog label :is(input,select) { margin-top:6px; }
+    dialog label:has(:checked) { color:var(--ink); background:none; box-shadow:none; border:0; }
+    #tabs { display:flex; gap:22px; border-bottom:1px solid var(--line); margin-bottom:24px; }
+    #tabs button { color:var(--muted); padding:6px 2px 12px; border-bottom:2px solid transparent; }
+    #tabs button[aria-pressed=true] { color:var(--wine); border-color:var(--wine); }
+    .user { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:16px; align-items:center; border-bottom:1px solid var(--line); padding:14px 0; overflow-wrap:anywhere; }
+    .user small { display:block; color:var(--muted); margin-top:3px; }
+    @media(max-width:580px){ .user {grid-template-columns:1fr 1fr; gap:4px;} .user div {grid-column:1/-1;} }
+    dialog label:has(:focus-visible) { outline:none; }
+    .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .pair>* { min-width:0; }
+    .close { border:1px solid var(--line); border-radius:50%; width:42px; height:42px; font-size:24px; flex:none; }
+    .actions { gap:10px; margin-top:12px; }
+    .details { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 18px; padding-block:12px; font-size:15px; }
+    dt {color:var(--muted)} dd {margin:0; overflow-wrap:anywhere; font-weight:700;}
+    .hint { background:#faeeeb; padding:12px 14px; border-radius:12px; font-size:14px; }
+    #failure, #denied { color:var(--wine); font-weight:700; }
+    #failure:empty { display:none; }
+    #key { margin-top:16px; resize:vertical; }
+    @media(max-width:980px) {
+      #desk { width:92%; }
+      .paper>.spread { flex-wrap:wrap; }
+      .toolbar { width:100%; } #search { flex:1; }
+      #accountName { display:none; }
+    }
+    @media(max-width:760px) {
+      #desk { padding-top:12px; }
+      #desk>.spread { align-items:start; flex-direction:column; }
+      #desk .kicker { display:flex; }
+      .stats { grid-template-columns:1fr 1fr; gap:18px 0; padding:18px 0; margin:22px 0; }
+      .stats button { font-size:14px; } .stats b { font-size:36px; }
+      .stats button:nth-child(even) { border:0; }
+      .row { grid-template-columns:minmax(0,1fr) auto; gap:9px 8px; }
+      .row>div:first-child { grid-column:1/-1; }
+      .row>div:nth-child(4)::before { content:"Expires "; color:var(--muted); }
+      .labels {display:none;} .tag {justify-self:end}
+      .paging { flex-wrap:wrap; gap:4px; }
+      .actions { flex-wrap:wrap; gap:0; }
+    }
+    @media(max-width:520px) {
+      .toolbar { display:grid; grid-template-columns:1fr; }
+      #search,#filter,.spread .action { width:100%; }
+      .pair {grid-template-columns:1fr; gap:0;}
+      dialog h2 {font-size:32px;}
     }
   </style>
-  <main>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://inviteall.app/"><img src="/seal.webp" width="44" height="44" alt=""><img src="/logo.svg" width="123" height="37" alt="InviteAll"></a>
+    <div id="identity" class="identity" hidden><span id="accountName"></span><button id="logout" class="account">Sign out</button></div>
+    <a class="account" href="/" id="plansLink">View plans</a>
+  </header>
+  <main id="welcome">
+    <div class="intro">
+      <div class="kicker">InviteAll admin</div>
+      <h1>Premium, <br>by <em>invitation.</em></h1>
+      <p>Give someone a Wedding Pass or lifetime access, and manage the plans you’ve shared.</p>
+    </div>
     <article>
-      <img src="/icon.png" width="78" alt="" />
-      <h1>Activate a user</h1>
-      <form id="login">
-        <label
-          >Admin token<input
-            id="token"
-            type="password"
-            autocomplete="current-password"
-            required
-        /></label>
-        <button>Sign in</button>
-      </form>
-      <div id="panel" hidden>
-        <form id="grant">
-          <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
-          <label
-            >Google email or installation ID<input
-              id="owner"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              required
-              maxlength="254"
-          /></label>
-          <label id="length"
-            >Days<input id="days" type="number" min="1" max="3650" required
-          /></label>
-          <label
-            >Note (optional)<input
-              id="note"
-              maxlength="200"
-              placeholder="Name, or the old payment ID"
-          /></label>
-          <small
-            ><b class="note">For Android users.</b><br />For iPhone, send a
-            free <a
-              href="https://appstoreconnect.apple.com/apps"
-              target="_blank"
-              rel="noopener"
-              >App Store offer code</a
-            > instead.</small
-          >
-          <button>Activate</button>
-        </form>
-        <textarea id="code" readonly hidden aria-label="Activation code"></textarea>
-        <form id="find">
-          <label
-            >Recent activations<input
-              id="search"
-              placeholder="Search by ID, payment ID or note"
-          /></label>
-          <button>Search</button>
-        </form>
-        <ul id="rows"></ul>
-      </div>
-      <p role="status" id="feedback"></p>
+      <img class="seal" src="/wax.svg" width="60" height="60" alt="">
+      <h2>Admin sign-in</h2>
+      <p>Use the Google account authorized to manage InviteAll.</p>
+      <a class="action" id="google" href="/admin/signin">
+              <svg viewBox="0 0 24 24" aria-hidden="true" stroke="none">
+                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76a6.6 6.6 0 0 1-3.72 1.05c-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23z"/>
+                <path fill="#fbbc05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.44.34-2.1V7.06H2.16a11 11 0 0 0 0 9.88z"/>
+                <path fill="#ea4335" d="M12 5.37c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.84 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37z"/>
+              </svg>
+              Sign in with Google
+            </a>
+      <p role="alert" id="denied" hidden></p>
+      <small>Private access · 30-minute session</small>
     </article>
   </main>
+  <main id="desk" hidden>
+    <div class="spread">
+      <div><div class="kicker">InviteAll admin</div><h1>Premium <em>access</em></h1></div>
+      <button class="action primary" id="give"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Grant premium</button>
+    </div>
+    <div class="stats" aria-label="Website activations" role="group">
+      <button data-status="all">All activations<b>0</b></button>
+      <button data-status="active">Active<b>0</b></button>
+      <button data-status="lifetime">Lifetime<b>0</b></button>
+      <button data-status="expired">Expired<b>0</b></button>
+    </div>
+    <div id="notice" role="status"></div>
+    <section class="paper" aria-label="Activation history">
+      <div id="tabs" role="group" aria-label="View">
+        <button id="history" aria-pressed="true">Activations</button>
+        <button id="users" aria-pressed="false">Users</button>
+      </div>
+      <div class="spread">
+        <h2 id="heading">Activation history</h2>
+        <div class="toolbar">
+          <input type="search" id="search" aria-label="Search by email, ID or note" placeholder="Search email, ID or note">
+          <select id="filter" aria-label="Filter activations">
+            <option value="all">All statuses</option><option value="active">Active</option><option value="lifetime">Lifetime</option>
+            <option value="expired">Expired</option><option value="revoked">Revoked</option><option value="refunded">Refunded</option><option value="deleted">Deleted account</option>
+          </select>
+        </div>
+      </div>
+      <div class="row labels" aria-hidden="true"><span>Recipient</span><span>Plan</span><span>Status</span><span>Expires</span><span></span></div>
+      <div id="rows"></div>
+      <div id="empty" hidden></div>
+      <div class="spread paging"><span id="range" role="status"></span><div class="identity"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+    </section>
+    <p class="small" style="margin-top:20px">Includes complimentary and paid website activations. Manage store purchases in Google Play or App Store Connect.</p>
+  </main>
+  <footer><p>InviteAll · Plan administration</p><a href="https://inviteall.app/privacy/">Privacy policy</a></footer>
+  <dialog id="modal" aria-labelledby="title">
+    <div class="spread"><h2 id="title"></h2><button class="close" aria-label="Close" id="close">×</button></div>
+    <form id="grant">
+      <label>Google email or Android installation ID<input id="recipient" maxlength="254" autocomplete="off" required spellcheck="false" autocapitalize="off" placeholder="name@gmail.com"></label>
+      <label>Plan<select id="plan"><option value="pass">Wedding Pass</option><option value="lifetime">Lifetime</option></select></label>
+      <div class="pair" id="period">
+        <label>Duration<select id="duration"><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>90 days</option><option value="custom">Custom days</option><option value="date">Expiry date</option></select></label>
+        <label id="custom" hidden>Days<input id="days" type="number" min="1" max="3650" value="14" required></label>
+        <label id="byDate" hidden>Last active day<input id="end" type="date" required></label>
+      </div>
+      <label>Note (optional)<input id="note" maxlength="200" placeholder="Reason for this gift"></label>
+      <p class="small">Email grants start now. The recipient signs in with Google in Settings → Your plan. Use an App Store offer code for iPhone.</p>
+      <p class="hint">Revoking blocks new activations immediately. Updated apps remove the gift on their next successful online check. Older apps can keep offline access.</p>
+      <button class="action primary">Review grant</button>
+    </form>
+    <div id="review" hidden>
+      <dl class="details" id="details"></dl>
+      <p id="explain" class="hint"></p>
+      <textarea id="key" aria-label="Activation code" rows="4" readonly hidden></textarea>
+      <div class="actions" id="actions"></div>
+    </div>
+    <p id="failure" role="alert"></p>
+  </dialog>
   <script>
-    const get = (id) => document.getElementById(id),
-      feedback = get("feedback");
-    let plans, token;
-    const day = (s) =>
-      new Date(s * 1000).toLocaleDateString("en-IN", { dateStyle: "medium" });
-    async function api(route, data) {
-      const r = await fetch("/admin/" + route, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + token,
-        },
-        body: JSON.stringify(data),
+    const $ = id => document.getElementById(id);
+    const modal = $("modal");
+    const plans = { pass: "Wedding Pass", lifetime: "Lifetime" };
+    let page = 1, serial = 0, busy = false, debounce, timeout, users = false;
+    const format = (ts, time=false) => ts
+      ? new Date(ts * 1000).toLocaleString(undefined, {dateStyle:"medium", ...(time ? {timeStyle:"short"} : {})})
+      : "Never";
+    const owner = g => g.account === "deleted" ? "Deleted account" : g.account || g.device;
+    const label = s => s.charAt(0).toUpperCase() + s.slice(1);
+    function node(type, text, cls="") {
+      const el = document.createElement(type);
+      el.textContent = text;
+      el.className = cls;
+      return el;
+    }
+    function locked(message) {
+      ++serial;
+      clearTimeout(timeout);
+      clearTimeout(debounce);
+      modal.close();
+      $("rows").replaceChildren();
+      $("accountName").textContent = $("notice").textContent = "";
+      $("identity").hidden = $("desk").hidden = true;
+      $("welcome").hidden = $("plansLink").hidden = false;
+      $("denied").textContent = message;
+      $("denied").hidden = !message;
+    }
+    async function api(route, data={}) {
+      const res = await fetch("/admin/" + route, {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
       });
-      const body = await r.json();
-      if (!r.ok)
-        throw Error(
-          r.status === 401 ? "Wrong admin token." : body.error || "Try again.",
-        );
+      if (res.status === 401) {
+        locked(location.search.includes("error=") ? "Sign-in failed. Choose the authorized Google account." :
+          $("desk").hidden ? "" : "Session expired. Please sign in again.");
+        return null;
+      }
+      const body = await res.json();
+      if (!res.ok) throw Error(body.error || "Unable to complete this request. Please try again.");
       return body;
     }
-    async function copy(code) {
-      get("code").hidden = false;
-      get("code").value = code;
-      get("code").select();
+    function render(g) {
+      const row = node("div","","row");
+      const person = node("div","");
+      person.append(node("b",owner(g)),node("small",format(g.created_at)));
+      const plan = node("div",plans[g.plan]);
+      plan.append(node("small", g.source === "admin" ? "Complimentary" : "Paid"));
+      const manage = node("button","Manage","link");
+      manage.setAttribute("aria-label","Manage " + owner(g));
+      manage.onclick = () => showRecord(g);
+      row.append(person, plan, node("span",label(g.status),"tag " + g.status),node("div",format(g.expires)),manage);
+      return row;
+    }
+    function showUsers(value, term="") {
+      users=value;
+      $("search").value=term;
+      $("filter").value="all";
+      load();
+    }
+    function renderUser(u) {
+      const row = node("div","","user");
+      const person = node("div","");
+      person.append(node("b",u.account),node("small",u.current ? plans[u.current.plan]+(u.current.expires ? " · Until "+format(u.current.expires) : "") : "No active website plan"));
+      const history = node("button","History","link");
+      const give = node("button","Grant premium","link");
+      history.onclick=()=>showUsers(false,u.account);
+      give.onclick=()=>form(u.account);
+      row.append(person, history, give);
+      return row;
+    }
+    async function load(target=1) {
+      const request = ++serial;
+      const status = $("filter").value, search = $("search").value.trim();
       try {
-        await navigator.clipboard.writeText(code);
-        feedback.textContent = "Code copied. Send it to the user.";
-      } catch {
-        feedback.textContent = "Copy the code above and send it to the user.";
+        const result = await api(users?"users":"list",{page:target,status,search});
+        if (!result || request !== serial) return;
+        const {counts, grants, total, size} = result;
+        clearTimeout(timeout);
+        timeout=setTimeout(()=>location.replace("/admin"),(result.ttl+1)*1000);
+        $("history").setAttribute("aria-pressed",String(!users));
+        $("users").setAttribute("aria-pressed",String(users));
+        $("filter").hidden=document.querySelector(".labels").hidden=users;
+        $("heading").textContent=users?"Google accounts":"Activation history";
+        $("search").placeholder=users?"Search Google email":"Search email, ID or note";
+        page = result.page;
+        $("accountName").textContent = result.owner;
+        $("identity").hidden = $("desk").hidden = false;
+        $("welcome").hidden = $("plansLink").hidden = true;
+        for (const b of document.querySelectorAll("[data-status]")) {
+          if (counts) b.querySelector("b").textContent = counts[b.dataset.status==="all"?"total":b.dataset.status];
+          b.setAttribute("aria-pressed",String(!users && b.dataset.status === status));
+        }
+        $("rows").replaceChildren(...(users ? result.users.map(renderUser) : grants.map(render)));
+        $("empty").hidden = !!total;
+        $("empty").textContent = users ? "No matching Google accounts." : search || status !== "all" ? "No matching activations. Try another search or filter." : "No activations yet. Grant a plan to get started.";
+        $("prev").disabled = page === 1;
+        $("next").disabled = page * size >= total;
+        $("range").textContent = total ? ((page-1)*size+1) + "–" + Math.min(total,page*size) + " of " + total : "0 results";
+      } catch (err) {
+        if (request !== serial) return;
+        if ($("desk").hidden) locked("Unable to check your session. Reload to retry.");
+        else $("notice").textContent = "Couldn’t refresh history. Reload to see the latest changes.";
       }
     }
-    async function list() {
-      const { grants } = await api("list", { search: get("search").value });
-      get("rows").replaceChildren(
-        ...grants.map((g) => {
-          const li = document.createElement("li"),
-            again = document.createElement("button");
-          li.textContent = [
-            plans[g.plan].name,
-            g.expires ? "until " + day(g.expires) : "no expiry",
-            g.source === "admin" ? "activated by you" : g.payment_id,
-            g.refunded ? "REFUNDED" : "",
-            day(g.created_at),
-            g.account || g.device,
-            g.note,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          again.textContent = g.account ? "Reset phones" : "Copy code";
-          again.onclick = async () => {
-            if (!g.account) return copy(g.code);
-            if (!confirm(`Let ${g.account} activate three new phones?`)) return;
-            try {
-              await api("reset-phones", { account: g.account });
-              feedback.textContent = "Phones reset.";
-            } catch (e) {
-              feedback.textContent = e.message;
-            }
-          };
-          li.append(document.createElement("br"), again);
-          return li;
-        }),
-      );
-      if (!grants.length) get("rows").textContent = "Nothing found.";
+    function period() {
+      const pass = $("plan").value === "pass", duration = $("duration").value;
+      $("period").hidden = !pass;
+      $("custom").hidden = $("days").disabled = !pass || duration !== "custom";
+      $("byDate").hidden = $("end").disabled = !pass || duration !== "date";
     }
-    const chosen = () => document.querySelector("[name=plan]:checked").value;
-    const guard = (work) => async (e) => {
+    function form(who="") {
+      $("grant").reset();
+      $("recipient").value = who;
+      $("end").min = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+      period();
+      edit();
+      if (!modal.open) modal.showModal();
+      $("recipient").focus();
+    }
+    function edit() {
+      $("failure").textContent="";
+      $("title").textContent="Grant premium";
+      $("review").hidden = true;
+      $("grant").hidden = false;
+    }
+    function review(title, fields, text, buttons, code="") {
+      $("title").textContent=title;
+      $("failure").textContent="";
+      $("review").hidden=false;
+      $("grant").hidden=true;
+      $("details").replaceChildren(...fields.filter(([,value])=>value).flatMap(([name,value])=>[node("dt",name),node("dd",value)]));
+      $("explain").textContent = text;
+      $("key").hidden = !code;
+      $("key").value = code;
+      $("actions").replaceChildren(...buttons.map(([name, fn, primary]) => {
+        const b = node("button",name,primary ? "action primary" : "action");
+        b.onclick = async () => {
+          if (busy) return;
+          busy = true;
+          b.disabled = true;
+          $("failure").textContent = "";
+          try { await fn(); }
+          catch (err) { $("failure").textContent = err.message; }
+          finally { busy = b.disabled = false; }
+        };
+        return b;
+      }));
+      if (!modal.open) modal.showModal();
+      modal.scrollTop = 0;
+      $("close").focus();
+    }
+    function showCode(g,code) {
+      review("Activation code",[["Phone",g.device],["Plan",plans[g.plan]],["Expires",format(g.expires,true)]],
+        "Send this code privately. It only works on this installation of InviteAll for Android.",
+        [["Copy code", async () => {
+          $("key").select();
+          try {await navigator.clipboard.writeText(code); $("explain").textContent="Code copied. Share it privately.";}
+          catch { $("explain").textContent="Select and copy the code above."; }
+        },true]],code);
+    }
+    function showRecord(g) {
+      const fields = [["Recipient",owner(g)],["Plan",plans[g.plan]],["Status",label(g.status)],
+        ["Source",g.source==="admin"?"Complimentary":"Paid"],["Granted",format(g.created_at,true)],
+        ["Expires",format(g.expires,true)],["Revoked",g.revoked_at && format(g.revoked_at,true)],
+        ["Payment",g.payment_id],["Order",g.order_id],["Note",g.note]];
+      const buttons = [];
+      const account = g.account && g.account !== "deleted";
+      if (g.status === "active") {
+        if (account) buttons.push(["Reset phones",()=>review("Reset phones?",fields,
+          "Free all three activation slots. This leaves existing offline unlocks intact.",
+          [["Cancel",()=>showRecord(g)],["Reset phones",async()=>{
+            if(await api("reset-phones",{account:g.account})) { modal.close(); $("notice").textContent="Phone slots reset for " + g.account; }
+          },true]])]);
+        if (g.source === "admin") {
+          if (g.device) buttons.push(["View code",async()=>{
+            const data=await api("code",{id:g.id});
+            if(data) showCode(g,data.code);
+          }]);
+          buttons.push(["Revoke",()=>review("Revoke access?",fields,
+            "Block future activations and remove this gift on the next successful online check in updated apps? Other plans stay active. Older versions and unrecognized legacy codes may keep access.",
+            [["Cancel",()=>showRecord(g)],["Confirm revoke",async()=>{
+              if(await api("revoke",{id:g.id})) {
+                modal.close();
+                $("notice").textContent = "Revoked this grant for " + owner(g) + ". Updated apps will check when online. Other plans are unchanged.";
+                await load(page);
+              }
+            },true]])]);
+        }
+      } else if (g.status !== "deleted" && !g.account.startsWith("private-")) {
+        buttons.push(["Grant again",()=>form(owner(g)),true]);
+      }
+      review("Plan details",fields, g.source==="admin" ? "Each complimentary plan has its own expiry." : "Paid plans follow payment and refund records.",buttons);
+    }
+    $("grant").onsubmit = e => {
       e.preventDefault();
-      const button = e.target.querySelector("button");
-      button.disabled = true;
-      feedback.textContent = "";
-      try {
-        await work();
-      } catch (e) {
-        feedback.textContent = e.message;
+      const recipient = $("recipient").value.trim().toLowerCase();
+      const device = /^[a-f0-9]{24}$/.test(recipient);
+      if (!device && !/^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(recipient)) {
+        $("failure").textContent = "Enter a valid Google email or a 24-character installation ID.";
+        return;
       }
-      button.disabled = false;
+      const g={ [device?"device":"account"]:recipient, plan:$("plan").value, note:$("note").value.trim() };
+      if (g.plan==="pass") {
+        if ($("duration").value==="date") {
+          const end = new Date($("end").value+"T00:00:00");
+          end.setDate(end.getDate()+1);
+          g.until = Math.floor(end.getTime()/1000);
+        } else g.days = Number($("duration").value==="custom" ? $("days").value : $("duration").value);
+      }
+      review("Confirm gift", [["Recipient",recipient],["Plan",plans[g.plan]],
+        ["Access",g.days ? g.days+" days from now" : g.until ? "Until "+format(g.until,true) : "Lifetime"],["Note",g.note]],
+        "No charge. This creates a separate grant. Older app versions can keep saved access even after revocation.",
+        [["Edit",edit],["Grant access",async()=>{
+          const data = await api("grant",g);
+          if(!data) return;
+          const saved=data.grant;
+          if (saved.code) showCode(saved,saved.code);
+          else {
+            modal.close();
+            $("notice").textContent="Granted "+plans[saved.plan]+" to "+saved.account+". Ask them to open Settings → Your plan → Sign in with Google.";
+          }
+          users=false;
+          $("search").value="";
+          $("filter").value="all";
+          await load();
+        },true]]);
     };
-    get("login").onsubmit = guard(async () => {
-      token = get("token").value.trim();
-      plans = (await (await fetch("/config")).json()).plans;
-      await list();
-      get("plans").innerHTML = Object.entries(plans)
-        .map(
-          ([id, p], i) =>
-            `<label><input type="radio" name="plan" value="${id}" ${i ? "" : "checked"}><span>${p.name}</span><small>${p.days ? p.days + " days" : "No expiry"}</small></label>`,
-        )
-        .join("");
-      get("plans").onchange = () => {
-        const { days } = plans[chosen()];
-        get("length").hidden = get("days").disabled = !days;
-        get("days").value = days || "";
-      };
-      get("plans").onchange();
-      get("login").hidden = true;
-      get("panel").hidden = false;
+    $("users").onclick=()=>showUsers(true);
+    $("history").onclick=()=>showUsers(false);
+    $("give").onclick=()=>form();
+    $("close").onclick=()=>{ if(!busy) modal.close(); };
+    modal.oncancel=e=>{ if(busy) e.preventDefault(); };
+    modal.onclose=()=>{ $("key").value=""; $("grant").reset(); $("details").replaceChildren(); $("actions").replaceChildren(); };
+    $("duration").onchange=$("plan").onchange=period;
+    $("logout").onclick=async()=>{
+      try { if(await api("logout")) location.replace("/admin"); }
+      catch { $("notice").textContent="Sign-out failed. Check your connection and try again."; }
+    };
+    $("search").oninput=()=>{ clearTimeout(debounce); debounce=setTimeout(()=>load(),220); };
+    $("filter").onchange=()=>load();
+    $("prev").onclick=()=>load(page-1);
+    $("next").onclick=()=>load(page+1);
+    document.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{
+      users=false;
+      $("filter").value=b.dataset.status;
+      $("search").value="";
+      load();
     });
-    get("find").onsubmit = guard(list);
-    get("grant").onsubmit = guard(async () => {
-      const owner = get("owner").value.trim();
-      const { grant } = await api("grant", {
-        [owner.includes("@") ? "account" : "device"]: owner,
-        plan: chosen(),
-        days: get("days").disabled ? undefined : Number(get("days").value),
-        note: get("note").value,
-      });
-      get("owner").value = get("note").value = "";
-      await list();
-      get("code").hidden = true;
-      if (grant.code) return copy(grant.code);
-      feedback.textContent = `Activated. Ask ${grant.account} to open Settings → Your plan → Sign in with Google.`;
-    });
+    window.addEventListener("pageshow",e=>{ if(e.persisted) location.reload(); });
+    load();
   </script>
+</body>
 </html>

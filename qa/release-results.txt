@@ -1,0 +1,542 @@
+InviteAll · 30 December 2026 · Final local candidates · Android 0.7.3 (17) · iOS 1.1.1 (21)
+iOS build 21 submitted to Apple. Waiting for Review. Android build 17 submitted to Google Play for full production rollout. See PRODUCTION-READINESS.md for scope and outstanding checks.
+
+Current SHA-256 after online revocation support
+e4940f95f887651d832a0e48e0063e60329939d6beabf99ec0153cbd9a705a80  build/InviteAll.aab
+26d00b77351f4c888b3d77350ad2fcb2c333f9d5f21d257cd72fd38d0d4699cc  build/Play-test.apk
+bdad422f211d8f6904c6ad3b729024a02cc5093bbe0b6071375cbaec14445360  build/InviteAll.ipa
+
+19 suites and 52 additional cases passed. Both Android lint tasks passed.
+The release checker matched all 51 assets in each candidate. Android Fragment 1.9.2.
+Synthetic local grants on isolated QA builds passed Android reconnect, iOS foreground return and offline relaunch on both platforms.
+Local Worker verified the signed decision and preservation of a paid pass after a gift ended.
+Live checks passed for admin authorization, redirects, status request validation, checkout configuration, homepage and privacy policy.
+Cloudflare deployments verified for inviteall-pay and inviteall-site.
+No physical device test.
+2026-12-30 · Android 0.7.3 (17) · Upload key matched. Signed AAB validated. Play processed the bundle.
+Production 100% in all targeted countries. Managed publishing off. One change sent for review. Automated quick checks running at submission.
+Only preview warning concerned a deobfuscation file. No obfuscation was enabled. Zero supported devices lost.
+2026-12-30 13:34 IST · Xcode upload succeeded · iOS 1.1.1 (21) · App Store Connect processing completed before submission.
+2026-12-30 · One item submitted · iOS 1.1.1 (21) · Waiting for Review · Automatic release to all users after approval.
+App Store archive and tested IPA executable UUID A55E2406-76F5-3F7B-B062-73F8A755A381.
+
+Previous candidate evidence follows. These hashes were superseded.
+SHA-256 after the guest resume and idle rendering fixes
+c792b6204f3654ddb9292176e69a85a3ecebb49aed128e7247138090c6fb8aaf  build/InviteAll.aab
+24d0ba76c7ecc809f0730522fb722e02980b19a7f783c89ea222f4fde2d3f7e9  build/Play-test.apk
+306a6f43c414db193e4198eb249de45084c22f1e7428339a32c566a960ab7f9e  build/InviteAll.ipa
+
+Local validation
+17 suites, 52 edge scenarios, audit and both Android lint reports passed
+build/InviteAll.aab changed entries excluding Android signature ['base/assets/interactions.css', 'base/assets/journey.js']
+build/Play-test.apk changed entries excluding Android signature ['assets/interactions.css', 'assets/journey.js']
+build/InviteAll.ipa changed entries excluding Android signature ['Payload/InviteAll.app/_CodeSignature/CodeResources', 'Payload/InviteAll.app/web/interactions.css', 'Payload/InviteAll.app/web/journey.js', 'Payload/InviteAll.app/InviteAll', 'Payload/InviteAll.app/Assets.car', 'Symbols/5097227F-3A9D-38BF-9FBD-1EE9BD977F13.symbols']
+Android release code matches Gradle. Upgrade test used identical payload apart from the subsequent CSS fix.
+Android upgrade and iOS isolated test evidence checked
+build/gradle/outputs/apk/release/InviteAll-release-unsigned.apk 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/gradle/outputs/bundle/release/InviteAll-release.aab 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/Play-test.apk 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/InviteAll.aab 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/final-check/final-ipa/Payload/InviteAll.app 1.1.1 21 51 matching assets
+build/final-check/sim/Build/Products/Release-iphonesimulator/InviteAll.app 1.1.1 21 51 matching assets
+build/final-check/InviteAll.xcarchive/Products/Applications/InviteAll.app 1.1.1 21 51 matching assets
+Android AAB and APK signature checks passed locally. Bundletool validation passed.
+IPA strict code signing verification passed. Debugging disabled. Profile expires 2027-10-15.
+
+Automated suites
+ok   checkout
+     Checkout, Google accounts, webhook, recovery, refund and activation checks passed
+     Local price checks passed
+     Payment outage and page protection checks passed
+ok   contacts
+     Large import, reload, navigation, scrolling, search and selection passed
+ok   backup
+     Backup contents, encryption, restore, lock and hostile file checks passed
+ok   accessibility
+     Light and dark English and Arabic accessibility and touch targets passed on 16 screens
+ok   flows
+     Offline UI and bridge contract tests passed
+ok   interactions
+     Sheet drag, editor, selection, milestone, validation and reduced-motion checks passed
+ok   countries
+     Country search and selection checks passed
+ok   iphone
+     iPhone private account registration, login, signed activation and deletion passed
+ok   link-cover
+     Open Graph redirect, thumbnail, offline cache, stale link, fallback and manual cover checks passed
+ok   lists
+     Groups, pasted lists, status file and unsaved edit checks passed
+ok   cloudflare
+     Cloudflare checkout, local prices, sign-in, activation and restart checks passed
+ok   pricing
+     Country price checks passed
+ok   plans
+     Daily limit, recovery, rollover and plan checks passed
+ok   locale
+     Country, language, persistence and rotation checks passed
+ok   pricing-page
+     Pricing page layouts, accessibility, sign-in, payment retry, receipt and disabled states passed
+ok   recovery
+     Greeting, storage warning and locked photo checks passed
+ok   upgrade
+     Upgrade, audience, studio, interruption and recovery tests passed
+
+All suites passed
+
+Additional cases
+PASS Older WebView APIs allow onboarding and contact review without motion
+PASS Cold dashboard starts with the saved event and no entrance animations
+PASS A locked cold start conceals guest data through a cancelled unlock
+PASS Revoked contacts access preserves existing guests and offers manual entry
+PASS Interrupted import cannot commit the preview on restart
+PASS An unsaved change retries after storage recovers
+PASS Cancelling contact selection keeps guests and permits retry
+PASS Unavailable system picker suggests manual entry without requesting permission
+PASS Contact picker results stay private until unlock
+PASS Alternate number is passed to WhatsApp
+PASS List shows remembered destination before sending
+PASS Removed alternate disappears from CSV
+PASS Removed alternate cannot be used on a new draft
+PASS Changing name updates default greeting
+PASS Changed greeting does not silently send outdated personal salutation
+PASS Changed event URL prompts review of personal message
+PASS A different URL sharing a prefix does not suppress the event URL
+PASS Same-name import counts two changed records
+PASS Repeated import with no changes adds nobody
+PASS Paste preserves two formatted US numbers separated by a space
+PASS Paste preserves comma-separated numbers
+PASS Invalid pasted rows appear in review
+PASS Cancel import leaves data intact
+PASS Re-adding removed guest retains status
+PASS Delete contact removes status and preferences for both events
+PASS Draft recovery retains changes made to membership
+PASS Backup preserves long accepted message including final link
+PASS Unsaved manual entry survives app lock and unlock
+PASS Event editor retains unsaved fields across lock
+PASS Archive and restore preserve progress
+PASS Failed draft on both clients leaves quota and status unchanged
+PASS Repeated foreground counts one draft
+PASS Lifetime owner is not prompted to buy Lifetime again
+PASS Active pass owner can upgrade to Lifetime
+PASS iPhone restore remains available without product prices
+PASS iPhone restore button sends correct bridge action with offers
+PASS Export uses the selected event even when another event is open
+PASS Legacy preferences are cleaned on load and backup
+PASS Cancelled sync never invalidates messages, committed rename does
+PASS Correct URL with punctuation appears only once
+PASS A cancelled unlock keeps the contact draft private and recoverable
+PASS Lifetime rejects a stale purchase tap
+PASS Restoring expired passes never claims paid access
+PASS Restoring active and expired purchases chooses the active one
+PASS Pending payment and duplicate callbacks do not grant a plan
+PASS iPhone restore distinguishes errors from no purchases
+PASS Crest is embedded and decodes without file access
+PASS English and Arabic main screens fit 375x730
+PASS English and Arabic main screens fit 820x375
+PASS Site demo, screen selector and local links at 320
+PASS Site demo, screen selector and local links at 390
+PASS Site demo, screen selector and local links at 1280
+{ passed: 52, failed: 0 }
+
+Android 15 local upgrade using matching test signatures before the last CSS change
+16 to 17 retained synthetic guest data. After restoring the last skipped guest, restarting and choosing Continue, the corrected build opened Pending with the selected alternate number and all ten free actions.
+
+Android 17 signed APK · empty dashboard · same emulator and profile · six seconds idle after gfxinfo reset
+Before removal of the animation — Total frames rendered: 280
+After removal of the animation — Total frames rendered: 0
+
+Android 17 · final dashboard
+Run 0 (zero is warm-up)
+12-30 12:07:00.213   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +583ms
+TotalTime: 259
+Total frames rendered: 22
+Janky frames: 7 (31.82%)
+50th percentile: 18ms
+90th percentile: 150ms
+Run 1 (zero is warm-up)
+12-30 12:07:08.913   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +815ms
+TotalTime: 208
+Total frames rendered: 22
+Janky frames: 8 (36.36%)
+50th percentile: 17ms
+90th percentile: 200ms
+Run 2 (zero is warm-up)
+12-30 12:07:17.466   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +973ms
+TotalTime: 290
+Total frames rendered: 22
+Janky frames: 8 (36.36%)
+50th percentile: 17ms
+90th percentile: 200ms
+Run 3 (zero is warm-up)
+12-30 12:07:25.698   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +735ms
+TotalTime: 204
+Total frames rendered: 21
+Janky frames: 7 (33.33%)
+50th percentile: 18ms
+90th percentile: 150ms
+
+Android 17 · dashboard before animation removal
+Run 0 (zero is warm-up)
+12-30 12:04:07.954   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +852ms
+TotalTime: 387
+Total frames rendered: 312
+Janky frames: 14 (4.49%)
+50th percentile: 28ms
+90th percentile: 38ms
+Run 1 (zero is warm-up)
+12-30 12:04:16.721   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +959ms
+TotalTime: 218
+Total frames rendered: 347
+Janky frames: 46 (13.26%)
+50th percentile: 36ms
+90th percentile: 48ms
+Run 2 (zero is warm-up)
+12-30 12:04:24.674   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +442ms
+TotalTime: 311
+Total frames rendered: 347
+Janky frames: 44 (12.64%)
+50th percentile: 36ms
+90th percentile: 48ms
+Run 3 (zero is warm-up)
+12-30 12:04:33.321   632   652 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +530ms
+TotalTime: 428
+Total frames rendered: 326
+Janky frames: 61 (18.71%)
+50th percentile: 38ms
+90th percentile: 48ms
+
+Android 17 · first run screen before both fixes
+Run 0 (zero is warm-up)
+12-30 11:53:25.967   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +731ms
+TotalTime: 476
+Total frames rendered: 8
+Janky frames: 6 (75.00%)
+50th percentile: 133ms
+90th percentile: 2550ms
+Run 1 (zero is warm-up)
+12-30 11:53:34.951   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +1s3ms
+TotalTime: 322
+Total frames rendered: 22
+Janky frames: 7 (31.82%)
+50th percentile: 18ms
+90th percentile: 250ms
+Run 2 (zero is warm-up)
+12-30 11:53:43.046   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +559ms
+TotalTime: 393
+Total frames rendered: 20
+Janky frames: 6 (30.00%)
+50th percentile: 19ms
+90th percentile: 200ms
+Run 3 (zero is warm-up)
+12-30 11:53:51.978   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +944ms
+TotalTime: 236
+Total frames rendered: 22
+Janky frames: 9 (40.91%)
+50th percentile: 30ms
+90th percentile: 150ms
+Run 4 (zero is warm-up)
+12-30 11:53:59.948   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +497ms
+TotalTime: 333
+Total frames rendered: 21
+Janky frames: 8 (38.10%)
+50th percentile: 26ms
+90th percentile: 150ms
+Run 5 (zero is warm-up)
+12-30 11:54:09.088   645   665 I ActivityTaskManager: Fully drawn app.inviteall.mobile/.MainActivity: +1s83ms
+TotalTime: 267
+Total frames rendered: 21
+Janky frames: 8 (38.10%)
+50th percentile: 30ms
+90th percentile: 250ms
+
+iPhone 17e iOS 27.0 · UI test with final web files
+    t =    10.64s Swipe up Target Application 'app.inviteall.mobile'
+    t =    12.34s Tap "Get started" Button
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.573 (18.603) seconds
+** TEST SUCCEEDED **
+
+iOS 27 simulator · Release · elapsed seconds include screenshot capture and encoding
+The final number in each image name is the requested sample offset in seconds.
+Transient blank or partial renders occurred during launch under high host load.
+All three final runs showed complete content by the sample requested at four seconds.
+These are screenshots, not a time-to-first-frame benchmark.
+
+0 light launch command returned 0.12
+0 light sample-0-1.png 1.67 s 71030 bytes
+0 light sample-0-2.png 2.51 s 68658 bytes
+0 light sample-0-4.png 5.46 s 1317488 bytes
+1 dark launch command returned 0.14
+1 dark sample-1-1.png 1.63 s 70394 bytes
+1 dark sample-1-2.png 2.47 s 1365042 bytes
+2 light launch command returned 0.16
+2 light sample-2-1.png 1.66 s 69677 bytes
+2 light sample-2-2.png 2.53 s 1277413 bytes
+
+0 light launch command returned 0.16
+0 light settled-0-2.png 2.44 s 67343 bytes
+0 light settled-0-4.png 5.49 s 1312981 bytes
+1 dark launch command returned 0.16
+1 dark settled-1-2.png 2.45 s 956698 bytes
+1 dark settled-1-4.png 5.43 s 1362557 bytes
+2 light launch command returned 0.12
+2 light settled-2-2.png 3.46 s 1310923 bytes
+
+Separate iOS test builds before both web fixes · local purchases and missing clients on corrected rerun
+saved
+free [2,"free",false]
+pass [2,"pass",true]
+lifetime [2,"lifetime",true]
+initial refund lifetime pass
+refund lifetime [2,"pass",true]
+initial refund pass free
+refund pass [2,"free",false]
+saved
+saved
+saved
+saved
+missing client 0 [true,true,0,10,true,true]
+saved
+saved
+missing client 1 [true,true,0,10,true,true]
+done
+
+Contact permission callbacks on isolated test build
+denied
+contacts
+denied
+
+Read-only endpoint checks
+200 https://inviteall.app/ OK
+200 https://inviteall.app/privacy/ OK
+200 https://pay.inviteall.app/ OK
+200 https://pay.inviteall.app/account OK
+200 https://pay.inviteall.app/private OK
+200 https://pay.inviteall.app/connected OK
+200 https://pay.inviteall.app/config OK
+200 https://play.google.com/store/apps/details?id=app.inviteall.mobile OK
+200 https://apps.apple.com/app/id6849590804 OK
+
+ARCHIVED · Earlier builds and launch experiments · All hashes below are superseded
+InviteAll · 30 December 2026 · Launch revision
+npm notice run inviteall-mobile@0.6.0 test
+npm notice run node tests/run.cjs
+ok   checkout
+     Checkout, Google accounts, webhook, recovery, refund and activation checks passed
+     Local price checks passed
+     Payment outage and page protection checks passed
+ok   contacts
+     Large import, reload, navigation, scrolling, search and selection passed
+ok   backup
+     Backup contents, encryption, restore, lock and hostile file checks passed
+ok   flows
+     Offline UI and bridge contract tests passed
+ok   accessibility
+     Light and dark English and Arabic accessibility and touch targets passed on 16 screens
+ok   iphone
+     iPhone private account registration, login, signed activation and deletion passed
+ok   countries
+     Country search and selection checks passed
+ok   link-cover
+     Open Graph redirect, thumbnail, offline cache, stale link, fallback and manual cover checks passed
+ok   interactions
+     Sheet drag, editor, selection, milestone, validation and reduced-motion checks passed
+ok   lists
+     Groups, pasted lists, status file and unsaved edit checks passed
+ok   pricing
+     Country price checks passed
+ok   recovery
+     Greeting, storage warning and locked photo checks passed
+ok   upgrade
+     Upgrade, audience, studio, interruption and recovery tests passed
+ok   locale
+     Country, language, persistence and rotation checks passed
+ok   plans
+     Daily limit, recovery, rollover and plan checks passed
+ok   cloudflare
+     Cloudflare checkout, local prices, sign-in, activation and restart checks passed
+
+All suites passed
+PASS Older WebView APIs allow onboarding and contact review without motion
+PASS Cold dashboard starts with the saved event and no entrance animations
+PASS A locked cold start conceals guest data through a cancelled unlock
+PASS Revoked contacts access preserves existing guests and offers manual entry
+PASS Interrupted import cannot commit the preview on restart
+PASS An unsaved change retries after storage recovers
+PASS Cancelling contact selection keeps guests and permits retry
+PASS Unavailable system picker suggests manual entry without requesting permission
+PASS Contact picker results stay private until unlock
+PASS Alternate number is passed to WhatsApp
+PASS List shows remembered destination before sending
+PASS Removed alternate disappears from CSV
+PASS Removed alternate cannot be used on a new draft
+PASS Changing name updates default greeting
+PASS Changed greeting does not silently send outdated personal salutation
+PASS Changed event URL prompts review of personal message
+PASS A different URL sharing a prefix does not suppress the event URL
+PASS Same-name import counts two changed records
+PASS Repeated import with no changes adds nobody
+PASS Paste preserves two formatted US numbers separated by a space
+PASS Paste preserves comma-separated numbers
+PASS Invalid pasted rows appear in review
+PASS Cancel import leaves data intact
+PASS Re-adding removed guest retains status
+PASS Delete contact removes status and preferences for both events
+PASS Draft recovery retains changes made to membership
+PASS Backup preserves long accepted message including final link
+PASS Unsaved manual entry survives app lock and unlock
+PASS Event editor retains unsaved fields across lock
+PASS Archive and restore preserve progress
+PASS Failed draft on both clients leaves quota and status unchanged
+PASS Repeated foreground counts one draft
+PASS Lifetime owner is not prompted to buy Lifetime again
+PASS Active pass owner can upgrade to Lifetime
+PASS iPhone restore remains available without product prices
+PASS iPhone restore button sends correct bridge action with offers
+PASS Export uses the selected event even when another event is open
+PASS Legacy preferences are cleaned on load and backup
+PASS Cancelled sync never invalidates messages, committed rename does
+PASS Correct URL with punctuation appears only once
+PASS A cancelled unlock keeps the contact draft private and recoverable
+PASS Lifetime rejects a stale purchase tap
+PASS Restoring expired passes never claims paid access
+PASS Restoring active and expired purchases chooses the active one
+PASS Pending payment and duplicate callbacks do not grant a plan
+PASS iPhone restore distinguishes errors from no purchases
+PASS Crest is embedded and decodes without file access
+PASS English and Arabic main screens fit 375x730
+PASS English and Arabic main screens fit 820x375
+PASS Site demo, screen selector and local links at 320
+PASS Site demo, screen selector and local links at 390
+PASS Site demo, screen selector and local links at 1280
+{ passed: 52, failed: 0 }
+found 0 vulnerabilities
+Android debug and release lint
+No issues found.
+No issues found.
+BUILD SUCCESSFUL in 1s
+jar signed.
+jar verified.
+iOS simulator and device compilation, archive and App Store export
+** BUILD SUCCEEDED **
+** BUILD SUCCEEDED **
+** ARCHIVE SUCCEEDED **
+** EXPORT SUCCEEDED **
+build/launch/ipa/Payload/InviteAll.app: valid on disk
+build/launch/ipa/Payload/InviteAll.app: satisfies its Designated Requirement
+build/gradle/outputs/apk/release/InviteAll-release-unsigned.apk 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/gradle/outputs/bundle/release/InviteAll-release.aab 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/Play-test.apk 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/InviteAll.aab 0.7.3 17 API 37 Fragment 1.9.2 51 matching assets
+build/qa/ios-device/Build/Products/Release-iphoneos/InviteAll.app 1.1.1 21 51 matching assets
+build/readiness/ios-sim/Build/Products/Release-iphonesimulator/InviteAll.app 1.1.1 21 51 matching assets
+build/launch/InviteAll.xcarchive/Products/Applications/InviteAll.app 1.1.1 21 51 matching assets
+build/launch/ipa/Payload/InviteAll.app 1.1.1 21 51 matching assets
+SHA-256
+38398b6191c1442a3be612341b536dd2a09a74bbf61f4734abfafa3c3799e44f  build/InviteAll.aab
+4c4ff96fb8633094fbefd0cdea8ca09580b96fc79c7607ec37d799e4e5150507  build/Play-test.apk
+51e8cdeef9f7775256061dc06d77e95416b1ca1efd2b62da40e1608fd26cf501  build/InviteAll.ipa
+Android 17 cold starts excluding warm-up · software rendering
+animated activity_ms fully_drawn_ms rendered missed
+1 372 505 137 76
+2 459 815 130 94
+3 443 553 136 79
+4 727 1087 130 88
+5 602 762 132 82
+median 459 762 132 82
+pooled missed 63.01%
+static activity_ms fully_drawn_ms rendered missed
+1 304 455 21 8
+2 286 419 21 8
+3 300 972 20 11
+4 345 442 21 6
+5 329 1050 21 7
+median 304 455 21 8
+pooled missed 38.46%
+static-after-compatibility activity_ms fully_drawn_ms rendered missed
+1 231 1041 22 9
+2 268 938 22 9
+3 292 1085 22 8
+4 302 513 20 10
+5 248 1087 20 13
+median 268 1041 22 9
+pooled missed 46.23%
+Local StoreKit XCTest · iOS 27 · isolated test build
+  "failedTests" : 0,
+  "passedTests" : 1,
+  "result" : "Passed",
+  "totalTestCount" : 1
+saved
+free [2,"free",false]
+pass [2,"pass",true]
+lifetime [2,"lifetime",true]
+refund lifetime [2,"pass",true]
+refund pass [2,"free",false]
+done
+contacts auth status 2
+denied
+contacts auth status 3
+contacts
+contacts auth status 3
+contacts
+contacts auth status 2
+denied
+Contact status 2 means denied and 3 means authorized. The limited simulator setting also returned 3.
+
+Scope and observations
+Android 11 API 30, WebView 83. The original candidate failed on logical assignment and String.replaceAll. Signed compatibility build completed setup, US selection, permission grant, preview and import. Both numbers remained after revocation and process restart. No uncaught JavaScript exceptions in the repeat run.
+Android 17 API 37. The two missing messaging clients left quota at 10 and status pending. No message sent. With two simulators under load, one input ANR showed a renderer wait in the emulator graphics pipe. After reboot without the iPhone simulator the password and restore sequence completed without a logged crash or ANR.
+Android 17 dashboard sample with synthetic data, fully drawn in 544 ms on warm-up and 1844 ms with other build tasks running.
+iPhone 17e simulator, iOS 27. Local StoreKit and permission tests used an isolated test host. The simulator release also launched separately and saved an encrypted snapshot. The shared compatibility updates were made afterward and both distribution packages rechecked.
+Earlier checks on 29 and 30 December
+Android 15 imported three synthetic contacts. Android 17 system picker imported two of three and preserved the selection across cancellation and restart.
+Mobile backup round trip passed between isolated Android WebView and iOS WKWebView test builds. Wrong passwords rejected. Real provider exchange remains open.
+Public site comparison matched all 17 files after publication. Only privacy/index.html changed.
+App Store Connect had 1.1 (20) published and both products approved. Crash analytics had insufficient opt-in data.
+No new app upload, live charge or external message. See PRODUCTION-READINESS.md for scope and remaining checks.
+Interleaved cold launches, original and intermediate static signed APKs. Each ran after install -r.
+pair build activity_ms fully_drawn_ms rendered missed
+1 original 363 489 119 61
+1 static 392 1098 22 10
+2 static 381 495 22 8
+2 original 339 475 139 72
+3 original 324 509 134 80
+3 static 348 540 21 9
+4 static 454 1135 21 9
+4 original 355 511 143 75
+5 original 371 517 130 82
+5 static 319 1005 22 8
+
+Android 17 virtual device PIN
+Device lock enabled. OS credential requested again on cold restart. Cancel kept guest data hidden. Correct PIN reopened My events. No biometric enrolled.
+
+Welcome rendering experiments. Selected build layer-test
+pairs/old activity_ms fully_drawn_ms total_frames missed_frames longest_unflagged_frame_ms
+1 363 489 119 61 1172
+2 339 475 139 72 118
+3 324 509 134 80 135
+4 355 511 143 75 120
+5 371 517 130 82 162
+pairs/new activity_ms fully_drawn_ms total_frames missed_frames longest_unflagged_frame_ms
+1 392 1098 22 10 601
+2 381 495 22 8 704
+3 348 540 21 9 568
+4 454 1135 21 9 671
+5 319 1005 22 8 646
+nofilter activity_ms fully_drawn_ms total_frames missed_frames longest_unflagged_frame_ms
+1 385 517 21 7 768
+2 326 511 20 7 572
+3 280 981 19 13 634
+4 413 1072 21 9 619
+5 287 585 21 10 519
+layer-test activity_ms fully_drawn_ms total_frames missed_frames longest_unflagged_frame_ms
+1 229 322 17 16 958
+2 323 477 20 7 618
+3 349 460 16 13 786
+4 266 964 21 9 551
+5 280 448 21 8 586
+art-test activity_ms fully_drawn_ms total_frames missed_frames longest_unflagged_frame_ms
+1 380 1140 22 10 619
+2 229 994 23 10 503
+3 252 1033 22 11 621
+4 280 1016 23 10 567
+5 396 1158 23 9 653

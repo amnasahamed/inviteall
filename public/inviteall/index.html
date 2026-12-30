@@ -19,10 +19,12 @@
     />
     <meta name="theme-color" content="#fff7f3" />
     <link rel="icon" href="seal.webp" />
+    <link rel="preload" as="font" type="font/woff2" href="cormorant-garamond-latin-600-normal.woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <script defer src="page.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <defs>
         <symbol id="arrow" viewBox="0 0 24 24">
@@ -34,6 +36,18 @@
             stroke-width="1.8"
             d="M4 12h16m-7-7 7 7-7 7"
           />
+        </symbol>
+        <symbol id="signal" viewBox="0 0 71 14" fill="currentColor">
+          <rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="1" width="3" height="12" rx="1"/>
+          <path d="M23 4Q32-3 41 4L39 6Q32 1 25 6ZM26 7Q32 2.5 38 7L36 9Q32 6 28 9ZM29 10Q32 8 35 10L32 13Z"/>
+          <rect x="46" y="1.5" width="22" height="11" rx="3" stroke="currentColor" opacity=".56" fill="none"/>
+          <rect x="47.5" y="3" width="19" height="8" rx="1.6"/><path d="M69.5 5q3 2 0 4Z"/>
+        </symbol>
+        <symbol id="send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 3 3 10l8 3 3 8 7-18ZM11 13 21 3"/>
+        </symbol>
+        <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m5 12 4 4L19 6"/>
         </symbol>
       </defs>
     </svg>
@@ -51,7 +65,7 @@
           ><a href="#faq">FAQ</a>
         </nav>
         <button class="pill small" data-demo>
-          Try the demo <svg><use href="#arrow" /></svg>
+          Try the demo <svg aria-hidden="true"><use href="#arrow" /></svg>
         </button>
         <button
           id="menu"
@@ -62,7 +76,7 @@
           <i></i><i></i>
         </button>
       </header>
-      <main class="wrap hero">
+      <main id="main" class="wrap hero">
         <div class="intro">
           <div class="kicker"><span></span>Wedding guest manager</div>
           <h1>Wedding invites,<br />made <em>personal.</em></h1>
@@ -74,39 +88,30 @@
             <a
               class="pill"
               href="https://play.google.com/store/apps/details?id=app.inviteall.mobile"
-              >Google Play</a
+              ><svg viewBox="0 0 24 26" aria-hidden="true" fill="currentColor"><path d="M2 2v22l11-11zM3.2.9l11 11 3-3L5 1Q4 .5 3.2.9ZM3.2 25.1l11-11 3 3L5 25q-1 .5-1.8.1ZM15.3 13l3.3-3.3 3.7 2.1q1.8 1.2 0 2.4l-3.7 2.1Z"/></svg>
+              <span><small>Get it on</small>Google Play</span></a
             ><a class="pill" href="https://apps.apple.com/app/id6849590804"
-              >App Store</a
+              ><svg viewBox="0 0 24 26" aria-hidden="true" fill="currentColor"><path d="M16.8 1c.1 1.5-.6 3-1.5 4.1-1.1 1.1-2.3 1.8-3.7 1.7-.1-1.5.6-2.9 1.5-3.9C14 1.9 15.6 1.1 16.8 1Zm4.7 17.7c-.4 1.3-1.1 2.5-2 3.8-1 1.5-2 2.4-3.4 2.4-1.5 0-2.2-.9-4-.9-1.7 0-2.6.9-3.9.9-1.5.1-2.6-1.2-3.6-2.6-2.9-4-4.3-10.2-.9-13.5 1.1-1.2 2.7-1.9 4.4-1.9 1.5 0 3.1 1.1 4 1.1.9 0 2.9-1.3 4.7-1.2 1.1 0 3.1.4 4.4 2.3-3.9 2.2-3.7 7.5.3 9.6Z"/></svg>
+              <span><small>Download on the</small>App Store</span></a
             >
           </div>
           <div class="actions">
             <button class="textlink" data-demo>
-              Try the demo <svg><use href="#arrow" /></svg></button
+              Try the demo <svg aria-hidden="true"><use href="#arrow" /></svg></button
             ><a href="#how"
-              >How it works <svg><use href="#arrow" /></svg
+              >How it works <svg aria-hidden="true"><use href="#arrow" /></svg
             ></a>
           </div>
         </div>
         <div class="art">
-          <img src="letter.webp" alt="" class="letter" fetchpriority="high" />
-          <svg
-            class="heart"
-            viewBox="0 0 154 108"
-            fill="none"
-            stroke="#c94a55"
-            stroke-width="2.3"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 51c18-9 61 2 47 17C36 84 23 45 81 39c18-2 35-1 46-13 23-29-16-31-23-1C99 5 76 10 84 27c8 18 32 27 66 60"
-            />
-          </svg>
-          <button class="phone" data-demo aria-label="Try the Quick Send demo">
-            <img
-              src="1.webp"
-              alt="Quick Send preview of a personalized invitation for Daniel"
-            />
+          <img src="letter.webp" alt="" class="letter" width="1254" height="1254" fetchpriority="high" />
+          <button class="phone" data-demo aria-label="Try Quick Send with sample guests">
+            <span class="glass">
+              <span class="status" aria-hidden="true">9:41<i></i><svg aria-hidden="true"><use href="#signal"/></svg></span>
+              <img fetchpriority="high" src="3.webp" width="1170" height="2304"
+                alt="InviteAll dashboard for Lana and Adam’s wedding, with 8 guests pending" />
+              <span class="home-indicator" aria-hidden="true"></span>
+            </span>
           </button>
         </div>
       </main>
@@ -118,37 +123,40 @@
       </div>
       <div class="tour">
         <div class="stage">
-          <img
-            id="screen"
-            src="3.webp"
-            alt="InviteAll event dashboard"
-            loading="lazy"
-          />
+          <div class="phone">
+            <span class="glass">
+              <span class="status" aria-hidden="true">9:41<i></i><svg aria-hidden="true"><use href="#signal"/></svg></span>
+              <img id="screen" loading="lazy" src="3.webp" width="1170" height="2304"
+                alt="InviteAll dashboard for Lana and Adam’s wedding, with 8 guests pending" />
+              <span class="home-indicator" aria-hidden="true"></span>
+            </span>
+          </div>
         </div>
         <div class="steps">
-          <button data-screen="3" aria-pressed="true">
-            <span>01</span><b>Add your wedding</b
+          <button data-screen="3" aria-controls="screen" aria-pressed="true">
+            <span>01</span><strong>Wedding</strong><b>Add your wedding</b
             ><small
               >Paste your invitation link, add the date and write a message in
               English or Arabic.</small
             >
           </button>
-          <button data-screen="2" aria-pressed="false">
-            <span>02</span><b>Choose your guests</b
+          <button data-screen="2" aria-controls="screen" aria-pressed="false">
+            <span>02</span><strong>Guests</strong><b>Choose your guests</b
             ><small
               >Import contacts or add names by hand. Group friends and family,
               then choose who to invite.</small
             >
           </button>
-          <button data-screen="1" aria-pressed="false">
-            <span>03</span><b>Send one at a time</b
+          <button data-screen="1" aria-controls="screen" aria-pressed="false">
+            <span>03</span><strong>Quick Send</strong><b>Send one at a time</b
             ><small
               >Review each draft in WhatsApp or WhatsApp Business. Tap Send
               there, then come back for the next guest.</small
             >
           </button>
+          <small class="step-description" aria-live="polite"></small>
           <button class="textlink" data-demo>
-            Try it with sample guests <svg><use href="#arrow" /></svg>
+            Try it with sample guests <svg aria-hidden="true"><use href="#arrow" /></svg>
           </button>
         </div>
       </div>
@@ -176,7 +184,7 @@
             number and message with the app you chose.
           </p>
           <a class="textlink" href="privacy/"
-            >Read our privacy policy <svg><use href="#arrow" /></svg
+            >Read our privacy policy <svg aria-hidden="true"><use href="#arrow" /></svg
           ></a>
         </div>
       </div>
@@ -238,11 +246,11 @@
         ><a href="mailto:hello@moregoodthings.in">Support</a>
       </div>
     </footer>
-    <dialog aria-labelledby="demo-title">
-      <button class="close" aria-label="Close demo">×</button>
-      <div class="kicker">Interactive demo</div>
+    <dialog aria-labelledby="demo-title" aria-describedby="demo-info">
+      <button class="close" aria-label="Close demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="demo-brand"><img src="Signature.svg" alt="InviteAll" width="94" height="28"><span>Demo</span></div>
       <h2 id="demo-title">Quick Send</h2>
-      <p class="hint">Sample guests only. No messages will be sent.</p>
+      <p id="demo-info">Sample guests only. No messages will be sent.</p>
       <div id="sample" aria-live="polite"></div>
     </dialog>
   </body>

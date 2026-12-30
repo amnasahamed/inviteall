@@ -176,7 +176,7 @@
 #phone :is(#app,#modal,.outShade) div.find { padding: 0 16px; }
 #phone #app .find input[type=search] {
   padding: 8px 0;
-  min-height: 40px;
+  min-height: 48px;
   border: none;
   background: transparent;
 }
@@ -184,7 +184,7 @@
 #phone label :is(input,textarea,select) { margin-top: 8px; }
 #phone option { color: var(--ink); background: var(--paper); }
 #phone :is(#app,#modal,.outShade) div.tabs { margin: 8px 0; padding: 0; gap: 0; }
-#phone .tabs button { color: var(--mute); min-height: 40px; border-radius: 16px; }
+#phone .tabs button { color: var(--mute); min-height: 48px; border-radius: 16px; }
 #phone #evForm { gap: 16px; }
 #phone #evForm .chips { gap: 8px; }
 #phone .pref + .stack { padding: 8px 0 16px; }
@@ -263,8 +263,10 @@
   position: absolute;
   inset: 0;
   background: currentColor;
-  -webkit-mask: url(art/crest.svg) center / contain no-repeat;
-  mask: url(art/crest.svg) center / contain no-repeat;
+  /* Android WebView blocks file-backed masks. Inline the bundled art/crest.svg. */
+  --crest: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20viewBox%3D%220%200%2096%2056%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%3E%3Cdefs%3E%3Cg%20id%3D%22sprig%22%3E%3Cpath%20d%3D%22M43%2053Q16%2045%2017%2016%22%20stroke-width%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M17%2020Q12%209%2019%203Q22%2011%2017%2020M18%2030Q7%2026%206%2015Q16%2019%2018%2030M23%2039Q9%2038%206%2030Q16%2030%2023%2039M31%2046Q21%2051%2013%2043Q22%2040%2031%2046M19%2032Q17%2023%2024%2018Q26%2025%2019%2032M25%2041Q21%2033%2026%2030Q30%2034%2025%2041%22%20fill%3D%22%23000%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%227%22%20cy%3D%2210%22%20r%3D%221.6%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%223%22%20cy%3D%2224%22%20r%3D%221.3%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2251%22%20r%3D%221%22%20fill%3D%22%23000%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cuse%20xlink%3Ahref%3D%22%23sprig%22%2F%3E%3Cuse%20xlink%3Ahref%3D%22%23sprig%22%20transform%3D%22translate(96)%20scale(-1%201)%22%2F%3E%3Cpath%20d%3D%22M48%200Q49%207%2054%207Q49%208%2048%2014Q47%208%2042%207Q47%207%2048%200%22%20fill%3D%22%23000%22%20stroke%3D%22none%22%2F%3E%3C%2Fsvg%3E");
+  -webkit-mask: var(--crest) center / contain no-repeat;
+  mask: var(--crest) center / contain no-repeat;
 }
 #phone #app #evForm .letterHeading {
   color: var(--tone);
@@ -649,7 +651,7 @@
 #phone #modal #shade .planOptions bdi { color: var(--accent); font-variant-numeric: tabular-nums; max-width: 44%; }
 #phone .planOptions .flip svg { width: 16px; }
 #phone #modal .planLinks:empty { display: none; }
-#phone #modal .planLinks .plain { min-height: 40px; }
+#phone #modal .planLinks .plain { min-height: 48px; }
 #phone .planLinks { margin-top: 16px; }
 #phone #toast:not(:empty) {
   left: 16px;
@@ -676,7 +678,7 @@
 #phone #app .wedding .faces .more { box-shadow: 0 2px 10px #59213314; }
 #phone #modal .station + .msg { text-align: center; }
 
-#phone #app #list .item .cta { box-shadow: none; background: var(--light); color: var(--accent); border-radius: 24px; min-height: 40px; }
+#phone #app #list .item .cta { box-shadow: none; background: var(--light); color: var(--accent); border-radius: 24px; min-height: 48px; }
 #phone #app #list .item .pill { background: #f7f1ef; color: #6a545e; }
 #phone #app .box .item .dailyLabel { width: fit-content; padding: 0; background: transparent; color: var(--mute); }
 
@@ -705,7 +707,7 @@
   background: var(--light);
   color: var(--accent);
   padding: 8px 16px;
-  min-height: 40px;
+  min-height: 48px;
   font-size: var(--meta);
   border-radius: 24px;
   box-shadow: none;
@@ -815,11 +817,97 @@
 #phone :is(button,label,nav,header,.av,img) { -webkit-touch-callout: none; }
 #phone :is(button,nav,header) { -webkit-user-select: none; user-select: none; }
 #phone :is(#modal, [data-p=settings], [data-p=setup]) .item .grow b { white-space: normal; overflow: visible; text-overflow: clip; }
-#phone #app .sticky .tabs button { min-height: 44px; }
-#phone #app .sticky .between .plain { min-width: 48px; min-height: 44px; padding-inline: 8px; }
-#phone #app #list .item .plain { min-width: 44px; padding-inline: 4px; }
-#phone #app .noteCard .plain { min-height: 44px; min-width: 44px; }
+#phone #app .sticky .tabs button { min-height: 48px; }
+#phone #app .sticky .between .plain { min-width: 48px; min-height: 48px; padding-inline: 8px; }
+#phone #app #list .item .plain { min-width: 48px; padding-inline: 4px; }
+#phone #app .noteCard .plain { min-height: 48px; min-width: 48px; }
 #phone #app .backupHint { display: flex; margin: 0 auto; }
 #phone #modal .pickChips .groupBadge { display: inline-flex; padding: 0; margin-inline-end: 8px; background: none; }
 #phone #modal .pickChips .groupBadge .av { flex: none; width: 24px; height: 24px; min-width: 0; margin-inline-start: -8px; font-size: 9px; border-radius: 50%; box-shadow: 0 0 0 1px var(--paper); }
 #phone #modal .pickChips .groupBadge .av:first-child { margin-inline-start: 0; }
+
+#phone .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#phone :is(button.round, button.plain, button.pill, button.dailyLabel, .chips button, .welcomeLocale, .portraits label) {
+  min-width: 48px;
+  min-height: 48px;
+}
+#phone .portraits label { display: grid; place-items: center; }
+#phone .portraits input { width: 100%; height: 100%; }
+#phone #app :is(button.syncInfo, .item button.grow), #phone summary { min-height: 48px; }
+
+/* Keep invitation stationery and the user's photos in their original colors. */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; }
+  body { background: #1b1519; }
+  #phone {
+    color-scheme: dark;
+    --canvas: #1b1519;
+    --paper: #292126;
+    --light: #402735;
+    --line: #54434c;
+    --ink: #fff7f9;
+    --mute: #d5c2cc;
+    --accent: #ffaccb;
+    --primary: #a51b50;
+    --pending: #866e79;
+    --shadow: none;
+  }
+  #phone #app[data-p]:not([data-p=welcome]) {
+    --ink: #fff7f9;
+    background: var(--canvas);
+  }
+  #phone #app[data-p=welcome] {
+    background: radial-gradient(ellipse at 50% 36%, #472330, transparent 55%), var(--canvas);
+  }
+  #phone .logo { filter: brightness(0) invert(1); }
+  #phone #app :is(nav,.foot,.privacyCard,.setup .outline,.sticky .round),
+  #phone #app[data-p] header .round, #phone #app .wedding > .round {
+    background: var(--paper);
+  }
+  #phone :is(#app,#modal,.outShade) :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select,.find,.tabs),
+  #phone #app .sticky :is(.find,.tabs) {
+    background: var(--canvas);
+    border-color: var(--line);
+  }
+  #phone :is(input,textarea)::placeholder { color: var(--mute); }
+  #phone :is(#app,#modal) .tabs .on, #phone #modal label.check:has(input:checked),
+  #phone #app .dailyLabel, #phone #modal #shade .planOptions .lifetime,
+  #phone #app #list .item .pill {
+    background: var(--light);
+    color: var(--ink);
+  }
+  #phone #app .wedding .pad > .between button { color: var(--accent); }
+  #phone :is(.warn,#issue,.error) { color: #ffb7bb; }
+  #phone #issue:not(:empty), #phone .warn { background: #4d222c; }
+  #phone .msg.bubble { background: #17352b; }
+  #phone :is(.station,.letterHeading,.noteCard,.themes button) {
+    --ink: #2e2027;
+    --mute: #71616a;
+    --accent: #a51b50;
+    --wine: var(--accent);
+    --light: #f9eff1;
+  }
+  #phone #app[data-p] h1 { color: var(--ink); }
+}
+
+/* The original Android 11 WebView predates dynamic viewport units and inset. */
+@supports not (height: 100dvh) {
+  html, body, #phone { height: 100%; }
+  #app[aria-hidden=true] { pointer-events: none; }
+  #phone .countries { max-height: 49vh; }
+  .stationery { width: min(100%, 40vh, 360px); }
+}
+@supports not (inset: 0) {
+  #shade, .outShade, .portraitRing, .reviewDial svg, .station img, .portraits input {
+    top: 0; right: 0; bottom: 0; left: 0;
+  }
+  dialog { top: auto; right: 0; bottom: 0; left: 0; }
+  .satellite { top: 0; right: 42%; bottom: 0; left: 42%; }
+  .stationery:before { top: 6%; right: 6%; bottom: 6%; left: 6%; }
+  .stationery:after { top: 19%; right: 19%; bottom: 19%; left: 19%; }
+}
+@supports not (aspect-ratio: 1) {
+  .stationery { height: min(40vh, 360px, calc(100vw - 48px)); }
+  .satellite .av.face { height: 16%; }
+  .reviewDial { height: min(29vw, 136px); }
+}

@@ -51,6 +51,10 @@ function expiryDate() {
     { day: "numeric", month: "short", year: "numeric" },
   );
 }
+function canBuyPlan(name) {
+  if (name === "lifetime") return plan()?.plan !== "lifetime";
+  return name === "pass" && !unlimited();
+}
 function offerButtons() {
   const label = {
     pass: t("Wedding Pass · 90 days", "باقة الزفاف · 90 يومًا"),
@@ -58,7 +62,7 @@ function offerButtons() {
   };
   // The store supplies the price in the buyer's own currency.
   return Object.keys(storeIds)
-    .filter((name) => name === "lifetime" || !unlimited())
+    .filter(canBuyPlan)
     .map((name) => {
       const offer = shop.offers.find((o) => o.id === storeIds[name]);
       return offer
@@ -78,7 +82,7 @@ function setBuying(on) {
   document.querySelectorAll("#modal .offer").forEach((b) => (b.disabled = on));
 }
 function buyPlan(name) {
-  if (buying) return;
+  if (buying || !canBuyPlan(name)) return;
   setBuying(true);
   native("buy", {
     id: storeIds[name],
@@ -94,6 +98,15 @@ function receiveStore(value) {
 function receivePurchase(result) {
   setBuying(false);
   if (blocked || result === "cancelled" || result === "done") return;
+  if (result === "restored") {
+    // StoreKit can return a non-renewing pass after its 90 days have ended.
+    const plans = storePlans();
+    if (plans.some(running)) return toast(t("Purchases restored", "تمت استعادة المشتريات"));
+    if (plans.length) return toast(t("Your Wedding Pass has expired.", "انتهت صلاحية باقة الزفاف."));
+    result = "nothing";
+  }
+  if (result === "restoreFailed")
+    return toast(t("Couldn’t restore purchases. Check your connection and try again.", "تعذّرت استعادة المشتريات. تحقق من اتصالك وحاول مجددًا."));
   toast(
     result === "pending"
       ? t(
@@ -200,7 +213,7 @@ function showPlan() {
       (expired
         ? `<p>${t("Your Wedding Pass ended on ", "انتهت باقة الزفاف في ") + expiryDate()}.</p>`
         : "") +
-      `<p class="planTerms">${paid ? t("Your plan is active on this phone and works offline.", "خطتك مفعّلة على هذا الهاتف وتعمل دون اتصال.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
+      `<p class="planTerms">${paid ? t("Your plan works offline. Gift access is checked when online.", "تعمل خطتك دون اتصال. نتحقق من صلاحية الهدايا عند الاتصال بالإنترنت.") : t("You get 10 free invitations a day across all events. Each WhatsApp draft counts when you return, including resends. If you cancel, tap Undo within five seconds.", "لديك 10 دعوات مجانية يوميًا لجميع المناسبات. تُحتسب كل مسودة عند العودة من واتساب، بما فيها إعادة الإرسال. إذا ألغيت، اضغط على تراجع خلال خمس ثوانٍ.")}</p>` +
       `<div class=planLinks>` +
       (offers && !paid
         ? ""
@@ -221,7 +234,7 @@ function showPlan() {
             "plain",
           )
         : "") +
-      (isIphone() && offers
+      (isIphone()
         ? btn(
             t("Restore purchases", "استعادة المشتريات"),
             "native('restore')",
@@ -248,7 +261,7 @@ function showPlan() {
 // Store rules: only the store's own prices may appear in the app. Never mention
 // the website's prices or that a plan can be bought there.
 function installId() {
-  state.installId ||= Array.from(
+  if (!state.installId) state.installId = Array.from(
     crypto.getRandomValues(new Uint8Array(12)),
     (x) => x.toString(16).padStart(2, "0"),
   ).join("");
@@ -302,34 +315,90 @@ async function readCode(snapshot, code) {
   );
   if (!parts || (parts[1] === "lifetime") !== (parts[2] === "0")) return null;
   const [clean, plan, expires, sig] = parts;
+  if (snapshot.revokedCodes?.includes(clean)) return null;
+  const ok = await verifyPlanSignature(sig, ["v2", snapshot.installId, plan, expires]);
+  return ok ? { snapshot, plan, expires: +expires, code: clean } : null;
+}
+async function verifyPlanSignature(sig, fields) {
   try {
     const key = await crypto.subtle.importKey(
-      "jwk",
-      activation.key,
-      { name: "ECDSA", namedCurve: "P-256" },
-      false,
-      ["verify"],
+      "jwk", activation.key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
     );
-    const ok = await crypto.subtle.verify(
-      { name: "ECDSA", hash: "SHA-256" },
-      key,
-      Uint8Array.from(atob(sig), (c) => c.charCodeAt(0)),
-      new TextEncoder().encode(
-        ["InviteAll", activation.mode, "v2", snapshot.installId, plan, expires].join(":"),
-      ),
+    return await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" }, key,
+      Uint8Array.from(atob(sig), c => c.charCodeAt(0)),
+      new TextEncoder().encode(["InviteAll", activation.mode, ...fields].join(":")),
     );
-    return ok ? { snapshot, plan, expires: +expires, code: clean } : null;
   } catch {
-    return null;
+    return false;
   }
 }
+
+// Only a signed decision for this exact installation, code and request may
+// take away offline access. No guest data ever enters the native request.
+let checkingPlan = null, statusTimer, statusRetry = 15000, planPaused = false;
+function stopPlanCheck() {
+  clearTimeout(statusTimer);
+  checkingPlan = null;
+}
+function checkPlan(reconnect = false) {
+  if (blocked || !ready || planPaused || !canSignIn() || access?.snapshot !== state ||
+      !running(access) || !access.code || state.planCode !== access.code) return;
+  if (!reconnect && checkingPlan?.target === access) return;
+  stopPlanCheck();
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    x => x.toString(16).padStart(2,"0")).join("");
+  checkingPlan = { nonce, target:access };
+  statusTimer = setTimeout(() => planResponse({nonce}), 20000);
+  native("checkPlan", { nonce, device:state.installId, code:access.code });
+}
+async function planResponse(result) {
+  const request = checkingPlan;
+  if (!request || request.nonce !== result?.nonce) return;
+  const { nonce, target } = request;
+  const device = target.snapshot.installId;
+  const matches = () => request === checkingPlan && target === access &&
+    state === target.snapshot && state.planCode === target.code && state.installId === device;
+  if (!matches()) return;
+  const { status, proof, replacement } = result;
+  if (status === "revoked" && typeof replacement === "string" &&
+      await verifyPlanSignature(proof, ["revoked",device,nonce,target.code,replacement])) {
+    const next = replacement ? await readCode(target.snapshot, replacement) : null;
+    if (!matches()) return;
+    if (!replacement || (next && next.code !== target.code)) {
+      stopPlanCheck();
+      statusRetry = 15000;
+      if (!state.revokedCodes) state.revokedCodes = [];
+      state.revokedCodes.push(target.code);
+      access = next;
+      if (next) state.planCode = next.code;
+      else delete state.planCode;
+      save();
+      if (!blocked) {
+        refreshPlan();
+        if (el("planMeter")) showPlan();
+        toast(unlimited() ? t("Your premium plan has changed.", "تغيّرت خطتك المميزة.")
+          : t("Your complimentary access has ended.", "انتهت صلاحية خطتك المجانية."));
+      }
+      if (next) checkPlan();
+      return;
+    }
+  }
+  if (!matches()) return;
+  stopPlanCheck();
+  const success = status === "unchanged";
+  statusTimer = setTimeout(checkPlan, success ? 300000 : statusRetry);
+  statusRetry = success ? 15000 : Math.min(300000, statusRetry * 2);
+}
 async function restorePlan() {
+  stopPlanCheck();
   const snapshot = state;
   access = null;
   const found = await readCode(snapshot, snapshot.planCode);
   if (found && state === snapshot && !access) {
     access = found;
     refreshPlan();
+    checkPlan();
   }
 }
 async function applyCode() {
@@ -341,7 +410,7 @@ async function applyCode() {
 async function acceptCode(code) {
   const snapshot = state;
   const found = await readCode(snapshot, code);
-  if (!found || state !== snapshot)
+  if (!found || state !== snapshot || snapshot.revokedCodes?.includes(found.code))
     return t(
       "This code doesn’t match this phone. Check that you copied all of it.",
       "الرمز لا يطابق هذا الهاتف. تأكد من نسخه كاملًا.",
@@ -353,6 +422,7 @@ async function acceptCode(code) {
   if (access?.snapshot !== snapshot || better(found, access) === found) {
     access = found;
     snapshot.planCode = found.code;
+    checkPlan();
   }
   save();
   if (!blocked) render();
@@ -383,6 +453,9 @@ function privacyPolicy() {
     "If you use an activation code, it is tied to a random installation ID that you choose to share. The ID contains no contact or guest details. The app checks the code on your device. Your plan and ID stay on this phone if you delete your other data.",
     "إذا استخدمت رمز تفعيل، فهو مرتبط بمعرّف تثبيت عشوائي تختار مشاركته. لا يحتوي المعرّف على بيانات جهات الاتصال أو الضيوف. يتحقق التطبيق من الرمز على جهازك. تبقى خطتك ومعرّفك على هذا الهاتف إذا حذفت بياناتك الأخرى."
     )+"</p>" : "")+(canSignIn() ? "<p>"+t(
+    "For an account plan or activation code, the app sends your random installation ID and signed code to InviteAll to check for revoked gifts when online. We keep a code fingerprint linked to the plan. No guest details are sent.",
+    "للتحقق من إلغاء الخطط المُهداة عند الاتصال بالإنترنت، يرسل التطبيق معرّف التثبيت العشوائي ورمز التفعيل الموقّع إلى InviteAll. نحتفظ ببصمة الرمز المرتبطة بالخطة ولا نرسل بيانات الضيوف."
+    )+"</p><p>"+t(
     "Sign-in is optional. We store your Google ID and email or a private passkey identifier and public key, your plan and up to three random installation IDs for restoration. To delete the account, open Your plan and choose Manage or delete account.",
     "تسجيل الدخول اختياري. لاستعادة خطتك نحتفظ بمعرّف Google وبريدك أو معرّف مفتاح المرور ومفتاحه العام وخطتك وما يصل إلى ثلاثة معرّفات تثبيت عشوائية. لحذف الحساب، افتح خطتك واختر إدارة الحساب أو حذفه."
     )+"</p>" : "")+"<p>"+t(

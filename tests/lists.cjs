@@ -30,6 +30,26 @@ async function run() {
   const event = { id: 7, name: "Amna & Omar", arab: "", type: 0, theme: 0, lang: 0, date: "2027-05-22", url: "https://example.com/a", msg: "Dear {first_name},\n\nJoin us on {date}.\n{link}", msgAR: "", ids: [1, 2, 3], status: { 2: { s: 1, at: new Date(2027, 0, 5, 9, 7).getTime() } }, session: { page: "guests", q: "", group: 6, tab: 0 } };
   const saved = { ar: false, eid: 7, state: { guests: [g(1, "=SUM(A1)", 4), g(2, 'Sara "Su" Ali', 5), g(3, "Omar", 6)], events: [event], custom: ["College", "Gym", "Neighbours"], channel: 0, country: "AE", code: "+971", languageChosen: true, lock: false, templates: ["Hello {name} {link}"], next: 4, onboarded: true, sentTip: true } };
   try {
+    // Restoring the last reviewed guest must not strand Continue on an empty tab.
+    const resuming = await phone(saved);
+    for (const reviewed of [1, 2]) {
+      await resuming.evaluate((reviewed) => {
+        go("guests", 7);
+        ev().status[2] = { s: reviewed, at: Date.now() };
+        tab = reviewed;
+        group = 5;
+        q = "Sara";
+        go("home");
+        resume(7);
+      }, reviewed);
+      assert.equal(await resuming.evaluate("tab"), reviewed, "keep a nonempty reviewed list");
+      await resuming.evaluate(() => { mark(2, 0); go("home"); });
+      assert.match(await text(resuming, ".wedding .cta"), /Continue.*Sara.*1/);
+      await resuming.click(".wedding .cta");
+      assert.deepEqual(await resuming.evaluate("[tab, group, q, listData().map(g => g.id)]"),
+        [0, 5, "Sara", [2]], "show Pending and retain the audience");
+    }
+    await resuming.close();
     const p = await phone(saved);
     // Deleting a middle group must not move anyone into the wrong one.
     await p.evaluate(() => { go("contacts"); groupMenu(); editGroup(1); askDeleteGroup(1); deleteGroup(1); });

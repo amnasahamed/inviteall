@@ -16,6 +16,7 @@
     "deploy:pay": "wrangler deploy -c cloudflare/pay.jsonc"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "puppeteer-core": "26.3.0",
     "wrangler": "4.177.0"
   },

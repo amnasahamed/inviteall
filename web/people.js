@@ -14,10 +14,15 @@ function migrate() {
     if (!state.onboarded) state.code = "";
   }
 
+  const contacts = new Map(state.guests.map(g => [g.id, g]));
   for (const e of state.events) {
-    e.ids ??= state.guests.map((g) => g.id);
-    e.lang ??= +ar;
-    e.theme ??= 0;
+    for (const [id, number] of Object.entries(e.numbers || {})) {
+      const g = contacts.get(+id);
+      if (!g || (number !== g.phone && number !== g.alt)) delete e.numbers[id];
+    }
+    if (e.ids == null) e.ids = state.guests.map((g) => g.id);
+    if (e.lang == null) e.lang = +ar;
+    if (e.theme == null) e.theme = 0;
   }
 }
 let selection, bulkUndo, importPlan;
@@ -275,8 +280,9 @@ const countryKey = (text) =>
   searchKey(text).replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\p{L}\p{N}]/gu, "");
 let countryNames;
 function countryIndex() {
+  if (countryNames) return countryNames;
   const names = ["en", "ar"].map((l) => new Intl.DisplayNames([l], { type: "region" }));
-  return (countryNames ??= new Map(libphonenumber.getCountries().map((c) => [c,
+  return (countryNames = new Map(libphonenumber.getCountries().map((c) => [c,
     [...names.map((n) => n.of(c)), ...(countryAliases[c] || "").split(",").filter(Boolean)]
       // Arabic names are often typed without "the".
       .flatMap((label) => (/(^| )ال/.test(label) ? [label, label.replace(/(^| )ال/g, "$1")] : [label]))
@@ -320,7 +326,7 @@ function countryRank(c, query, loose) {
 function searchCountries(str) {
   const query = str.trim(), rows = [...el("choices").children];
   // Filtering reorders the rows, so remember how the full list was sorted.
-  rows.forEach((b, i) => (b.dataset.order ??= i));
+  rows.forEach((b, i) => { if (b.dataset.order == null) b.dataset.order = i; });
   const rank = (loose) => rows.map((b) => [b, query ? countryRank(b.dataset.region, query, loose) : 0]);
   let ranked = rank(false);
   // Forgive a misspelling only when nothing matches as typed.
@@ -383,13 +389,32 @@ function denied() {
       ),
   );
 }
+// Event preferences and individual messages can outlive list membership.
+function updateContactHistory(before, after) {
+  const id = before.id;
+  const changed = [0, 1].filter(lang =>
+    localName(before, lang) !== localName(after, lang) ||
+    (lang ? before.saluteAR || "" : before.salute || "") !==
+      (lang ? after.saluteAR || "" : after.salute || ""));
+  for (const event of [...state.events, state.work]) {
+    if (!event) continue;
+    const preferred = event.numbers?.[id];
+    if (preferred && preferred !== after.phone && preferred !== after.alt)
+      delete event.numbers[id];
+    for (const lang of changed)
+      if (event.personal?.[id]?.[lang]) {
+        if (!event.stale) event.stale = {};
+        event.stale[id + "-" + lang] = true;
+      }
+  }
+}
 function reviewImport(rows) {
   // Plan against a copy. No contact is committed by opening or dismissing this sheet.
   const guests = state.guests.map((g) => ({ ...g })),
     seen = new Map();
   let next = state.next;
   const added = [],
-    updates = new Set(),
+    updates = new Map(),
     duplicates = [],
     invalid = [];
   for (const g of guests)
@@ -409,12 +434,12 @@ function reviewImport(rows) {
       }
       if (r.name.trim() && g.en !== label) {
         g.en = label;
-        updates.add(label);
+        updates.set(g.id, g);
       }
       if (!g.alt && spare.length) {
         g.alt = spare.shift();
         seen.set(g.alt, g);
-        updates.add(label);
+        updates.set(g.id, g);
       }
     }
     while (spare.length) {
@@ -435,7 +460,8 @@ function reviewImport(rows) {
     guests,
     next,
     added,
-    updates: [...updates],
+    updates: [...updates.values()].map(g => name(g) + " · " + g.phone.slice(-4)),
+    changed: updates,
     duplicates,
     invalid,
   };
@@ -450,7 +476,7 @@ function detail(label, plan, key) {
 }
 function showEntries(panel) {
   const rows = panel.lastElementChild;
-  if (!panel.open) return rows.replaceChildren();
+  if (!panel.open) { rows.textContent = ""; return; }
   const key = panel.dataset.entries;
   const values = (importPlan || state.lastImport)?.[key];
   if (!values || !panel.closest("#shade")) return;
@@ -482,6 +508,8 @@ function showImport() {
 }
 function commitImport() {
   const p = importPlan;
+  for (const g of state.guests)
+    if (p.changed.has(g.id)) updateContactHistory(g, p.changed.get(g.id));
   state.next = p.next;
   state.guests = p.guests;
   document

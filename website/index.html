@@ -1,63 +1,94 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>InviteAll · Plans</title>
-  <link rel="icon" href="/icon.png" />
-  <link rel="stylesheet" href="/site.css" />
-  <main>
-    <img src="/logo.svg" width="155" alt="InviteAll" />
-    <article>
-      <img src="/icon.png" width="78" alt="" />
-      <b id="testing" hidden>TEST CHECKOUT · NO REAL PAYMENT</b>
-      <h1>Invite everyone<br />on your list.</h1>
-      <p>
-        Open unlimited wedding invitations in WhatsApp or WhatsApp Business.
-      </p>
-      <section id="soon" hidden>
-        <h2>Opening soon</h2>
-        <p>Plans aren’t on sale yet. Please check back shortly.</p>
-        <a class="google primary" href="https://inviteall.app/">See how InviteAll works</a>
-      </section>
-      <form id="checkout" hidden>
-        <fieldset class="plans" id="plans" aria-label="Plan"></fieldset>
-        <p id="who" hidden>
-          <span id="email"></span><br /><a href="#" id="signout"
-            >Use another account</a
-          >
-        </p>
-        <a class="google" id="google" href="/signin" hidden
-          >Sign in with Google</a
-        >
-        <a class="google" id="private" href="/private" hidden>Continue with a passkey</a>
-        <button id="pay" disabled>Pay</button>
-        <small
-          ><b class="note" id="android">Requires InviteAll for Android 0.7.2 or later. Before paying, check that Settings → Your plan shows Google sign-in.</b><br />One
-          payment <span id="methods">by UPI or card</span> via Razorpay. No renewal.</small
-        >
-      </form>
-      <section id="done" hidden>
-        <p id="summary"></p>
-        <p>
-          <a class="google primary" id="open" hidden>Open InviteAll to activate</a>
-          <span id="steps"
-            >On your phone, open InviteAll → Settings → Your plan → Sign in with the same account.</span
-          >
-          Your plan is saved to <span id="owner"></span>.
-        </p>
-        <small id="reference"></small>
-        <button id="another">Buy another plan</button>
-      </section>
-      <p role="status" id="feedback"></p>
-    </article>
-    <small
-      ><a href="https://inviteall.app/privacy/">Privacy policy</a> · <a href="/account">Manage account</a><br />Your guest list stays on your phone.<br />Reinstalled or changed phones?
-      Use your original Google account or passkey.<br /><a
-        href="mailto:hello@moregoodthings.in"
-        >Contact us</a
-      ></small
-    >
-  </main>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fff7f3" />
+    <title>Wedding Pass &amp; Lifetime Plans · InviteAll</title>
+    <link rel="icon" href="/seal.webp" />
+    <link rel="preload" href="/serif.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/letter.webp" as="image" media="(min-width: 881px)" />
+    <link rel="stylesheet" href="/plans.css" />
+  </head>
+  <body>
+    <a class="skip" href="#options">Skip to plans</a>
+    <header>
+      <a class="brand" href="https://inviteall.app/">
+        <img src="/seal.webp" width="44" height="44" alt="" />
+        <img src="/logo.svg" width="123" height="37" alt="InviteAll" />
+      </a>
+      <nav aria-label="Main">
+        <a href="https://inviteall.app/#how">How it works</a>
+        <a href="https://inviteall.app/#faq">FAQ</a>
+        <a class="account" href="/account">Manage account
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div class="kicker">InviteAll plans</div>
+        <h1>Invite everyone<br />on <em>your list.</em></h1>
+        <p>Both plans include unlimited personalized invitations through WhatsApp or WhatsApp Business.</p>
+      </div>
+      <article id="options" aria-labelledby="heading">
+        <img class="seal" src="/wax.svg" width="60" height="60" alt="" />
+        <b id="testing" hidden>Test checkout · No real payment</b>
+        <h2 id="heading">Choose your plan</h2>
+        <p id="loading" role="status">Loading plans…</p>
+        <section id="soon" hidden>
+          <p>Plans aren’t on sale yet. Please check back shortly.</p>
+          <a class="action primary" href="https://inviteall.app/">See how InviteAll works</a>
+        </section>
+        <form id="checkout" hidden>
+          <p id="terms">One payment. No automatic renewal.</p>
+          <fieldset id="plans" aria-label="Plan"></fieldset>
+          <p id="who" hidden>
+            <span id="email"></span><br /><a href="#" id="signout">Use another account</a>
+          </p>
+          <div id="signin" hidden>
+            <p>Sign in to save your plan</p>
+            <a class="action" id="google" href="/signin">
+              <svg viewBox="0 0 24 24" aria-hidden="true" stroke="none">
+                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76a6.6 6.6 0 0 1-3.72 1.05c-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23z"/>
+                <path fill="#fbbc05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.44.34-2.1V7.06H2.16a11 11 0 0 0 0 9.88z"/>
+                <path fill="#ea4335" d="M12 5.37c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.84 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37z"/>
+              </svg>
+              Sign in with Google
+            </a>
+            <a class="action" id="private" href="/private">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h2q3 0 4 2"/><circle cx="18" cy="11" r="3"/><path d="M18 14v7l2-2-2-2 2-2"/></svg>
+              Continue with a passkey
+            </a>
+          </div>
+          <button type="submit" id="pay" class="action primary" disabled>Pay</button>
+          <div id="details">
+            <p class="secure">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+              <span>Pay <span id="methods">by UPI or card</span> via Razorpay</span>
+            </p>
+            <p id="android">Requires InviteAll for Android 0.7.2 or later. Before paying, check for Google sign-in under Settings → Your plan.</p>
+          </div>
+        </form>
+        <section id="done" hidden>
+          <p id="summary" role="status"></p>
+          <a class="action primary" id="open" hidden>Open InviteAll to activate</a>
+          <p id="steps">On your phone, open InviteAll → Settings → Your plan. Sign in with the same account.</p>
+          <p>Your plan is saved to <span id="owner"></span>.</p>
+          <small id="reference"></small>
+          <button class="action" id="another">Buy another plan</button>
+        </section>
+        <p role="status" id="feedback"></p>
+      </article>
+    </main>
+    <footer>
+      <p>Your guest list stays on your phone. Changed phones? Use your original Google account or passkey.</p>
+      <nav aria-label="Support">
+        <a href="https://inviteall.app/privacy/">Privacy policy</a>
+        <a href="mailto:hello@moregoodthings.in">Contact us</a>
+      </nav>
+    </footer>
   <script>
     const get = (id) => document.getElementById(id),
       feedback = get("feedback"),
@@ -89,6 +120,7 @@
     }
     function show(result) {
       get("checkout").hidden = true;
+      get("heading").textContent = "Payment confirmed";
       get("done").hidden = false;
       get("owner").textContent = labelAccount(result.account);
       // Chrome opens the app, or its Play Store page if it is not installed.
@@ -99,7 +131,6 @@
       get("open").hidden = !apple && !/Android/.test(navigator.userAgent);
       get("steps").hidden = !get("open").hidden;
       get("summary").textContent =
-        "Paid. " +
         plans[result.plan].name +
         (result.expires
           ? " is valid until " +
@@ -141,29 +172,43 @@
       .then(async (config) => {
         plans = config.plans;
         iphone = config.iphone;
-        if (iphone) get("android").textContent = "Requires Android 0.7.2 or iPhone 1.1 (build 20) or later. Before paying, check Settings → Your plan for sign-in. Use the same sign-in method on your phone.";
+        if (iphone) get("android").textContent = "Requires InviteAll for Android 0.7.2 or iPhone 1.1 (build 20) or later. Check Settings → Your plan before paying. Use the same sign-in method on your phone.";
         if (plans.pass.currency !== "INR") get("methods").textContent = "by card";
         get("testing").hidden = !config.test;
+        // Keep the chosen duration across the sign-in round trip in this tab.
+        let preferred;
+        try {
+          preferred = sessionStorage.getItem("inviteall-plan");
+          sessionStorage.removeItem("inviteall-plan");
+        } catch { /* Storage may be unavailable in private browsing. */ }
         get("plans").innerHTML = Object.entries(plans)
-          .map(
-            ([id, p], i) =>
-              `<label><input type="radio" name="plan" value="${id}" ${i ? "" : "checked"}><span>${p.name}</span><strong>${price(p)}</strong><small>${p.days ? p.days + " days" : "Yours for good"}</small></label>`,
-          )
+          .map(([id, p]) => `
+            <label>
+              <input type="radio" name="plan" value="${id}" />
+              <span>${p.name}<small>${p.days ? p.days + " days of access" : "Never expires"}</small></span>
+              <strong>${price(p)}</strong>
+            </label>`)
           .join("");
-        // Prices such as IDR 130,000 need smaller type to fit two plans on a phone.
-        const longest = Math.max(...Object.values(plans).map((p) => price(p).length));
-        for (const e of get("plans").querySelectorAll("strong"))
-          e.style.fontSize = Math.min(38, 250 / longest) + "px";
+        const radios = [...get("plans").querySelectorAll("input")];
+        (radios.find(r => r.value === preferred) || radios[0]).checked = true;
+        get("signin").onclick = (e) => {
+          if (!e.target.closest("a")) return;
+          try { sessionStorage.setItem("inviteall-plan", chosen()); } catch {}
+        };
+        if (Object.values(plans).some(p => price(p).length > 6))
+          get("plans").classList.add("long-prices");
         get("plans").onchange = label;
         label();
+        get("loading").hidden = true;
         get("soon").hidden = config.enabled;
+        if (!config.enabled) get("heading").textContent = "Opening soon";
         get("checkout").hidden = !config.google;
         if (!config.google) return;
-        get("private").hidden = get("google").hidden = !!config.account;
+        get("signin").hidden = !!config.account;
         get("who").hidden = !config.account;
         pay.hidden = !config.account || !config.enabled;
         get("plans").disabled = !config.enabled;
-        get("methods").parentElement.hidden = !config.enabled;
+        get("details").hidden = get("terms").hidden = !config.enabled;
         get("email").textContent = "Signed in as " + labelAccount(config.account);
         if (new URLSearchParams(location.search).has("error"))
           feedback.textContent = "Google sign-in didn’t finish. Please try again.";
@@ -177,9 +222,10 @@
             "Checkout is unavailable. Reload to try again.");
         document.head.append(script);
       })
-      .catch(
-        () => (feedback.textContent = "Couldn’t load plans. Please reload."),
-      );
+      .catch(() => {
+        get("loading").hidden = true;
+        feedback.textContent = "Couldn’t load plans. Please reload.";
+      });
     get("signout").onclick = async (e) => {
       e.preventDefault();
       await api("/signout", {});
@@ -204,7 +250,7 @@
           ...order,
           name: "InviteAll",
           description: plans[plan].name,
-          theme: { color: "#74152b" },
+          theme: { color: "#8e203c" },
           modal: {
             ondismiss: () => {
               pay.disabled = false;
@@ -227,4 +273,5 @@
       }
     };
   </script>
+  </body>
 </html>

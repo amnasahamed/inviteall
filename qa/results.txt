@@ -1,0 +1,102 @@
+InviteAll local QA | 2026-12-29
+
+npm test
+npm notice run inviteall-mobile@0.6.0 test
+npm notice run node tests/run.cjs
+ok   checkout
+     Checkout, Google accounts, webhook, recovery, refund and activation checks passed
+     Local price checks passed
+     Payment outage and page protection checks passed
+ok   contacts
+     Large import, reload, navigation, scrolling, search and selection passed
+ok   backup
+     Backup contents, encryption, restore, lock and hostile file checks passed
+ok   countries
+     Country search and selection checks passed
+ok   interactions
+     Sheet drag, editor, selection, milestone, validation and reduced-motion checks passed
+ok   flows
+     Offline UI and bridge contract tests passed
+ok   iphone
+     iPhone private account registration, login, signed activation and deletion passed
+ok   link-cover
+     Open Graph redirect, thumbnail, offline cache, stale link, fallback and manual cover checks passed
+ok   lists
+     Groups, pasted lists, status file and unsaved edit checks passed
+ok   pricing
+     Country price checks passed
+ok   cloudflare
+     Cloudflare checkout, local prices, sign-in, activation and restart checks passed
+ok   locale
+     Country, language, persistence and rotation checks passed
+ok   plans
+     Daily limit, recovery, rollover and plan checks passed
+ok   recovery
+     Greeting, storage warning and locked photo checks passed
+ok   upgrade
+     Upgrade, audience, studio, interruption and recovery tests passed
+
+All suites passed
+
+node qa/edge-cases.cjs | identical output on both runs
+PASS Alternate number is passed to WhatsApp
+FAIL List shows remembered destination before sending {"expected":["0112","0112"],"actual":["0111","0112"]}
+FAIL Removed alternate disappears from CSV {"expected":true,"actual":false}
+PASS Removed alternate cannot be used on a new draft
+PASS Changing name updates default greeting
+FAIL Changed greeting does not silently send outdated personal salutation {"expected":true,"actual":false}
+PASS Changed event URL prompts review of personal message
+FAIL A different URL sharing a prefix does not suppress the event URL {"expected":true,"actual":false}
+FAIL Same-name import counts two changed records {"expected":[2,2],"actual":[1,2]}
+PASS Repeated import with no changes adds nobody
+FAIL Paste preserves two formatted US numbers separated by a space {"expected":2,"actual":0}
+PASS Paste preserves comma-separated numbers
+PASS Invalid pasted rows appear in review
+PASS Cancel import leaves data intact
+PASS Re-adding removed guest retains status
+PASS Delete contact removes status and preferences for both events
+PASS Draft recovery retains changes made to membership
+FAIL Backup preserves long accepted message including final link {"expected":[20011,20011],"actual":[20011,20000]}
+FAIL Unsaved manual entry survives app lock and unlock {"expected":"Mira","actual":null}
+PASS Event editor retains unsaved fields across lock
+PASS Archive and restore preserve progress
+PASS Failed draft on both clients leaves quota and status unchanged
+PASS Repeated foreground counts one draft
+FAIL Lifetime owner is not prompted to buy Lifetime again {"expected":["Lifetime",0],"actual":["Lifetime",1]}
+PASS Active pass owner can upgrade to Lifetime
+FAIL iPhone restore remains available without product prices {"expected":true,"actual":false}
+PASS iPhone restore button sends correct bridge action with offers
+PASS English and Arabic main screens fit a 375px phone
+PASS Site demo, screen selector and local links at 320
+PASS Site demo, screen selector and local links at 390
+PASS Site demo, screen selector and local links at 1280
+{ passed: 21, failed: 10 }
+
+Native builds
+BUILD SUCCESSFUL in 2m 14s
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+** BUILD SUCCEEDED **
+
+Android lint and unit task
+> Task :testDebugUnitTest NO-SOURCE
+android/src/app/inviteall/mobile/MainActivity.java:112: Error: onBackPressed is no longer called for back gestures; migrate to AndroidX's backward compatible OnBackPressedDispatcher [GestureBackNavigation]
+android/AndroidManifest.xml:9: Warning: Consider splitting data tag into multiple tags with individual attributes to avoid confusion [IntentFilterUniqueDataAttributes]
+android/build.gradle:2: Warning: A newer version of com.android.application than 8.13.0 is available: 9.5.3. (There is also a newer version of 8.13.𝑥 available, if upgrading to 9.5.3 is difficult: 8.13.2) [AndroidGradlePluginVersion]
+android/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 8.14.3 is available: 8.14.9 [AndroidGradlePluginVersion]
+android/AndroidManifest.xml:7: Warning: Expecting android:screenOrientation="unspecified" or "fullSensor" for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices [LockedOrientationActivity]
+android/AndroidManifest.xml:7: Warning: Fixed screen orientations will be ignored in most cases, starting from Android 16. Android is moving toward a model where apps are expected to adapt to various orientations, display sizes, and aspect ratios. [DiscouragedApi]
+android/src/app/inviteall/mobile/MainActivity.java:55: Warning: Using setJavaScriptEnabled can introduce XSS vulnerabilities into your application, review carefully [SetJavaScriptEnabled]
+android/AndroidManifest.xml:6: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+1 error, 7 warnings
+
+Android emulator | activity timings and WebView log
+12-29 19:31:06.450   574   598 I ActivityTaskManager: Displayed app.inviteall.mobile/.MainActivity for user 0: +15s0ms
+12-29 19:31:22.790   574  2099 E ActivityManager: ANR in app.inviteall.mobile (app.inviteall.mobile/.MainActivity)
+12-29 19:32:07.859   574   598 I ActivityTaskManager: Displayed app.inviteall.mobile/.MainActivity for user 0: +2s389ms
+12-29 19:33:39.273   574   598 I ActivityTaskManager: Displayed app.inviteall.mobile/.MainActivity for user 0: +977ms
+12-29 19:33:40.457  3045  3045 I chromium: [INFO:CONSOLE(0)] "Access to image at 'file:///android_asset/art/crest.svg' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: http, data, chrome, https, chrome-untrusted.", source: file:///android_asset/index.html (0)
+12-29 19:35:20.305   574   598 I ActivityTaskManager: Displayed app.inviteall.mobile/.MainActivity for user 0: +1s433ms
+12-29 19:35:21.209  3519  3519 I chromium: [INFO:CONSOLE(0)] "Access to image at 'file:///android_asset/art/crest.svg' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: http, data, chrome, https, chrome-untrusted.", source: file:///android_asset/index.html (0)
+12-29 19:35:43.478   574   598 I ActivityTaskManager: Displayed app.inviteall.mobile/.MainActivity for user 0: +1s396ms
+12-29 19:35:44.397  3660  3660 I chromium: [INFO:CONSOLE(0)] "Access to image at 'file:///android_asset/art/crest.svg' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: http, data, chrome, https, chrome-untrusted.", source: file:///android_asset/index.html (0)

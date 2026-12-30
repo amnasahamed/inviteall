@@ -15,7 +15,9 @@ See [the 50-item implementation guide](Changes.md) for the full walkthrough and 
 
 ### Release tooling
 
-Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For an existing Play listing, restore the registered upload key and password under `~/.android/inviteall-upload/` first. The script generates a new key if both are missing. For iOS, `scripts/upload-ios.sh` archives **and uploads** to App Store Connect using the configured Xcode team. Check signing and increment build numbers before a new upload. Keep account credentials and signing keys outside Git.
+Use the [production checklist](qa/PRODUCTION-READINESS.md) before a rollout. Run `npm test` and `node qa/edge-cases.cjs`, then verify the packaged builds with `python3 qa/check-release.py --help` for the available checks.
+
+Use `BUNDLETOOL` to point to a local bundletool JAR for `scripts/play.sh`. For an existing Play listing, restore the registered upload key and password under `~/.android/inviteall-upload/` first. The script stops if either is missing. It signs and validates local files without uploading them. For iOS, `scripts/upload-ios.sh` archives **and uploads** to App Store Connect using the configured Xcode team. Check signing and increment build numbers before a new upload. Keep account credentials and signing keys outside Git.
 
 ## Plans and activation
 
@@ -50,7 +52,7 @@ The 90 days are also set as `passDays` in [plan.js](web/plan.js), so change both
 
 ### Website plans
 
-The app never contacts our server. A website plan is a signed code tied to one installation ID, which the app checks on the device. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
+A website plan is a signed code tied to one installation ID. The app verifies it locally and checks for revoked gifts online. A code is issued after a verified Razorpay payment on the website, or by you. There are two ways to get it into the app:
 
 - **Google sign-in:** the plan belongs to a Google account. The buyer signs in on the website and pays. They then tap **Open InviteAll to activate** and **Activate this phone**. Nobody copies a code: the paid page opens the app (or its Play listing), the app opens `/connect` with its ID, and the site returns the signed code through an `app.inviteall.mobile://activate` link. Someone who paid on a computer uses Settings → Your plan → Sign in with Google. Works on up to three phones per account. Reinstalling uses a new slot.
 - **Pasted code (Android), from you only:** the user copies the ID from Settings → Your plan → Enter an activation code, and you send them a code from `/admin`. The website never sells this way: the payment page supports sign-in before sales open and keeps payments disabled until the live provider is configured.
@@ -63,7 +65,17 @@ Limits of an offline check: changing the phone clock can reset the free allowanc
 
 ### Activate a user yourself
 
-This is for Android. Open `/admin` on the checkout site, sign in with `ADMIN_TOKEN`, enter the user’s Google email or installation ID and choose a plan. With an email, they only need to sign in from the app, even if they have never signed in before. With an ID, send them the code. **Reset phones** frees all three slots. Or, on the machine that holds the key and database:
+Open [InviteAll Admin](https://pay.inviteall.app/admin) and sign in with the authorized Google account. The hosted Worker compares the verified email with its private `ADMIN_EMAIL` setting. Admin access lasts 30 minutes, is separate from customer checkout and ends on sign-out. The hosted Worker ignores the old bearer token.
+
+1. Choose **Grant premium**, or open **Users** to find a Google account. Enter a Google email even if the recipient has never signed in. For an Android installation ID, copy the resulting code and send it privately.
+2. Choose **Wedding Pass** for 7, 30, 90 or 1–3,650 custom days, or choose a last active date in your local timezone. Each pass starts immediately. **Lifetime** has no expiry. Review the recipient and plan before confirming. No payment or automatic email is sent.
+3. For email grants, ask the Android recipient to open **Settings → Your plan → Sign in with Google** with that address.
+4. **Activations** lists website purchases and gifts. Search by email, installation ID, payment or order ID, or note. Filter by status, inspect a record, renew an expired gift, or free the account’s three activation slots with **Reset phones**.
+5. **Manage → Revoke** blocks future activations of that complimentary record. Other grants and paid plans remain independent. The updated app checks on launch, unlock, return to the foreground, reconnection and every five minutes while active. Offline or failed checks preserve access and retry. A signed revocation clears the matching activation and blocks local reuse, including after guest reset. A remaining website entitlement on the same linked account can replace it. Store purchases are evaluated independently.
+
+The native clients POST the installation ID, code and a fresh nonce to the fixed HTTPS endpoint `/plan/status`. WebView networking remains disabled. New account codes are linked to grants by fingerprint. Legacy codes are identified by exact device code or by a unique matching account activation. A legacy account code that lost its phone mapping or matches several grants cannot be identified safely. Older app versions never check. A lifetime unlock on those versions can last indefinitely. Resetting phone slots alone does not revoke a grant.
+
+For a self-hosted installation, run the following on the machine that holds the key and database.
 
 ```bash
 PLAN_MODE=live npm run activate -- <email or installation ID> pass --days 30 --note "Name"
@@ -111,7 +123,7 @@ Use Node 22.13 or newer.
    npx wrangler secret put PLAN_SIGNING_KEY -c cloudflare/pay.jsonc < ~/.inviteall-plan-live.pem
    ```
 
-   Do the same, without the `<` part, for `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_KEY_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ADMIN_TOKEN` (24 or more random characters). The site shows errors while a pair is half set.
+   Do the same, without the `<` part, for `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_KEY_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ADMIN_EMAIL` (one exact, verified Google address). The site shows errors while a pair is half set.
 6. Make one real purchase, sign in from a phone, then refund it. Build the app with `scripts/play.sh`.
 
 The database holds emails, Google account IDs, installation IDs, plans, payment IDs and your notes, and no guest data. Cloudflare can restore it to any point in the last 30 days. Deleting the `inviteall-pay` Worker deletes it. Give plans from `/admin`: the `npm run activate` command reaches only a self-hosted database.
@@ -138,7 +150,7 @@ Prices are rounded to familiar amounts. Currencies Razorpay does not list are ch
 ## First run
 
 1. Choose your country during setup. Select English or Arabic from App language and choose your preferred WhatsApp app. You can change all three in Settings. Use + and the complete international number for contacts from other countries.
-2. Review and confirm an import or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
+2. On Android 17 or later select the numbers to share in the system contact picker. Review and confirm an import or continue without syncing. The Contacts tab supports manual entries, local nicknames, optional avatars and custom groups. The sample faces on the welcome screen are decorative.
 3. Create an event with your invitation URL. Preview the message in your chosen language. Save the event and choose individuals, groups or all contacts. Tap a name to preview an individual message. Send opens the selected WhatsApp client. Confirm the recipient and send there.
 4. Returning to InviteAll marks the guest Sent. If you cancel, use Undo within five seconds or Restore from Sent. This is a personal checklist. It cannot verify delivery, read status or whether you pressed Send. After an interrupted handoff, check the conversation before resolving the recovery prompt.
 5. Quick Send works through pending contacts. Swipe right to open a draft and left to skip. Use the filter to choose a group.
@@ -162,7 +174,7 @@ Settings → Motion & touch lets you disable haptics or reduce motion. System re
 ## Building
 
 - iOS — Open ios/InviteAll.xcodeproj in Xcode. Select the InviteAll scheme and an iPhone simulator. For a phone, choose your Apple signing team, a registered bundle identifier and the device, then Run. scripts/ios.sh produces a simulator build under build/ios/Build/Products/Debug-iphonesimulator. The simulator build cannot be installed on a physical phone.
-- Android — Install JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
+- Android — Install JDK 17, Android SDK Platform 37.0 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME if outside the Homebrew defaults. Run scripts/android.sh from a Bash shell on macOS or Linux. The Gradle wrapper downloads Gradle and the Google Play billing library, which adds the internet permission. The app’s own web view still blocks all network access. Install with adb install -r build/InviteAll.apk on an authorized test phone. Do not distribute the debug APK as a store release. Raise versionCode in android/build.gradle before each upload.
 - Tests — npm ci, then npm test with Chrome installed. To run some of them, name them: npm test -- flows plans. Set CHROME if its executable is not found. GitHub runs the tests and builds both apps on every push. The tests run the actual UI offline with an instrumented native bridge. Neither the npm dependencies nor the tests are shipped in the app.
 
 ## Guest lists

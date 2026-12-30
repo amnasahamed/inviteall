@@ -7,15 +7,17 @@ export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/
 export PATH="$JAVA_HOME/bin:$sdk/build-tools/36.0.0:$PATH"
 tool="${BUNDLETOOL:-$PWD/../work/play/bundletool.jar}"
 key="$HOME/.android/inviteall-upload"
-mkdir -p "$key" build
-chmod 700 "$key"
+mkdir -p build
 # Ship activation off or live. A test key would accept codes from unpaid test orders.
 grep -Eq '^const activation = (null|\{"mode":"live",.*\});$' web/activation.js || { echo "Run node website/key.cjs --live (or without flags) first." >&2; exit 1; }
-if [[ ! -e "$key/upload.p12" && ! -e "$key/password" ]]; then
- openssl rand -hex 32 > "$key/password"
- keytool -genkeypair -storetype PKCS12 -keystore "$key/upload.p12" -storepass:file "$key/password" -alias inviteall -dname 'CN=InviteAll Upload' -keyalg RSA -keysize 3072 -validity 10000
+# Existing Play listing. Never silently replace the registered upload identity.
+if [[ ! -s "$key/upload.p12" || ! -s "$key/password" ]]; then
+  echo "Restore the registered InviteAll Play upload key and password before signing." >&2
+  exit 1
 fi
+[[ -f "$tool" ]] || { echo "Set BUNDLETOOL to the bundletool-all jar." >&2; exit 1; }
 tmp=$(mktemp -d "$PWD/build/play-XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
 ANDROID_HOME="$sdk" "${GRADLE:-android/gradlew}" -p android bundleRelease
 cp build/gradle/outputs/bundle/release/InviteAll-release.aab "$tmp/InviteAll.aab"
 jarsigner -keystore "$key/upload.p12" -storepass:file "$key/password" "$tmp/InviteAll.aab" inviteall

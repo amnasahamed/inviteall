@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node qa/edge-cases.cjs
   android:
     name: Android build
     runs-on: ubuntu-latest
@@ -32,8 +33,10 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
-      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"'
       - run: bash scripts/android.sh
+      - run: android/gradlew -p android lintDebug lintRelease assembleRelease bundleRelease
+      - run: python3 qa/check-release.py --android
   ios:
     name: iPhone build
     runs-on: macos-latest
@@ -41,3 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/ios.sh
+      - run: |
+          xcodebuild -project ios/InviteAll.xcodeproj -scheme InviteAll -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build/ios-device" CODE_SIGNING_ALLOWED=NO build
+          python3 qa/check-release.py --ios build/ios-device/Build/Products/Release-iphoneos/InviteAll.app

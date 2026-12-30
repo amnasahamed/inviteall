@@ -12,6 +12,7 @@ function settings(env = process.env) {
     id: env.RAZORPAY_KEY_ID,
     secret: env.RAZORPAY_KEY_SECRET,
     webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    adminEmail: env.ADMIN_EMAIL,
     adminToken: env.ADMIN_TOKEN,
     googleId: env.GOOGLE_CLIENT_ID,
     googleSecret: env.GOOGLE_CLIENT_SECRET,

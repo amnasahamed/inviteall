@@ -82,16 +82,16 @@
 .satellite:nth-child(7) { --angle: 282deg; }
 .satellite:nth-child(8) { --angle: 327deg; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.still) .portraitRing { animation: guestDrift 4s ease-in-out infinite alternate; }
-  html:not(.still) .stationery .seal { animation: letterFloat 5s ease-in-out infinite; }
+  html:not(.still) .portraitRing { animation: guestDrift 4s ease-in-out; }
+  html:not(.still) .stationery .seal { animation: letterFloat 4s ease-in-out; }
 }
 @keyframes letterFloat {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -4px; }
 }
 @keyframes guestDrift {
-  from { transform: translateX(-8px); }
-  to { transform: translateX(8px); }
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(10px); }
 }
 .welcomeCard {
   display: grid;
@@ -137,3 +137,5 @@
   .stationery { width: min(100%, 400px); }
   .welcomeCard { margin: auto; gap: 24px; text-align: start; justify-items: start; }
 }
+/* Composite the welcome artwork as a group, without moving the controls. */
+#app[data-launch] .stationery { transform: translateZ(0); }

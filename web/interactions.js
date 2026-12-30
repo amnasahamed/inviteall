@@ -102,7 +102,7 @@ const interactions = (() => {
   function roll(node, from, to) {
     if (!node || from === to || motion.reduced()) return;
     const sign = from < to ? 1 : -1;
-    node.textContent = String(to);
+    node.textContent = "";
     const reel = document.createElement("span");
     reel.className = "reel";
     const old = document.createElement("span");
@@ -112,7 +112,7 @@ const interactions = (() => {
     const current = document.createElement("span");
     current.textContent = String(to);
     reel.append(old, current);
-    node.replaceChildren(reel);
+    node.append(reel);
     const options = [300, "cubic-bezier(.2,.75,.22,1)"];
     motion.play(
       old,
@@ -166,7 +166,7 @@ const interactions = (() => {
       (m) => before * 100 < total * m && now * 100 >= total * m,
     );
     if (!milestone) return "";
-    event.milestones ??= [];
+    if (event.milestones == null) event.milestones = [];
     if (event.milestones.includes(milestone)) return "";
     event.milestones.push(milestone);
     save();
@@ -299,7 +299,7 @@ const interactions = (() => {
     let origin;
     bar.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0 || e.target.closest("button")) return;
-      dialog.getAnimations().forEach((a) => a.cancel());
+      dialog.getAnimations?.().forEach((a) => a.cancel());
       origin = { y: e.clientY, id: e.pointerId, time: e.timeStamp };
       bar.setPointerCapture(e.pointerId);
     };
